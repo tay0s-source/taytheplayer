@@ -49,6 +49,7 @@ export interface StageData {
   name: string;
   order: number;
   parTime: number;
+  distractions: number;
   room: RoomData;
   husband: HusbandData;
   woman: WomanData;

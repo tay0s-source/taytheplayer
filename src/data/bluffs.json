@@ -1,0 +1,6 @@
+[
+  { "id": "cable", "text": "\"I'm the cable guy! Your Wi-Fi was... flirting with the neighbors.\"", "bonus": 0 },
+  { "id": "cousin", "text": "\"Cousin Tay! From Atlanta! She didn't tell you?\"", "bonus": -0.05 },
+  { "id": "ghost", "text": "\"You can't see me. This is a dream. Go back to sleep.\"", "bonus": -0.2 },
+  { "id": "delivery", "text": "\"Delivery for... Marcus? Sign here, big man.\"", "bonus": 0.25, "perk": "delivery" }
+]

@@ -14,6 +14,7 @@ import { Hud } from '../ui/Hud';
 import { colors, fonts, hex } from '../ui/theme';
 import type { DialogueInit } from './DialogueScene';
 import type { ResultsInit } from './ResultsScene';
+import type { EscapeInit, EscapeResult } from './EscapeScene';
 
 const REACH = 55;
 const TALK_REACH = 80;
@@ -51,6 +52,8 @@ export class RoomScene extends Phaser.Scene {
   private lastBump = 0;
   private over = false;
   private alerted = false;
+  private escapes = 0;
+  private distractionsLeft = 0;
   private startTime = 0;
   private prevLevel = 'calm';
 
@@ -65,6 +68,7 @@ export class RoomScene extends Phaser.Scene {
     Object.assign(this, {
       over: false, inSpot: null, prevLevel: 'calm', charm: 0, convoIdx: 0, talking: false, talkReadyAt: 0,
       pendingTask: null, carrying: null, alerted: false, startTime: this.time.now, exitMarkers: [],
+      escapes: 0, distractionsLeft: this.stage.distractions ?? 0,
     });
     this.taskIcons = new Map();
     this.convos = ((dialogue as Record<string, { convos: Convo[] }>)[this.stage.id]?.convos) ?? [];
@@ -117,9 +121,11 @@ export class RoomScene extends Phaser.Scene {
 
     const kb = this.input.keyboard!;
     kb.on('keydown-E', () => this.interact());
+    kb.on('keydown-Q', () => this.throwDistraction());
     kb.on('keydown-ESC', () => { if (!this.talking) this.scene.start('Title'); });
     this.input.gamepad?.on('down', (_p: unknown, btn: Phaser.Input.Gamepad.Button) => {
       if (btn.index === 0 && !this.talking) this.interact();
+      if (btn.index === 3) this.throwDistraction();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { if (this.talking) this.scene.stop('Dialogue'); });
   }
@@ -290,20 +296,99 @@ export class RoomScene extends Phaser.Scene {
   private caught(why: 'spotted' | 'found') {
     if (this.over) return;
     this.over = true;
+    if (this.talking) { this.scene.stop('Dialogue'); this.talking = false; }
     this.tay.locked = true;
-    this.scene.stop('Dialogue');
     this.physics.pause();
-    this.cameras.main.shake(400, 0.01);
-    this.hud.flash(why === 'found' ? 'FOUND YOU!' : 'CAUGHT!', colors.red, 2000);
-    // Milestone 5 replaces this with the Escape sequence.
-    this.time.delayedCall(2200, () => this.scene.restart({ stageId: this.stage.id }));
+    this.cameras.main.shake(300, 0.01);
+    this.hud.flash(why === 'found' ? 'FOUND YOU!' : 'CAUGHT!', colors.red, 900);
+
+    let route = this.stage.room.exits[0], rd = Infinity;
+    for (const e of this.stage.room.exits) { const d = dist(this.tay, e); if (d < rd) { rd = d; route = e; } }
+    const init: EscapeInit = {
+      husbandName: this.stage.husband.name, paranoia: this.stage.husband.paranoia,
+      charmStat: 5, escapeStat: 5, perks: [], distractions: this.distractionsLeft,
+      route, routeDistance: rd,
+      onResult: (r) => { this.scene.resume(); this.afterEscape(r); },
+    };
+    this.time.delayedCall(500, () => { this.scene.launch('Escape', init); this.scene.pause(); });
+  }
+
+  private afterEscape(r: EscapeResult) {
+    if (r.kind === 'fail') {
+      this.hud.flash('BUSTED! Try again...', colors.red, 1600);
+      this.time.delayedCall(1900, () => this.scene.restart({ stageId: this.stage.id }));
+      return;
+    }
+    this.escapes++;
+    if (r.kind === 'route' && this.charmFull) return this.win(r.route);
+
+    this.forceOutOfSpot();
+    const resume = () => {
+      this.over = false;
+      this.tay.locked = false;
+      this.physics.resume();
+    };
+    if (r.kind === 'route') {
+      // Out the window, then sneak back in through the front once he calms down.
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.time.delayedCall(320, () => {
+        this.tay.setPosition(this.stage.room.spawn.x, this.stage.room.spawn.y);
+        this.husband.resetCalm();
+        this.cameras.main.fadeIn(400, 0, 0, 0);
+        this.hud.flash(`Out the ${r.route.label}... and back in. Smooth.`, colors.gold, 1600);
+        resume();
+      });
+      return;
+    }
+    resume();
+    if (r.kind === 'free') this.husband.stun(2500, 45);
+    if (r.kind === 'bluff') this.husband.stun(2200, 15);
+    if (r.kind === 'distract') {
+      this.distractionsLeft--;
+      this.husband.stun(800, 40);
+      this.time.delayedCall(850, () => this.husband.distractTo(this.woman));
+    }
+    this.hud.flash('RUN!', colors.gold, 700);
+  }
+
+  private forceOutOfSpot() {
+    const spot = this.inSpot;
+    if (!spot) return;
+    spot.occupied = false;
+    spot.marker.setFillStyle(colors.magenta, 0.15);
+    this.inSpot = null;
+    this.tay.hidden = false;
+    this.tay.setVisible(true).setAlpha(1);
+    (this.tay.body as Phaser.Physics.Arcade.Body).enable = true;
+  }
+
+  /** Q: toss something across the room to pull him away. */
+  private throwDistraction() {
+    if (this.over || this.talking || this.tay.locked || this.tay.hidden || this.distractionsLeft <= 0) return;
+    this.distractionsLeft--;
+    const a = this.tay.rotation - Math.PI / 2;
+    const { width: W, height: H } = this.stage.room;
+    const p = {
+      x: Phaser.Math.Clamp(this.tay.x + Math.cos(a) * 280, 50, W - 50),
+      y: Phaser.Math.Clamp(this.tay.y + Math.sin(a) * 280, 50, H - 50),
+    };
+    const shoe = this.add.text(this.tay.x, this.tay.y, '👟', { fontSize: '22px' }).setOrigin(0.5).setDepth(25);
+    this.tweens.add({
+      targets: shoe, x: p.x, y: p.y, angle: 540, duration: 420, ease: 'Quad.Out',
+      onComplete: () => {
+        this.floatText(p.x, p.y - 10, 'THUD!', colors.gold);
+        if (dist(this.husband, p) <= 450 * this.stage.husband.hearing) this.husband.distractTo(p);
+        this.tweens.add({ targets: shoe, alpha: 0, delay: 1500, duration: 400, onComplete: () => shoe.destroy() });
+      },
+    });
   }
 
   private win(exit: ExitData) {
     this.over = true;
     const timeSec = (this.time.now - this.startTime) / 1000;
-    const s = computeStars({ alerted: this.alerted, timeSec, parSec: this.stage.parTime, escapes: 0 });
+    const s = computeStars({ alerted: this.alerted, timeSec, parSec: this.stage.parTime, escapes: this.escapes });
     const notes = [`Left through the ${exit.label}`];
+    if (this.escapes) notes.push(`Escaped ${this.escapes}x (-${this.escapes} star${this.escapes > 1 ? 's' : ''})`);
     if (this.alerted) notes.push(`${this.stage.husband.name} went on alert (-1 star)`);
     if (timeSec > this.stage.parTime) notes.push('Slower than par (-1 star)');
     const init: ResultsInit = {
@@ -346,7 +431,7 @@ export class RoomScene extends Phaser.Scene {
     const state = this.husband.state === 'away' ? 'not home yet' : this.husband.state;
     this.hud.setStatus(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}   |   Tay: ${
       this.tay.hidden ? 'HIDDEN' : this.tay.moving ? this.tay.mode.toUpperCase() : 'IDLE'}${
-      this.carrying ? ` (carrying ${this.carrying.label})` : ''}   |   ${this.stage.husband.name}: ${state}`);
+      this.carrying ? ` (carrying ${this.carrying.label})` : ''}   |   ${this.stage.husband.name}: ${state}   |   Q: throw (${this.distractionsLeft})`);
   }
 
   private promptText(): string {

@@ -105,10 +105,56 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     this.state = 'search';
   }
 
+  private stunUntil = 0;
+
+  /** After a successful escape: dazed for `ms`, meter set to `meter`. */
+  stun(ms: number, meter: number) {
+    this.stunUntil = this.scene.time.now + ms;
+    this.meter = meter;
+    this.level = levelFor(meter);
+    this.path = [];
+    this.queue = [];
+    this.current = null;
+    this.setVelocity(0, 0);
+    this.state = 'look';
+    this.waitUntil = this.stunUntil + 1000;
+    this.lookBase = this.facing;
+  }
+
+  /** Forced investigation of a point (thrown object, alarm). */
+  distractTo(p: Vec) {
+    if (this.state === 'away') return;
+    this.meter = Math.max(this.meter, SUSPICIOUS_AT);
+    this.state = 'investigate';
+    this.target = { x: p.x, y: p.y };
+    this.waitUntil = 0;
+    this.goTo(this.target);
+  }
+
+  /** Back to a calm patrol from his spawn (Tay snuck out and back in). */
+  resetCalm() {
+    this.setPosition(this.cfg.spawn.x, this.cfg.spawn.y);
+    this.meter = 0;
+    this.level = 'calm';
+    this.state = 'patrol';
+    this.queue = [];
+    this.current = null;
+    this.waitUntil = 0;
+    this.goTo(this.cfg.patrol[this.patrolIdx]);
+  }
+
   update(time: number, delta: number) {
     const dt = delta / 1000;
     if (this.state === 'away') {
       if (time >= this.arriveAt) this.arrive(time);
+      return;
+    }
+    if (time < this.stunUntil) {
+      this.setVelocity(0, 0);
+      this.facing += dt * 4; // spinning, dazed
+      this.rotation = this.facing + Math.PI / 2;
+      this.drawCone();
+      this.drawIcon();
       return;
     }
     this.perceive(dt);
