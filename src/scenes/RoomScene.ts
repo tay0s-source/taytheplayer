@@ -121,7 +121,7 @@ export class RoomScene extends Phaser.Scene {
     this.input.gamepad?.on('down', (_p: unknown, btn: Phaser.Input.Gamepad.Button) => {
       if (btn.index === 0 && !this.talking) this.interact();
     });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop('Dialogue'));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { if (this.talking) this.scene.stop('Dialogue'); });
   }
 
   private nearest<T extends { x: number; y: number }>(items: T[], reach = REACH): T | null {
