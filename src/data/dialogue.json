@@ -1,1 +1,68 @@
-{ "stage1": { "start": { "text": "Hey there.", "choices": [] } } }
+{
+  "stage1": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Tay! You actually came. Marcus is out bowling... allegedly.",
+            "choices": [
+              { "text": "Bowling? On a Tuesday? Bold of him.", "charm": 12, "next": "b" },
+              { "text": "I'd never miss a chance to see that smile.", "charm": 18, "next": "b" },
+              { "text": "So... got any snacks?", "charm": 4, "next": "b" }
+            ]
+          },
+          "b": {
+            "text": "Ha! Okay, smooth guy. What's your deal, anyway?",
+            "choices": [
+              { "text": "Professional charmer. Amateur chef. Expert hider.", "charm": 15, "next": "c" },
+              { "text": "Just a guy who likes good company.", "charm": 12, "next": "c" },
+              { "text": "I'M A LEGEND, BABY!", "charm": 6, "noise": 300, "next": "c" }
+            ]
+          },
+          "c": {
+            "text": "Be a sweetheart and grab my wine glass off the table?",
+            "task": "wine",
+            "choices": [{ "text": "On it.", "charm": 0, "next": null }]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "You know Marcus never asks about my day?",
+            "choices": [
+              { "text": "Then tell me everything. Start with the best part.", "charm": 20, "next": "b" },
+              { "text": "His loss. My gain.", "charm": 14, "next": "b" },
+              { "text": "Cool. Anyway, about me...", "charm": -8, "next": "b" }
+            ]
+          },
+          "b": {
+            "text": "You're kinda sweet when you're not showing off.",
+            "choices": [
+              { "text": "Don't tell anyone. It ruins my brand.", "charm": 15, "next": null },
+              { "text": "I'm always sweet. Like 70% sugar.", "charm": 10, "next": null }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "So what now, Mr. Smooth?",
+            "choices": [
+              { "text": "Now I make you laugh until you snort.", "charm": 20, "noise": 180, "next": null },
+              { "text": "Now we slow dance. Quietly.", "charm": 17, "next": null },
+              { "text": "Now I raid your fridge.", "charm": 5, "next": null }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

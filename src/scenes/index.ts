@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { BaseScene, placeholder } from './BaseScene';
 import { RoomScene } from './RoomScene';
+import { DialogueScene } from './DialogueScene';
+import { ResultsScene } from './ResultsScene';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -27,9 +29,7 @@ export class StageSelectScene extends BaseScene {
 
 // Replaced by real scenes in later milestones.
 export const WardrobeScene = placeholder('Wardrobe');
-export const DialogueScene = placeholder('Dialogue');
 export const EscapeScene = placeholder('Escape');
-export const ResultsScene = placeholder('Results');
 export const EndingScene = placeholder('Ending');
 
 export const scenes = [

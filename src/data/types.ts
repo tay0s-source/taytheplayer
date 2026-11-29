@@ -30,18 +30,31 @@ export interface HusbandData {
   patrol: Vec[];
 }
 
+export interface ExitData { id: string; type: string; label: string; x: number; y: number }
+
 export interface RoomData {
   width: number; height: number; wall: number; floor: string;
   spawn: Vec;
   furniture: Furniture[];
   hidingSpots: SpotData[];
   creaky: Rect[];
+  exits: ExitData[];
 }
+
+export interface WomanData { name: string; personality: string; x: number; y: number; color: string }
+export interface TaskData { id: string; label: string; x: number; y: number; charm: number }
 
 export interface StageData {
   id: string;
   name: string;
   order: number;
+  parTime: number;
   room: RoomData;
   husband: HusbandData;
+  woman: WomanData;
+  tasks: TaskData[];
 }
+
+export interface Choice { text: string; charm: number; next: string | null; noise?: number }
+export interface DialogueNode { text: string; choices: Choice[]; task?: string }
+export interface Convo { id: string; start: string; nodes: Record<string, DialogueNode> }

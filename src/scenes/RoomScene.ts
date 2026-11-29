@@ -1,47 +1,94 @@
 import Phaser from 'phaser';
 import stages from '../data/stages.json';
-import type { StageData } from '../data/types';
+import dialogue from '../data/dialogue.json';
+import type { Convo, ExitData, StageData, TaskData } from '../data/types';
 import { buildRoom, setLamp, LampLight } from '../systems/RoomBuilder';
 import { NavGrid } from '../systems/pathfinding';
 import { NOISE_RADIUS } from '../systems/movement';
 import { dist } from '../systems/detection';
+import { CHARM_FULL, cashFor, charmGain, computeStars } from '../systems/charm';
 import { Tay } from '../entities/Tay';
 import { Husband } from '../entities/Husband';
 import { HidingSpot, stars } from '../entities/HidingSpot';
 import { Hud } from '../ui/Hud';
-import { colors } from '../ui/theme';
+import { colors, fonts, hex } from '../ui/theme';
+import type { DialogueInit } from './DialogueScene';
+import type { ResultsInit } from './ResultsScene';
 
 const REACH = 55;
+const TALK_REACH = 80;
+
+function makeWomanTexture(scene: Phaser.Scene, key: string, color: string) {
+  if (scene.textures.exists(key)) return;
+  const g = scene.add.graphics();
+  g.fillStyle(Phaser.Display.Color.HexStringToColor(color).color).fillEllipse(24, 28, 40, 26); // dress
+  g.fillStyle(0x7a4a32).fillCircle(24, 24, 10);   // head
+  g.fillStyle(0x1a0f0f).fillCircle(24, 20, 11);   // hair
+  g.fillStyle(0x7a4a32).fillCircle(24, 26, 8);
+  g.generateTexture(key, 48, 48);
+  g.destroy();
+}
 
 export class RoomScene extends Phaser.Scene {
   tay!: Tay;
   husband!: Husband;
   spots: HidingSpot[] = [];
+  charm = 0;
   private lamps: LampLight[] = [];
   private stage!: StageData;
   private hud!: Hud;
+  private woman!: Phaser.Physics.Arcade.Image;
+  private convos: Convo[] = [];
+  private convoIdx = 0;
+  private talking = false;
+  private talkReadyAt = 0;
+  private pendingTask: TaskData | null = null;
+  private carrying: TaskData | null = null;
+  private taskIcons = new Map<string, Phaser.GameObjects.Text>();
+  private exitMarkers: Phaser.GameObjects.Arc[] = [];
   private inSpot: HidingSpot | null = null;
   private lastStep = 0;
   private lastBump = 0;
   private over = false;
+  private alerted = false;
+  private startTime = 0;
   private prevLevel = 'calm';
 
   constructor() { super('Room'); }
+
+  get charmFull() { return this.charm >= CHARM_FULL; }
 
   create(data: { stageId?: string }) {
     const list = stages as unknown as StageData[];
     this.stage = list.find((s) => s.id === (data?.stageId ?? 'stage1')) ?? list[0];
     const room = this.stage.room;
-    this.over = false;
-    this.inSpot = null;
-    this.prevLevel = 'calm';
+    Object.assign(this, {
+      over: false, inSpot: null, prevLevel: 'calm', charm: 0, convoIdx: 0, talking: false, talkReadyAt: 0,
+      pendingTask: null, carrying: null, alerted: false, startTime: this.time.now, exitMarkers: [],
+    });
+    this.taskIcons = new Map();
+    this.convos = ((dialogue as Record<string, { convos: Convo[] }>)[this.stage.id]?.convos) ?? [];
 
     this.physics.world.setBounds(0, 0, room.width, room.height);
     const built = buildRoom(this, room);
     this.lamps = built.lamps;
     this.spots = room.hidingSpots.map((s) => new HidingSpot(this, s));
 
+    // Exits: dim until the charm meter is full.
+    for (const e of room.exits) {
+      const m = this.add.circle(e.x, e.y, 18, colors.gold, 0.08).setStrokeStyle(2, colors.gold, 0.3).setDepth(6);
+      this.exitMarkers.push(m);
+    }
+
+    const w = this.stage.woman;
+    makeWomanTexture(this, `woman-${this.stage.id}`, w.color);
+    this.woman = this.physics.add.staticImage(w.x, w.y, `woman-${this.stage.id}`).setDepth(7);
+    this.add.text(w.x, w.y - 36, w.name, {
+      fontFamily: fonts.family, fontSize: '14px', color: hex(colors.magenta),
+    }).setOrigin(0.5).setDepth(7);
+
     this.tay = new Tay(this, room.spawn.x, room.spawn.y).setDepth(7);
+    this.physics.add.collider(this.tay, this.woman);
     this.physics.add.collider(this.tay, built.solids, () => {
       if (this.tay.mode === 'run' && this.time.now - this.lastBump > 600) {
         this.lastBump = this.time.now;
@@ -63,28 +110,49 @@ export class RoomScene extends Phaser.Scene {
 
     this.hud = new Hud(this);
     this.add.text(room.width - 40, room.height - 22,
-      'Move: WASD   Run: Shift   Sneak: C/Ctrl   Hide/Lamp: E   Esc: title', {
-        fontFamily: 'Trebuchet MS, sans-serif', fontSize: '14px', color: '#c9b8ff',
+      'Move: WASD   Run: Shift   Sneak: C/Ctrl   Talk/Hide/Use: E   Esc: title', {
+        fontFamily: fonts.family, fontSize: '14px', color: '#c9b8ff',
       }).setOrigin(1, 0.5).setDepth(30);
-    this.hud.flash(`${this.stage.husband.name} gets home in ${this.stage.husband.arriveAfter}s`, colors.gold, 2200);
+    this.hud.flash(`Charm ${w.name}. ${this.stage.husband.name} gets home in ${this.stage.husband.arriveAfter}s`, colors.gold, 2400);
 
     const kb = this.input.keyboard!;
     kb.on('keydown-E', () => this.interact());
-    kb.on('keydown-ESC', () => this.scene.start('Title'));
+    kb.on('keydown-ESC', () => { if (!this.talking) this.scene.start('Title'); });
     this.input.gamepad?.on('down', (_p: unknown, btn: Phaser.Input.Gamepad.Button) => {
-      if (btn.index === 0) this.interact();
+      if (btn.index === 0 && !this.talking) this.interact();
     });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop('Dialogue'));
   }
 
-  private nearest<T extends { x: number; y: number }>(items: T[]): T | null {
-    let best: T | null = null, bd = REACH;
+  private nearest<T extends { x: number; y: number }>(items: T[], reach = REACH): T | null {
+    let best: T | null = null, bd = reach;
     for (const it of items) { const d = dist(this.tay, it); if (d < bd) { bd = d; best = it; } }
     return best;
   }
 
+  private nearWoman() { return dist(this.tay, this.woman) < TALK_REACH; }
+  private nearTask() {
+    const t = this.pendingTask;
+    return t && !this.carrying && dist(this.tay, t) < REACH ? t : null;
+  }
+  private nearExit(): ExitData | null {
+    return this.charmFull ? this.nearest(this.stage.room.exits) : null;
+  }
+
   private interact() {
-    if (this.over || this.tay.locked) return;
+    if (this.over || this.tay.locked || this.talking) return;
     if (this.inSpot) return this.exitSpot();
+    if (this.nearWoman()) return this.talk();
+    const task = this.nearTask();
+    if (task) {
+      this.carrying = task;
+      this.taskIcons.get(task.id)?.destroy();
+      this.taskIcons.delete(task.id);
+      this.hud.flash(`Got the ${task.label}`, colors.gold, 800);
+      return;
+    }
+    const exit = this.nearExit();
+    if (exit) return this.win(exit);
     const spot = this.nearest(this.spots.map((s) => ({ x: s.data.x, y: s.data.y, s })));
     if (spot) return this.enterSpot(spot.s);
     const lamp = this.nearest(this.lamps);
@@ -93,6 +161,95 @@ export class RoomScene extends Phaser.Scene {
       this.husband.hearNoise(lamp, 90); // the click
     }
   }
+
+  // ---------- Charm ----------
+
+  addCharm(base: number) {
+    const g = charmGain(base);
+    const was = this.charmFull;
+    this.charm = Phaser.Math.Clamp(this.charm + g, 0, CHARM_FULL);
+    if (g > 0) this.hearts(this.woman.x, this.woman.y - 20, Math.min(6, Math.ceil(g / 4)));
+    else if (g < 0) this.floatText(this.woman.x, this.woman.y - 30, 'ugh.', colors.red);
+    if (!was && this.charmFull) {
+      this.hud.flash(`${this.stage.woman.name} is smitten! Slip out an exit.`, colors.magenta, 2200);
+      this.exitMarkers.forEach((m) => {
+        m.setFillStyle(colors.gold, 0.3).setStrokeStyle(3, colors.gold, 1);
+        this.tweens.add({ targets: m, scale: 1.4, yoyo: true, repeat: -1, duration: 600 });
+      });
+    }
+  }
+
+  private hearts(x: number, y: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const h = this.add.text(x + Phaser.Math.Between(-20, 20), y, '♥', {
+        fontFamily: fonts.family, fontSize: `${Phaser.Math.Between(18, 30)}px`, color: hex(colors.magenta),
+      }).setOrigin(0.5).setDepth(25);
+      this.tweens.add({
+        targets: h, y: y - Phaser.Math.Between(50, 90), x: h.x + Phaser.Math.Between(-25, 25),
+        alpha: 0, scale: 1.4, duration: 900, delay: i * 70, onComplete: () => h.destroy(),
+      });
+    }
+  }
+
+  private floatText(x: number, y: number, s: string, color: number) {
+    const t = this.add.text(x, y, s, {
+      fontFamily: fonts.family, fontSize: '20px', fontStyle: 'bold', color: hex(color), stroke: '#000', strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(25);
+    this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 1000, onComplete: () => t.destroy() });
+  }
+
+  private talk() {
+    const name = this.stage.woman.name;
+    if (this.carrying) {
+      const t = this.carrying;
+      this.carrying = null;
+      this.pendingTask = null;
+      this.floatText(this.woman.x, this.woman.y - 40, 'My hero!', colors.gold);
+      this.addCharm(t.charm);
+      return;
+    }
+    if (this.husband.state === 'chase') return this.floatText(this.woman.x, this.woman.y - 30, 'Not now!', colors.red);
+    if (this.time.now < this.talkReadyAt) return this.floatText(this.woman.x, this.woman.y - 30, 'One sec...', colors.gold);
+    if (this.pendingTask) return this.floatText(this.woman.x, this.woman.y - 30, `My ${this.pendingTask.label}?`, colors.gold);
+    const convo = this.convos[this.convoIdx];
+    if (!convo) {
+      // Out of scripted convos: small talk keeps the meter reachable after weaker choices.
+      const lines = ['*wink*', 'Nice earrings.', 'You laugh like music.', 'Tell me more.'];
+      this.floatText(this.tay.x, this.tay.y - 30, Phaser.Utils.Array.GetRandom(lines), colors.gold);
+      this.talkReadyAt = this.time.now + 2500;
+      return this.addCharm(5);
+    }
+
+    this.talking = true;
+    this.tay.locked = true;
+    const init: DialogueInit = {
+      speaker: name,
+      convo,
+      onChoice: (c) => {
+        this.addCharm(c.charm);
+        if (c.noise) this.husband.hearNoise(this.woman, c.noise);
+      },
+      onEnd: (finished, taskId) => {
+        this.talking = false;
+        this.tay.locked = false;
+        this.talkReadyAt = this.time.now + 3000;
+        if (!finished) return;
+        this.convoIdx++;
+        const task = this.stage.tasks.find((t) => t.id === taskId);
+        if (task) this.offerTask(task);
+      },
+    };
+    this.scene.launch('Dialogue', init);
+  }
+
+  private offerTask(task: TaskData) {
+    this.pendingTask = task;
+    const icon = this.add.text(task.x, task.y, '🍷', { fontSize: '24px' }).setOrigin(0.5).setDepth(8);
+    this.tweens.add({ targets: icon, y: task.y - 6, yoyo: true, repeat: -1, duration: 500 });
+    this.taskIcons.set(task.id, icon);
+  }
+
+  // ---------- Hiding ----------
 
   private enterSpot(spot: HidingSpot) {
     this.tay.locked = true;
@@ -128,10 +285,13 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
+  // ---------- End states ----------
+
   private caught(why: 'spotted' | 'found') {
     if (this.over) return;
     this.over = true;
     this.tay.locked = true;
+    this.scene.stop('Dialogue');
     this.physics.pause();
     this.cameras.main.shake(400, 0.01);
     this.hud.flash(why === 'found' ? 'FOUND YOU!' : 'CAUGHT!', colors.red, 2000);
@@ -139,10 +299,26 @@ export class RoomScene extends Phaser.Scene {
     this.time.delayedCall(2200, () => this.scene.restart({ stageId: this.stage.id }));
   }
 
+  private win(exit: ExitData) {
+    this.over = true;
+    const timeSec = (this.time.now - this.startTime) / 1000;
+    const s = computeStars({ alerted: this.alerted, timeSec, parSec: this.stage.parTime, escapes: 0 });
+    const notes = [`Left through the ${exit.label}`];
+    if (this.alerted) notes.push(`${this.stage.husband.name} went on alert (-1 star)`);
+    if (timeSec > this.stage.parTime) notes.push('Slower than par (-1 star)');
+    const init: ResultsInit = {
+      stageId: this.stage.id, stageName: this.stage.name, order: this.stage.order, woman: this.stage.woman.name,
+      stars: s, cash: cashFor(s, this.stage.order), timeSec, notes,
+    };
+    this.cameras.main.fadeOut(400, 11, 15, 42);
+    this.time.delayedCall(420, () => this.scene.start('Results', init));
+  }
+
   update(time: number, delta: number) {
     if (this.over) return;
     this.tay.update();
     this.husband.update(time, delta);
+    if (this.husband.level === 'alert') this.alerted = true;
 
     // Footstep noise and creaky floor.
     if (this.tay.moving && time - this.lastStep > 300) {
@@ -164,16 +340,28 @@ export class RoomScene extends Phaser.Scene {
     }
 
     this.hud.setDetection(this.husband.meter, this.husband.level);
-    if (this.inSpot) {
-      this.hud.setPrompt(`Hiding: ${this.inSpot.data.label}  ${stars(this.inSpot.data.security)}   E: leave`);
-    } else {
-      const s = this.nearest(this.spots.map((sp) => ({ x: sp.data.x, y: sp.data.y, sp })));
-      const lamp = s ? null : this.nearest(this.lamps);
-      this.hud.setPrompt(
-        s ? `E: Hide - ${s.sp.data.label}  ${stars(s.sp.data.security)}${s.sp.overused ? '  (he may check here)' : ''}`
-          : lamp ? `E: Turn lamp ${lamp.on ? 'off' : 'on'}` : '');
-    }
+    this.hud.setCharm(this.charm, this.stage.woman.name);
+    this.hud.setPrompt(this.promptText());
+    const secs = Math.floor((time - this.startTime) / 1000);
     const state = this.husband.state === 'away' ? 'not home yet' : this.husband.state;
-    this.hud.setStatus(`Tay: ${this.tay.hidden ? 'HIDDEN' : this.tay.moving ? this.tay.mode.toUpperCase() : 'IDLE'}   |   ${this.stage.husband.name}: ${state}`);
+    this.hud.setStatus(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}   |   Tay: ${
+      this.tay.hidden ? 'HIDDEN' : this.tay.moving ? this.tay.mode.toUpperCase() : 'IDLE'}${
+      this.carrying ? ` (carrying ${this.carrying.label})` : ''}   |   ${this.stage.husband.name}: ${state}`);
+  }
+
+  private promptText(): string {
+    if (this.talking) return '';
+    if (this.inSpot) return `Hiding: ${this.inSpot.data.label}  ${stars(this.inSpot.data.security)}   E: leave`;
+    if (this.nearWoman()) {
+      return this.carrying ? `E: Give ${this.carrying.label}` : `E: Talk to ${this.stage.woman.name}`;
+    }
+    const task = this.nearTask();
+    if (task) return `E: Pick up ${task.label}`;
+    const exit = this.nearExit();
+    if (exit) return `E: Leave via ${exit.label}`;
+    const s = this.nearest(this.spots.map((sp) => ({ x: sp.data.x, y: sp.data.y, sp })));
+    if (s) return `E: Hide - ${s.sp.data.label}  ${stars(s.sp.data.security)}${s.sp.overused ? '  (he may check here)' : ''}`;
+    const lamp = this.nearest(this.lamps);
+    return lamp ? `E: Turn lamp ${lamp.on ? 'off' : 'on'}` : '';
   }
 }

@@ -8,6 +8,8 @@ const LEVEL_TEXT: Record<Level, string> = { calm: 'CALM', suspicious: 'SUSPICIOU
 /** In-room HUD: detection meter, interaction prompt, status line. */
 export class Hud {
   private bar: Phaser.GameObjects.Graphics;
+  private charmBar: Phaser.GameObjects.Graphics;
+  private charmText: Phaser.GameObjects.Text;
   private levelText: Phaser.GameObjects.Text;
   private prompt: Phaser.GameObjects.Text;
   private status: Phaser.GameObjects.Text;
@@ -16,6 +18,8 @@ export class Hud {
   constructor(private scene: Phaser.Scene) {
     const style = { fontFamily: fonts.family, fontSize: '16px', color: '#ffffff' };
     this.bar = scene.add.graphics().setDepth(30);
+    this.charmBar = scene.add.graphics().setDepth(30);
+    this.charmText = scene.add.text(0, 40, '', { ...style, fontStyle: 'bold', color: hex(colors.magenta) }).setDepth(30);
     this.levelText = scene.add.text(44, 40, '', { ...style, fontStyle: 'bold' }).setDepth(30);
     this.prompt = scene.add.text(scene.scale.width / 2, scene.scale.height - 70, '', {
       ...style, fontSize: '18px', color: hex(colors.gold), backgroundColor: '#0b0f2acc', padding: { x: 12, y: 6 },
@@ -34,6 +38,15 @@ export class Hud {
       .fillStyle(0x000000, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 20, 6)
       .fillStyle(LEVEL_COLOR[level], 1).fillRoundedRect(x, y, Math.max(0, Math.min(1, meter / 100)) * w, 14, 4);
     this.levelText.setText(`DETECTION  ${LEVEL_TEXT[level]}`).setColor(hex(LEVEL_COLOR[level]));
+  }
+
+  /** Charm meter, top-right. */
+  setCharm(value: number, name: string) {
+    const w = 260, x = this.scene.scale.width - 44 - w, y = 64;
+    this.charmBar.clear()
+      .fillStyle(0x000000, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 20, 6)
+      .fillStyle(colors.magenta, 1).fillRoundedRect(x, y, Math.max(0, Math.min(1, value / 100)) * w, 14, 4);
+    this.charmText.setText(`♥ ${name.toUpperCase()}  ${Math.floor(value)}%`).setPosition(x, 40);
   }
 
   setPrompt(text: string) {
