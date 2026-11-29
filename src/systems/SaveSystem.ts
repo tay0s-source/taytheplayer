@@ -3,6 +3,7 @@ export interface SaveData {
   unlockedStage: number;
   ownedOutfits: string[];
   equippedOutfit: string;
+  equippedAccessory: string;
   stageStars: Record<string, number>;
 }
 
@@ -13,6 +14,7 @@ export const defaultSave = (): SaveData => ({
   unlockedStage: 1,
   ownedOutfits: ['classic'],
   equippedOutfit: 'classic',
+  equippedAccessory: '',
   stageStars: {},
 });
 

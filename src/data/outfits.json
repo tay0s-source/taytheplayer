@@ -1,1 +1,16 @@
-[{ "id": "classic", "name": "Classic Fit", "price": 0, "stats": { "charm": 5, "stealth": 5, "speed": 5, "escape": 5 }, "perks": [] }]
+[
+  { "id": "classic", "slot": "fit", "name": "Classic Fit", "price": 0, "desc": "Balanced. Fresh. Reliable.",
+    "stats": { "charm": 5, "stealth": 5, "speed": 5, "escape": 5 }, "perks": [], "colors": ["#2b2b3a", "#7b2cff"] },
+  { "id": "ninja", "slot": "fit", "name": "All-Black Ninja Fit", "price": 300, "desc": "Blend into the dark. Less smooth, though.",
+    "stats": { "charm": 3, "stealth": 9, "speed": 6, "escape": 5 }, "perks": [], "colors": ["#0d0d12", "#2a2a35"] },
+  { "id": "suit", "slot": "fit", "name": "Designer Suit", "price": 450, "desc": "Irresistible. Hard to sprint in.",
+    "stats": { "charm": 9, "stealth": 4, "speed": 3, "escape": 4 }, "perks": [], "colors": ["#1d2b5c", "#ffc94a"] },
+  { "id": "track", "slot": "fit", "name": "Track Suit", "price": 350, "desc": "Built for quick exits.",
+    "stats": { "charm": 4, "stealth": 4, "speed": 8, "escape": 8 }, "perks": [], "colors": ["#c0392b", "#ffffff"] },
+  { "id": "delivery", "slot": "fit", "name": "Delivery Uniform", "price": 250, "desc": "Unlocks the 'delivery guy' bluff.",
+    "stats": { "charm": 5, "stealth": 5, "speed": 5, "escape": 6 }, "perks": ["delivery"], "colors": ["#6b4a2a", "#ffc94a"] },
+  { "id": "cologne", "slot": "accessory", "name": "Cologne", "price": 200, "desc": "Charm meter fills 20% faster.",
+    "stats": { "charm": 1, "stealth": 0, "speed": 0, "escape": 0 }, "perks": ["cologne"], "colors": [] },
+  { "id": "sneakers", "slot": "accessory", "name": "Silent Sneakers", "price": 250, "desc": "Footsteps make almost no noise.",
+    "stats": { "charm": 0, "stealth": 1, "speed": 0, "escape": 0 }, "perks": ["silent"], "colors": [] }
+]

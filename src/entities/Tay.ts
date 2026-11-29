@@ -1,16 +1,21 @@
 import Phaser from 'phaser';
 import { MoveMode, moveSpeed, normalize } from '../systems/movement';
+import { getOutfit } from '../systems/outfits';
 
-/** Generates the placeholder Tay texture (top-down: shoulders + head). */
-export function makeTayTexture(scene: Phaser.Scene) {
-  if (scene.textures.exists('tay')) return;
+/** Generates the placeholder Tay texture for an outfit (top-down: shoulders + head). Returns its key. */
+export function makeTayTexture(scene: Phaser.Scene, fitId = 'classic'): string {
+  const key = `tay-${fitId}`;
+  if (scene.textures.exists(key)) return key;
+  const [jacket = '#2b2b3a', accent = '#7b2cff'] = getOutfit(fitId)?.colors ?? [];
+  const c = (h: string) => Phaser.Display.Color.HexStringToColor(h).color;
   const g = scene.add.graphics();
-  g.fillStyle(0x2b2b3a).fillEllipse(24, 26, 44, 26);   // shoulders / jacket
-  g.fillStyle(0x7b2cff).fillRect(20, 14, 8, 24);        // shirt stripe
+  g.fillStyle(c(jacket)).fillEllipse(24, 26, 44, 26);   // shoulders / jacket
+  g.fillStyle(c(accent)).fillRect(20, 14, 8, 24);       // shirt stripe / accent
   g.fillStyle(0x8d5a3b).fillCircle(24, 24, 11);         // head (brown skin)
   g.fillStyle(0x1a1010).fillCircle(24, 21, 9);          // hair
-  g.generateTexture('tay', 48, 48);
+  g.generateTexture(key, 48, 48);
   g.destroy();
+  return key;
 }
 
 export class Tay extends Phaser.Physics.Arcade.Sprite {
@@ -25,9 +30,8 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    makeTayTexture(scene);
-    super(scene, x, y, 'tay');
+  constructor(scene: Phaser.Scene, x: number, y: number, fitId = 'classic') {
+    super(scene, x, y, makeTayTexture(scene, fitId));
     scene.add.existing(this);
     scene.physics.add.existing(this);
     const body = this.body as Phaser.Physics.Arcade.Body;

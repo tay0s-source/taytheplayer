@@ -8,6 +8,8 @@ import { NOISE_RADIUS } from '../systems/movement';
 import { dist } from '../systems/detection';
 import { CHARM_FULL, cashFor, charmGain, computeStars } from '../systems/charm';
 import { Tay } from '../entities/Tay';
+import { loadSave } from '../systems/SaveSystem';
+import { loadout, noiseMult, Stats } from '../systems/outfits';
 import { Husband } from '../entities/Husband';
 import { HidingSpot, stars } from '../entities/HidingSpot';
 import { Hud } from '../ui/Hud';
@@ -53,6 +55,8 @@ export class RoomScene extends Phaser.Scene {
   private over = false;
   private alerted = false;
   private escapes = 0;
+  private stats: Stats = { charm: 5, stealth: 5, speed: 5, escape: 5 };
+  private perks: string[] = [];
   private distractionsLeft = 0;
   private startTime = 0;
   private prevLevel = 'calm';
@@ -91,7 +95,13 @@ export class RoomScene extends Phaser.Scene {
       fontFamily: fonts.family, fontSize: '14px', color: hex(colors.magenta),
     }).setOrigin(0.5).setDepth(7);
 
-    this.tay = new Tay(this, room.spawn.x, room.spawn.y).setDepth(7);
+    const save = loadSave();
+    const lo = loadout(save.equippedOutfit, save.equippedAccessory);
+    this.stats = lo.stats;
+    this.perks = lo.perks;
+    this.tay = new Tay(this, room.spawn.x, room.spawn.y, save.equippedOutfit).setDepth(7);
+    this.tay.speedStat = this.stats.speed;
+    this.tay.stealthStat = this.stats.stealth;
     this.physics.add.collider(this.tay, this.woman);
     this.physics.add.collider(this.tay, built.solids, () => {
       if (this.tay.mode === 'run' && this.time.now - this.lastBump > 600) {
@@ -171,7 +181,7 @@ export class RoomScene extends Phaser.Scene {
   // ---------- Charm ----------
 
   addCharm(base: number) {
-    const g = charmGain(base);
+    const g = charmGain(base, this.stats.charm, this.perks);
     const was = this.charmFull;
     this.charm = Phaser.Math.Clamp(this.charm + g, 0, CHARM_FULL);
     if (g > 0) this.hearts(this.woman.x, this.woman.y - 20, Math.min(6, Math.ceil(g / 4)));
@@ -306,7 +316,7 @@ export class RoomScene extends Phaser.Scene {
     for (const e of this.stage.room.exits) { const d = dist(this.tay, e); if (d < rd) { rd = d; route = e; } }
     const init: EscapeInit = {
       husbandName: this.stage.husband.name, paranoia: this.stage.husband.paranoia,
-      charmStat: 5, escapeStat: 5, perks: [], distractions: this.distractionsLeft,
+      charmStat: this.stats.charm, escapeStat: this.stats.escape, perks: this.perks, distractions: this.distractionsLeft,
       route, routeDistance: rd,
       onResult: (r) => { this.scene.resume(); this.afterEscape(r); },
     };
@@ -408,7 +418,7 @@ export class RoomScene extends Phaser.Scene {
     // Footstep noise and creaky floor.
     if (this.tay.moving && time - this.lastStep > 300) {
       this.lastStep = time;
-      const r = NOISE_RADIUS[this.tay.mode] * (1 - (this.tay.stealthStat - 5) * 0.08);
+      const r = NOISE_RADIUS[this.tay.mode] * noiseMult(this.stats.stealth, this.perks);
       const creak = this.stage.room.creaky.some((c) =>
         this.tay.x > c.x && this.tay.x < c.x + c.w && this.tay.y > c.y && this.tay.y < c.y + c.h);
       this.husband.hearNoise(this.tay, creak ? Math.max(r, this.tay.mode === 'sneak' ? 130 : 280) : r);

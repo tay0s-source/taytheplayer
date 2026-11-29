@@ -28,7 +28,8 @@ export class StageSelectScene extends BaseScene {
 }
 
 // Replaced by real scenes in later milestones.
-export const WardrobeScene = placeholder('Wardrobe');
+export { WardrobeScene } from './WardrobeScene';
+import { WardrobeScene } from './WardrobeScene';
 export { EscapeScene } from './EscapeScene';
 import { EscapeScene } from './EscapeScene';
 export const EndingScene = placeholder('Ending');
