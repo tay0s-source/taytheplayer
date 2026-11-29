@@ -15,6 +15,14 @@ export interface SpotData {
   maxUses: number;
 }
 
+export type RoutineData = { ms: number } & (
+  | { kind: 'couch'; point: Vec; facing: Vec }
+  | { kind: 'pushups'; point: Vec }
+  | { kind: 'phone'; point: Vec; lines: string[] }
+  | { kind: 'bathroom'; point: Vec }
+  | { kind: 'flashlight' }
+);
+
 export interface HusbandData {
   name: string;
   personality: string;
@@ -28,6 +36,7 @@ export interface HusbandData {
   arriveAfter: number; // seconds
   spawn: Vec;
   patrol: Vec[];
+  routines?: RoutineData[];
 }
 
 export interface ExitData { id: string; type: string; label: string; x: number; y: number }
@@ -59,6 +68,6 @@ export interface StageData {
   tasks: TaskData[];
 }
 
-export interface Choice { text: string; charm: number; next: string | null; noise?: number }
+export interface Choice { text: string; charm: number; next: string | null; noise?: number; minigame?: 'dance' }
 export interface DialogueNode { text: string; choices: Choice[]; task?: string }
 export interface Convo { id: string; start: string; nodes: Record<string, DialogueNode> }

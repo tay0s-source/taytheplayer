@@ -1,14 +1,17 @@
-// Tiny WebAudio synth: SFX + an ambient lo-fi loop. No asset files needed (swap for real audio later).
+// Tiny WebAudio synth: SFX + an ambient lo-fi loop.
+import { saveSetting, settings, volume } from './settings';
 
 export type SfxName =
   | 'move' | 'select' | 'charm' | 'oops' | 'suspicious' | 'alert' | 'caught'
-  | 'hide' | 'escape' | 'win' | 'throw' | 'arrive';
+  | 'hide' | 'escape' | 'win' | 'throw' | 'arrive' | 'buzz' | 'ring' | 'beat';
 
 const MUTE_KEY = 'taytheplayer.muted';
 
 class Audio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
   private musicTimer: number | null = null;
   muted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_KEY) === '1';
 
@@ -22,6 +25,12 @@ class Audio {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.6;
       this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.sfxGain = this.ctx.createGain();
+      this.musicGain.gain.value = settings.music;
+      this.sfxGain.gain.value = settings.sfx;
+      this.musicGain.connect(this.master);
+      this.sfxGain.connect(this.master);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     if (this.musicTimer === null) this.startMusic();
@@ -33,8 +42,19 @@ class Audio {
     if (this.master) this.master.gain.value = this.muted ? 0 : 0.6;
   }
 
-  private tone(freq: number, dur: number, wave: OscillatorType = 'sine', vol = 0.15, slideTo?: number, at = 0) {
-    if (!this.ctx || !this.master) return;
+  setMusicVolume(value: number) {
+    saveSetting('music', volume(value));
+    if (this.musicGain) this.musicGain.gain.value = settings.music;
+  }
+
+  setSfxVolume(value: number) {
+    saveSetting('sfx', volume(value));
+    if (this.sfxGain) this.sfxGain.gain.value = settings.sfx;
+  }
+
+  private tone(freq: number, dur: number, wave: OscillatorType = 'sine', vol = 0.15, slideTo?: number, at = 0, music = false) {
+    const output = music ? this.musicGain : this.sfxGain;
+    if (!this.ctx || !output) return;
     const t = this.ctx.currentTime + at;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -44,13 +64,13 @@ class Audio {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(output);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
 
   private noise(dur: number, vol = 0.1, at = 0) {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.sfxGain) return;
     const len = Math.floor(this.ctx.sampleRate * dur);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = buf.getChannelData(0);
@@ -59,7 +79,7 @@ class Audio {
     const g = this.ctx.createGain();
     g.gain.value = vol;
     src.buffer = buf;
-    src.connect(g).connect(this.master);
+    src.connect(g).connect(this.sfxGain);
     src.start(this.ctx.currentTime + at);
   }
 
@@ -78,6 +98,9 @@ class Audio {
       case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.1, undefined, i * 0.09)); break;
       case 'throw': this.noise(0.1, 0.05); this.tone(200, 0.12, 'sine', 0.1, 90, 0.35); break;
       case 'arrive': this.tone(147, 0.35, 'sawtooth', 0.08); this.tone(139, 0.45, 'sawtooth', 0.08, undefined, 0.3); break;
+      case 'buzz': this.tone(95, 0.18, 'triangle', 0.06); break;
+      case 'ring': [784, 1047, 784].forEach((f, i) => this.tone(f, 0.16, 'square', 0.06, undefined, i * 0.18)); break;
+      case 'beat': this.tone(125, 0.11, 'sine', 0.14, 55); break;
     }
   }
 
@@ -87,10 +110,10 @@ class Audio {
     let i = 0;
     const bar = () => {
       const c = chords[i++ % chords.length];
-      c.forEach((f, k) => this.tone(f, 2.3, 'triangle', 0.018, undefined, k * 0.02));
-      this.tone(c[0] / 2, 0.5, 'sine', 0.05);
-      this.tone(c[0] / 2, 0.4, 'sine', 0.035, undefined, 1.2);
-      this.tone(c[2] * 2, 0.18, 'sine', 0.012, undefined, 0.6 + (i % 2) * 0.6);
+      c.forEach((f, k) => this.tone(f, 2.3, 'triangle', 0.018, undefined, k * 0.02, true));
+      this.tone(c[0] / 2, 0.5, 'sine', 0.05, undefined, 0, true);
+      this.tone(c[0] / 2, 0.4, 'sine', 0.035, undefined, 1.2, true);
+      this.tone(c[2] * 2, 0.18, 'sine', 0.012, undefined, 0.6 + (i % 2) * 0.6, true);
     };
     bar();
     this.musicTimer = window.setInterval(bar, 2400);

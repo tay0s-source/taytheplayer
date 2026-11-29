@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { HusbandData } from '../data/types';
+import type { HusbandData, RoutineData } from '../data/types';
 import {
   Level, Light, Rect, Vec, CAUGHT_AT, SUSPICIOUS_AT, angleDiff, dist, hasLineOfSight, hears, inCone,
   levelFor, lightLevel, rayClearFraction, searchChance, sightGain, visibility,
@@ -8,6 +8,7 @@ import type { NavGrid } from '../systems/pathfinding';
 import type { HidingSpot } from './HidingSpot';
 import type { Tay } from './Tay';
 import { colors, fonts, hex } from '../ui/theme';
+import { coneDistance } from '../systems/style';
 
 export interface WorldCtx {
   nav: NavGrid;
@@ -16,10 +17,11 @@ export interface WorldCtx {
   spots: HidingSpot[];
   tay: Tay;
   onCaught(reason: 'spotted' | 'found'): void;
+  onSearchOccupied(spot: HidingSpot): void;
   onArrive(): void;
 }
 
-type State = 'away' | 'patrol' | 'investigate' | 'search' | 'chase' | 'look';
+type State = 'away' | 'patrol' | 'investigate' | 'search' | 'chase' | 'look' | 'routine';
 
 function makeHusbandTexture(scene: Phaser.Scene) {
   if (scene.textures.exists('husband')) return;
@@ -50,6 +52,12 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   private repathAt = 0;
   private lastHeard = 0;
   private arriveAt: number;
+  private now: number;
+  private nextRoutine = 0;
+  private routineIndex = 0;
+  private routine?: RoutineData;
+  private routineUntil = 0;
+  private checkingOccupied = false;
   private readonly cone: Phaser.GameObjects.Graphics;
   private readonly icon: Phaser.GameObjects.Text;
 
@@ -66,24 +74,51 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       fontFamily: fonts.family, fontSize: '34px', fontStyle: 'bold', color: hex(colors.yellow),
       stroke: '#000000', strokeThickness: 5,
     }).setOrigin(0.5).setDepth(20);
-    this.arriveAt = scene.time.now + cfg.arriveAfter * 1000;
+    this.now = scene.time.now;
+    this.arriveAt = this.now + cfg.arriveAfter * 1000;
   }
 
-  private get halfAngle() { return Phaser.Math.DegToRad(this.cfg.coneAngle) / 2; }
+  private get activity() { return this.routineUntil ? this.routine?.kind : undefined; }
+  get offMap() { return this.state === 'away' || this.activity === 'bathroom'; }
+  get routineStatus() {
+    if (this.activity === 'bathroom') {
+      return `${this.cfg.name} is in the bathroom ${Math.ceil((this.routineUntil - this.now) / 1000)}s`;
+    }
+    return this.routine ? `${this.cfg.name}: ${this.routine.kind}` : undefined;
+  }
+
+  private get halfAngle() {
+    return Phaser.Math.DegToRad(this.cfg.coneAngle) / 2 * (this.activity === 'couch' ? 0.5 : 1);
+  }
+
+  private get range() {
+    switch (this.activity) {
+      case 'pushups': return 25;
+      case 'couch': return this.cfg.coneRange * 0.55;
+      case 'flashlight': return this.cfg.coneRange * 1.3;
+      default: return this.cfg.coneRange;
+    }
+  }
 
   /** True if Tay is currently in the cone with clear line of sight. */
   canSee(p: Vec): boolean {
-    return this.state !== 'away' && inCone(this, this.facing, p, this.cfg.coneRange, this.halfAngle)
+    return !this.offMap && inCone(this, this.facing, p, this.range, this.halfAngle)
+      && hasLineOfSight(this, p, this.ctx.blockers);
+  }
+
+  nearCone(p: Vec) {
+    return !this.offMap && coneDistance(this, this.facing, this.halfAngle, this.range, p) <= 40
       && hasLineOfSight(this, p, this.ctx.blockers);
   }
 
   hearNoise(p: Vec, radius: number) {
-    const now = this.scene.time.now;
-    if (this.state === 'away' || now - this.lastHeard < 400) return;
+    const now = this.now;
+    if (this.offMap || this.checkingOccupied || now - this.lastHeard < 400) return;
     if (!hears(radius, dist(this, p), this.cfg.hearing)) return;
     this.lastHeard = now;
     this.meter = Math.min(CAUGHT_AT - 1, this.meter + 6 + radius / 25);
     if (this.state === 'chase') return;
+    if (this.routine) this.endRoutine();
     if (this.meter >= SUSPICIOUS_AT) {
       this.state = 'investigate';
       this.target = { x: p.x, y: p.y };
@@ -98,6 +133,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   /** Saw Tay dive into a spot: go straight there. */
   noticeHiding(spot: HidingSpot) {
+    if (this.routine) this.endRoutine();
     this.meter = Math.min(CAUGHT_AT - 1, this.meter + 30);
     this.queue = [spot];
     this.current = null;
@@ -109,7 +145,8 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   /** After a successful escape: dazed for `ms`, meter set to `meter`. */
   stun(ms: number, meter: number) {
-    this.stunUntil = this.scene.time.now + ms;
+    if (this.routine) this.endRoutine();
+    this.stunUntil = this.now + ms;
     this.meter = meter;
     this.level = levelFor(meter);
     this.path = [];
@@ -123,7 +160,8 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   /** Forced investigation of a point (thrown object, alarm). */
   distractTo(p: Vec) {
-    if (this.state === 'away') return;
+    if (this.offMap || this.checkingOccupied) return;
+    if (this.routine) this.endRoutine();
     this.meter = Math.max(this.meter, SUSPICIOUS_AT);
     this.state = 'investigate';
     this.target = { x: p.x, y: p.y };
@@ -133,6 +171,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   /** Back to a calm patrol from his spawn (Tay snuck out and back in). */
   resetCalm() {
+    if (this.routine) this.endRoutine();
     this.setPosition(this.cfg.spawn.x, this.cfg.spawn.y);
     this.meter = 0;
     this.level = 'calm';
@@ -144,9 +183,15 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   }
 
   update(time: number, delta: number) {
+    this.now = time;
     const dt = delta / 1000;
     if (this.state === 'away') {
       if (time >= this.arriveAt) this.arrive(time);
+      return;
+    }
+    if (this.checkingOccupied) return;
+    if (this.activity === 'bathroom') {
+      if (time >= this.routineUntil) this.endRoutine();
       return;
     }
     if (time < this.stunUntil) {
@@ -169,6 +214,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     this.setVisible(true);
     (this.body as Phaser.Physics.Arcade.Body).enable = true;
     this.nextCheck = time + this.cfg.checkEvery * 1000;
+    this.nextRoutine = time + 4200;
     this.goTo(this.cfg.patrol[0]);
     this.ctx.onArrive();
   }
@@ -178,8 +224,9 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     this.seesTay = !tay.hidden && this.canSee(tay);
     if (this.seesTay) {
       const stance = tay.moving ? tay.mode : 'idle';
-      const vis = visibility(lightLevel(tay, this.ctx.lights), stance, tay.stealthStat);
-      this.meter += sightGain(dist(this, tay), this.cfg.coneRange, vis) * dt;
+      const light = this.activity === 'flashlight' ? 1 : lightLevel(tay, this.ctx.lights);
+      const vis = visibility(light, stance, tay.stealthStat);
+      this.meter += sightGain(dist(this, tay), this.range, vis) * dt * (this.activity === 'phone' ? 0.5 : 1);
       this.lastKnown = { x: tay.x, y: tay.y };
     } else {
       this.meter = Math.max(0, this.meter - (this.state === 'chase' ? 4 : 7) * dt);
@@ -191,6 +238,10 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   private think(time: number) {
     // Sight beats everything once he is suspicious.
     if (this.seesTay && this.level !== 'calm') {
+      if (this.routine) {
+        this.endRoutine();
+        this.repathAt = 0;
+      }
       this.state = 'chase';
       if (time >= this.repathAt) { this.goTo(this.lastKnown!); this.repathAt = time + 300; }
       return;
@@ -206,10 +257,21 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       case 'search':
         this.runSearch(time);
         break;
+      case 'routine':
+        this.runRoutine(time);
+        break;
       case 'look':
         if (time >= this.waitUntil) { this.state = 'patrol'; this.waitUntil = 0; this.goTo(this.cfg.patrol[this.patrolIdx]); }
         break;
       case 'patrol':
+        if (this.cfg.routines?.length && this.level === 'calm' && !this.seesTay && time >= this.nextRoutine) {
+          this.routine = this.cfg.routines[this.routineIndex++ % this.cfg.routines.length];
+          this.state = 'routine';
+          this.waitUntil = 0;
+          if ('point' in this.routine) this.goTo(this.routine.point);
+          this.runRoutine(time);
+          break;
+        }
         if (time >= this.nextCheck) {
           this.nextCheck = time + this.cfg.checkEvery * 1000;
           const pick = Phaser.Utils.Array.Shuffle([...this.ctx.spots])
@@ -253,10 +315,62 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (time >= this.waitUntil) {
-      if (this.current.occupied) { this.ctx.onCaught('found'); return; }
+      if (this.current.occupied) {
+        this.checkingOccupied = true;
+        this.setVelocity(0, 0);
+        this.ctx.onSearchOccupied(this.current);
+        return;
+      }
       this.current = null;
       this.waitUntil = 0;
     }
+  }
+
+  finishSpotCheck(success: boolean) {
+    this.checkingOccupied = false;
+    this.current = null;
+    this.waitUntil = 0;
+    if (success) {
+      this.say('...Nobody. Weird.');
+      this.queue = [];
+      this.nextCheck = this.now + this.cfg.checkEvery * 1000;
+      this.state = 'patrol';
+      this.goTo(this.cfg.patrol[this.patrolIdx]);
+    }
+  }
+
+  private runRoutine(time: number) {
+    const routine = this.routine!;
+    if (this.routineUntil) {
+      if (time >= this.routineUntil) this.endRoutine();
+      return;
+    }
+    if ('point' in routine && this.path.length) return;
+    this.routineUntil = time + routine.ms;
+    if (routine.kind === 'couch') {
+      this.lookBase = Math.atan2(routine.facing.y - this.y, routine.facing.x - this.x);
+    }
+    if (routine.kind === 'phone' && routine.lines.length) this.say(Phaser.Utils.Array.GetRandom(routine.lines));
+    if (routine.kind === 'bathroom') {
+      this.setVisible(false).setVelocity(0, 0);
+      (this.body as Phaser.Physics.Arcade.Body).enable = false;
+      this.cone.clear();
+      this.icon.setVisible(false);
+      this.seesTay = false;
+    }
+  }
+
+  private endRoutine() {
+    if (this.activity === 'bathroom') {
+      this.setVisible(true);
+      (this.body as Phaser.Physics.Arcade.Body).enable = true;
+      this.icon.setVisible(true);
+    }
+    this.routine = undefined;
+    this.routineUntil = 0;
+    this.nextRoutine = this.now + 8000;
+    this.state = 'patrol';
+    this.goTo(this.cfg.patrol[this.patrolIdx]);
   }
 
   private goTo(p: Vec) {
@@ -275,7 +389,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       this.lookBase = desired;
     } else {
       this.setVelocity(0, 0);
-      desired = this.lookBase + Math.sin(time * 0.0025) * 0.8; // scanning the room
+      desired = this.lookBase + (this.activity === 'couch' || this.activity === 'pushups' ? 0 : Math.sin(time * 0.0025) * 0.8);
     }
     const turn = 5 * dt;
     const d = angleDiff(this.facing, desired);
@@ -285,20 +399,23 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   private drawCone() {
     const g = this.cone.clear();
-    const col = this.level === 'alert' ? colors.red : this.level === 'suspicious' ? colors.yellow : colors.green;
+    if (this.offMap) return;
+    const flashlight = this.activity === 'flashlight';
+    const col = flashlight ? 0xfff0be : this.level === 'alert' ? colors.red : this.level === 'suspicious' ? colors.yellow : colors.green;
     const rays = 28;
     const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(this.x, this.y)];
     for (let i = 0; i <= rays; i++) {
       const a = this.facing - this.halfAngle + (2 * this.halfAngle * i) / rays;
-      const end = { x: this.x + Math.cos(a) * this.cfg.coneRange, y: this.y + Math.sin(a) * this.cfg.coneRange };
+      const end = { x: this.x + Math.cos(a) * this.range, y: this.y + Math.sin(a) * this.range };
       const f = rayClearFraction(this, end, this.ctx.blockers);
       pts.push(new Phaser.Math.Vector2(this.x + (end.x - this.x) * f, this.y + (end.y - this.y) * f));
     }
-    g.fillStyle(col, 0.16).fillPoints(pts, true);
+    g.fillStyle(col, flashlight ? 0.30 : 0.16).fillPoints(pts, true);
     g.lineStyle(1, col, 0.45).strokePoints(pts, true);
   }
 
   private drawIcon() {
+    if (this.offMap) return;
     const want = this.level === 'alert' ? '!' : this.level === 'suspicious' ? '?' : '';
     if (want !== this.icon.text) {
       this.bark(want, this.icon.text);
@@ -317,8 +434,11 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   /** Comic speech bubble when his mood changes. */
   private bark(next: string, prev: string) {
     const pool = next ? Husband.BARKS[next] : prev ? Husband.BARKS.calm : null;
-    if (!pool) return;
-    const b = this.scene.add.text(this.x, this.y - 74, Phaser.Utils.Array.GetRandom(pool), {
+    if (pool) this.say(Phaser.Utils.Array.GetRandom(pool));
+  }
+
+  private say(line: string) {
+    const b = this.scene.add.text(this.x, this.y - 74, line, {
       fontFamily: fonts.family, fontSize: '15px', fontStyle: 'bold', color: '#1a1020',
       backgroundColor: '#ffffff', padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(21);
