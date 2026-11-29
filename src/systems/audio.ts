@@ -3,7 +3,7 @@ import { saveSetting, settings, volume } from './settings';
 
 export type SfxName =
   | 'move' | 'select' | 'charm' | 'oops' | 'suspicious' | 'alert' | 'caught'
-  | 'hide' | 'escape' | 'win' | 'throw' | 'arrive' | 'buzz' | 'ring' | 'beat';
+  | 'blip' | 'heartbeat' | 'hide' | 'escape' | 'win' | 'throw' | 'arrive' | 'buzz' | 'ring' | 'beat';
 
 const MUTE_KEY = 'taytheplayer.muted';
 
@@ -86,6 +86,8 @@ class Audio {
   play(name: SfxName) {
     if (!this.ctx) return;
     switch (name) {
+      case 'blip': this.tone(470, 0.045, 'triangle', 0.035, 360); break;
+      case 'heartbeat': this.tone(79, 0.14, 'sine', 0.19, 44); this.tone(71, 0.13, 'sine', 0.13, 43, 0.16); break;
       case 'move': this.tone(660, 0.05, 'square', 0.04); break;
       case 'select': this.tone(520, 0.08, 'triangle', 0.1); this.tone(780, 0.1, 'triangle', 0.1, undefined, 0.06); break;
       case 'charm': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.09, undefined, i * 0.06)); break;

@@ -5,6 +5,9 @@ import data from '../data/ryanna.json';
 import { RyannaData, clampTrust, isGoodEnding, stealthTrust } from '../systems/trust';
 import { bust, RYANNA_BUST, TAY_BUST } from '../ui/portraits';
 import { colors, fonts, hex } from '../ui/theme';
+import { glass } from '../ui/menuArt';
+import { softLight } from '../ui/lighting';
+import { drawCity, gradientFill } from '../ui/backdrop';
 import type { DialogueInit } from './DialogueScene';
 
 const D = data as unknown as RyannaData;
@@ -16,7 +19,7 @@ export class RyannaScene extends Phaser.Scene {
   private st!: RyannaState;
   private bar!: Phaser.GameObjects.Graphics;
   private trustText!: Phaser.GameObjects.Text;
-  private her!: Phaser.GameObjects.Container;
+  private her!: ReturnType<typeof bust>;
 
   constructor() { super('Ryanna'); }
 
@@ -40,21 +43,23 @@ export class RyannaScene extends Phaser.Scene {
     const part = D.parts[st.part];
     this.drawBackdrop(part.scene ?? 'party');
 
+    glass(this, this.scale.width / 2, 42, 472, 65, colors.gold, 14).setDepth(29);
     this.bar = this.add.graphics().setDepth(30);
     this.trustText = this.add.text(this.scale.width / 2, 26, '', {
       fontFamily: fonts.family, fontSize: '18px', fontStyle: 'bold', color: hex(colors.gold),
     }).setOrigin(0.5).setDepth(30);
     this.drawTrust();
 
-    this.add.existing(bust(this, 380, 330, { ...TAY_BUST, scale: 1.2 }));
-    this.her = bust(this, 900, 330, { ...RYANNA_BUST, scale: 1.2 });
-    this.tweens.add({ targets: this.her, y: 324, yoyo: true, repeat: -1, duration: 1600, ease: 'Sine.InOut' });
+    bust(this, 380, 295, { ...TAY_BUST, scale: 1.35 });
+    this.her = bust(this, 900, 295, { ...RYANNA_BUST, scale: 1.35 }, true);
+    this.tweens.add({ targets: this.her, y: 289, yoyo: true, repeat: -1, duration: 1600, ease: 'Sine.InOut' });
 
     const { width: W, height: H } = this.scale;
     const card = this.add.container(0, 0).setDepth(40);
-    card.add(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.7));
+    card.add(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.6));
+    card.add(glass(this, W / 2, H / 2, 880, part.type === 'stealth' ? 342 : 234, colors.magenta, 18, true));
     card.add(this.add.text(W / 2, H / 2 - 40, part.title, {
-      fontFamily: fonts.family, fontSize: '46px', fontStyle: 'bold', color: hex(colors.magenta),
+      fontFamily: fonts.display, fontSize: '38px', fontStyle: 'bold', color: hex(colors.magenta),
     }).setOrigin(0.5));
     const sub = stealthNote || part.intro || '';
     card.add(this.add.text(W / 2, H / 2 + 40, sub, {
@@ -82,6 +87,7 @@ export class RyannaScene extends Phaser.Scene {
     const part = D.parts[this.st.part];
     const init: DialogueInit = {
       speaker: 'Ryanna',
+      portrait: RYANNA_BUST,
       convo: part.convo!,
       onChoice: (c) => {
         this.st.trust = clampTrust(this.st.trust + c.charm);
@@ -102,7 +108,8 @@ export class RyannaScene extends Phaser.Scene {
   }
 
   private react(delta: number) {
-    const x = this.her.x, y = this.her.y - 160;
+    const x = this.her.x, y = this.her.y - 120;
+    this.her.express(delta > 0 ? 'smile' : delta < 0 ? 'hurt' : 'neutral');
     if (delta > 0) {
       for (let i = 0; i < Math.ceil(delta / 4); i++) {
         const h = this.add.text(x + Phaser.Math.Between(-40, 40), y, '♥', {
@@ -130,29 +137,58 @@ export class RyannaScene extends Phaser.Scene {
 
   private drawBackdrop(kind: string) {
     const { width: W, height: H } = this.scale;
-    const g = this.add.graphics();
     if (kind === 'gallery') {
-      g.fillStyle(0x2a1f3a).fillRect(0, 0, W, H).fillStyle(0x1a1228).fillRect(0, H - 160, W, 160);
-      const frames = [[120, 120, 160, 120, 0x7b2cff], [520, 100, 220, 150, 0xff3fa4], [1000, 130, 150, 110, 0x3ddcc4]];
-      for (const [x, y, w, h, c] of frames) {
-        g.fillStyle(colors.gold).fillRect(x - 8, y - 8, w + 16, h + 16).fillStyle(c).fillRect(x, y, w, h);
-        this.add.circle(x + w / 2, y - 20, 120, 0xfff2c0, 0.08).setBlendMode(Phaser.BlendModes.ADD);
+      gradientFill(this, 0, 0, W, H, [0x21182f, 0x362344, 0x5c3d59, 0x3c233f]);
+      gradientFill(this, 0, 345, W, H - 345, [0x26192f, 0x281830, 0x382142, 0x321e37]);
+      const g = this.add.graphics();
+      g.fillStyle(0x7a4968).fillRect(0, 339, W, 4).fillStyle(0x130f24).fillRect(0, 343, W, 7);
+      for (let x = -180; x < W + 190; x += 118) {
+        g.lineStyle(1, 0xa880a0, 0.23).lineBetween(640 + (x - 640) * 0.58, 350, x, H);
       }
-    } else if (kind === 'dinner') {
-      g.fillGradientStyle(0x1a0f2a, 0x1a0f2a, 0x0b0f2a, 0x0b0f2a, 1).fillRect(0, 0, W, H);
-      g.fillStyle(0x0a0820).fillRect(440, 60, 400, 180);
-      for (let i = 0; i < 40; i++) g.fillStyle(colors.gold, 0.6).fillRect(450 + (i * 37) % 380, 80 + (i * 53) % 150, 4, 6);
-      g.fillStyle(0x3a1f2a).fillEllipse(W / 2, H - 120, 760, 160);
-      for (const cx of [560, 720]) {
-        g.fillStyle(0xf5e6c8).fillRect(cx - 5, H - 200, 10, 40);
-        const flame = this.add.circle(cx, H - 208, 8, colors.gold).setBlendMode(Phaser.BlendModes.ADD);
-        this.tweens.add({ targets: flame, scale: 1.3, alpha: 0.7, yoyo: true, repeat: -1, duration: 220 + cx % 90 });
+      for (const y of [373, 416, 480, 571]) g.lineStyle(1, 0x38233c, 0.62).lineBetween(0, y, W, y);
+      const frames = [[117, 158, 142, 142, 0x8570b8], [549, 122, 182, 177, 0xcf658a], [1023, 158, 142, 142, 0x629b9e]];
+      for (const [x, y, w, h, tint] of frames) {
+        g.fillStyle(0x160e26, 0.55).fillRoundedRect(x - 10, y - 8, w + 24, h + 23, 5);
+        g.fillStyle(0x856176).fillRect(x - 7, y - 7, w + 14, h + 14);
+        g.fillStyle(0xead1ac).fillRect(x - 4, y - 4, w + 8, h + 8);
+        g.fillStyle(0x38264c).fillRect(x, y, w, h);
+        g.fillStyle(tint, 0.87).fillTriangle(x + 7, y + h - 12, x + w * 0.57, y + 19, x + w - 8, y + h - 10);
+        g.fillStyle(0xe1a786, 0.87).fillCircle(x + w * 0.47, y + h * 0.49, w * 0.19);
+        g.lineStyle(2, 0xffddb3, 0.68).lineBetween(x + 11, y + h - 23, x + w - 13, y + 13);
+        g.fillStyle(0x211628).fillRoundedRect(x + w / 2 - 31, y - 31, 62, 8, 3);
+        g.fillStyle(0xffcb8d).fillRect(x + w / 2 - 25, y - 24, 50, 2);
+        this.add.image(x + w / 2, y + 25, softLight(this, 0xffad82)).setDisplaySize(w + 145, h + 104)
+          .setAlpha(0.22).setBlendMode(Phaser.BlendModes.ADD);
+      }
+      return;
+    }
+
+    drawCity(this, kind === 'dinner' ? 'ryanna-dinner' : 'ryanna-balcony', { moon: true });
+    if (kind === 'dinner') {
+      const wall = [0x38304f, 0x4b2846, 0x291b37, 0x38203b] as const;
+      gradientFill(this, 0, 0, 444, H, wall);
+      gradientFill(this, 836, 0, 444, H, wall);
+      gradientFill(this, 444, 0, 392, 85, wall);
+    }
+    const g = this.add.graphics();
+    if (kind === 'dinner') {
+      g.fillStyle(0xa6807b).fillRect(438, 84, 404, 4).fillRect(438, 84, 4, 278).fillRect(838, 84, 4, 278);
+      g.fillStyle(0x9b6c7e, 0.55).fillRect(636, 85, 3, 276);
+      g.fillStyle(0x24152e).fillRect(0, 360, W, H - 360);
+      g.fillStyle(0x2a182f).fillEllipse(640, 448, 506, 112);
+      g.fillStyle(0x6c414f).fillEllipse(640, 435, 494, 100);
+      g.lineStyle(2, 0xcd9b7a, 0.63).strokeEllipse(640, 434, 491, 97);
+      for (const x of [583, 697]) {
+        g.fillStyle(0x41273d).fillEllipse(x, 410, 40, 12);
+        g.fillStyle(0xf2dab7).fillRoundedRect(x - 5, 372, 10, 39, 3);
+        const light = this.add.image(x, 367, softLight(this, 0xffad65)).setDisplaySize(108, 96).setBlendMode(Phaser.BlendModes.ADD);
+        const flame = this.add.ellipse(x, 367, 8, 14, 0xffca78);
+        this.tweens.add({ targets: [flame, light], alpha: 0.64, duration: 270 + x % 35, repeat: -1, yoyo: true });
       }
     } else {
-      g.fillGradientStyle(colors.navy, colors.navy, colors.deepPurple, colors.deepPurple, 1).fillRect(0, 0, W, H);
-      for (let i = 0; i < 70; i++) g.fillStyle(0xffffff, 0.5).fillCircle((i * 97) % W, (i * 41) % 260, 1.5);
-      for (let x = 0; x < W; x += 70) g.fillStyle(0x0a0820).fillRect(x, H - 120 - ((x * 7) % 140), 60, 300);
-      g.lineStyle(4, colors.gold, 0.7).lineBetween(0, H - 140, W, H - 140);
+      g.fillStyle(0x2b1b3e).fillRect(0, 380, W, H - 380);
+      g.fillStyle(0x785071).fillRect(0, 379, W, 7).fillStyle(0xd59c9d).fillRect(0, 377, W, 2);
+      for (let x = 36; x < W; x += 96) g.fillStyle(0x412645).fillRect(x, 387, 3, H - 387);
     }
   }
 }

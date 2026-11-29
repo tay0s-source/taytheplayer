@@ -6,6 +6,8 @@ import { loadSave, SaveData } from '../systems/SaveSystem';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, vignette } from '../ui/backdrop';
 import { sfx } from '../systems/audio';
+import { bustThumbnail, womanBust } from '../ui/portraits';
+import { glass } from '../ui/menuArt';
 
 export const FINAL_ORDER = 8;
 
@@ -29,7 +31,7 @@ export class StageSelectScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const list = stages as unknown as StageData[];
 
-    drawCity(this, 'tay-city');
+    drawCity(this, 'tay-city', { moon: true });
 
     glow(this.add.text(60, 30, 'THE CITY', { fontFamily: fonts.display, fontSize: '42px', color: hex(colors.magenta) }));
     this.add.text(W - 60, 44, `$${this.save.cash}`, { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.green) }).setOrigin(1, 0);
@@ -46,7 +48,10 @@ export class StageSelectScene extends Phaser.Scene {
     for (let i = 1; i < this.nodes.length; i++) {
       const a = this.nodes[i - 1], b = this.nodes[i];
       const open = this.unlocked(b.order);
-      path.lineStyle(4, open ? colors.magenta : 0x3a3360, open ? 0.8 : 0.6).lineBetween(a.x, a.y, b.x, b.y);
+      const bend = (a.x + b.x) / 2;
+      const points = [a, { x: bend - 19, y: a.y }, { x: bend + 19, y: b.y }, b];
+      path.lineStyle(9, open ? colors.magenta : colors.purple, 0.12).strokePoints(points);
+      path.lineStyle(2, open ? colors.magenta : 0x66578d, 0.82).strokePoints(points);
     }
 
     this.nodes.forEach((n) => {
@@ -56,15 +61,23 @@ export class StageSelectScene extends Phaser.Scene {
       const r = final ? 40 : 30;
       const c = this.add.circle(n.x, n.y, r, open ? (final ? colors.magenta : colors.deepPurple) : 0x1a1830)
         .setStrokeStyle(3, open ? (final ? colors.gold : colors.magenta) : 0x3a3360);
-      if (open) this.tweens.add({ targets: c, scale: 1.06, yoyo: true, repeat: -1, duration: 900 + n.order * 40 });
-      const label = final ? '♥' : open ? String(n.order) : '🔒';
-      this.add.text(n.x, n.y, label, {
-        fontFamily: fonts.family, fontSize: final ? '34px' : '24px', fontStyle: 'bold', color: open ? '#ffffff' : '#5a5380',
-      }).setOrigin(0.5);
-      const name = final ? 'Ryanna' : n.stage?.woman.name ?? '';
+      const woman = n.stage?.woman;
+      const face = woman ? bustThumbnail(this, n.x, n.y - 2, womanBust(woman), open, r * 1.86) : null;
+      const name = n.stage?.woman.name ?? 'Ryanna';
       this.add.text(n.x, n.y + r + 16, open ? name : '???', {
-        fontFamily: fonts.family, fontSize: '15px', color: open ? hex(colors.gold) : '#5a5380',
+        fontFamily: fonts.family, fontSize: '17px', color: open ? hex(colors.gold) : '#b5a2d3',
       }).setOrigin(0.5);
+      const faceScaleX = face?.scaleX ?? 1, faceScaleY = face?.scaleY ?? 1;
+      const scale = (value: number) => {
+        this.tweens.killTweensOf(c);
+        this.tweens.add({ targets: c, scale: value, duration: 110 });
+        if (face) {
+          this.tweens.killTweensOf(face);
+          this.tweens.add({ targets: face, scaleX: faceScaleX * value, scaleY: faceScaleY * value, duration: 110 });
+        }
+      };
+      c.on('pointerover', () => { if (!this.story) { this.sel = n.order - 1; this.refresh(); scale(1.09); } });
+      c.on('pointerout', () => scale(1)).on('pointerdown', () => scale(0.96));
       if (stars) this.add.text(n.x, n.y + r + 36, '★'.repeat(stars) + '☆'.repeat(3 - stars), {
         fontFamily: fonts.family, fontSize: '16px', color: hex(colors.gold),
       }).setOrigin(0.5);
@@ -74,9 +87,9 @@ export class StageSelectScene extends Phaser.Scene {
     this.ring = this.add.circle(0, 0, 46).setStrokeStyle(3, colors.gold, 1);
     this.tweens.add({ targets: this.ring, scale: 1.15, alpha: 0.5, yoyo: true, repeat: -1, duration: 600 });
 
-    this.add.rectangle(W / 2, 520, W - 120, 150, colors.navy, 0.85).setStrokeStyle(2, colors.purple, 0.8);
-    this.infoTitle = this.add.text(90, 462, '', { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.magenta) });
-    this.info = this.add.text(90, 500, '', { fontFamily: fonts.family, fontSize: '17px', color: '#c9b8ff', lineSpacing: 6 });
+    glass(this, W / 2, 535, W - 120, 166, colors.magenta, 18);
+    this.infoTitle = this.add.text(90, 470, '', { fontFamily: fonts.display, fontSize: '23px', fontStyle: 'bold', color: hex(colors.magenta) });
+    this.info = this.add.text(90, 511, '', { fontFamily: fonts.family, fontSize: '17px', color: '#c9b8ff', lineSpacing: 6 });
 
     vignette(this, 50, 0.5);
     this.sel = Math.min(this.save.unlockedStage, FINAL_ORDER) - 1;
@@ -148,9 +161,9 @@ export class StageSelectScene extends Phaser.Scene {
   private showStory(text: string, title: string) {
     const { width: W, height: H } = this.scale;
     const bg = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.75);
-    const panel = this.add.rectangle(W / 2, H / 2, 820, 300, colors.navy, 0.98).setStrokeStyle(2, colors.magenta);
+    const panel = glass(this, W / 2, H / 2, 820, 300, colors.magenta, 18, true);
     const t1 = this.add.text(W / 2, H / 2 - 100, title, {
-      fontFamily: fonts.family, fontSize: '28px', fontStyle: 'bold', color: hex(colors.magenta),
+      fontFamily: fonts.display, fontSize: '27px', fontStyle: 'bold', color: hex(colors.magenta),
     }).setOrigin(0.5);
     const t2 = this.add.text(W / 2, H / 2, text, {
       fontFamily: fonts.family, fontSize: '21px', color: '#ffffff', align: 'center', wordWrap: { width: 720 }, lineSpacing: 6,

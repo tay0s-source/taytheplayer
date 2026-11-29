@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { OUTFITS, STAT_KEYS, Outfit, canBuy, loadout } from '../systems/outfits';
 import { loadSave, writeSave, SaveData } from '../systems/SaveSystem';
-import { makeTayTexture } from '../entities/Tay';
+import { animateCharacter, firstFrame, makeTayArt } from '../ui/characterArt';
+import { glass, menuCard } from '../ui/menuArt';
+import { softLight } from '../ui/lighting';
+import { sparkle } from '../ui/fx';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, vignette } from '../ui/backdrop';
 
@@ -10,13 +13,15 @@ import { drawCity, vignette } from '../ui/backdrop';
 export class WardrobeScene extends Phaser.Scene {
   private save!: SaveData;
   private sel = 0;
-  private rows: Phaser.GameObjects.Text[] = [];
+  private rows: ReturnType<typeof menuCard>[] = [];
   private tags: Phaser.GameObjects.Text[] = [];
   private cashText!: Phaser.GameObjects.Text;
   private desc!: Phaser.GameObjects.Text;
   private statGfx!: Phaser.GameObjects.Graphics;
   private statLabels: Phaser.GameObjects.Text[] = [];
-  private preview!: Phaser.GameObjects.Image;
+  private preview!: Phaser.GameObjects.Sprite;
+  private previewAccessory = '';
+  private lastSparkle = 0;
   private toast!: Phaser.GameObjects.Text;
 
   constructor() { super('Wardrobe'); }
@@ -24,30 +29,42 @@ export class WardrobeScene extends Phaser.Scene {
   create() {
     this.save = loadSave();
     this.sel = 0;
+    this.lastSparkle = 0;
     const W = this.scale.width;
     const f = (size: number, color = '#ffffff', bold = false) =>
       ({ fontFamily: fonts.family, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' });
 
     drawCity(this, 'wardrobe');
-    this.add.rectangle(W / 2, 360, W - 60, 640, colors.navy, 0.82).setStrokeStyle(1, colors.purple, 0.6);
-    glow(this.add.text(60, 34, 'WARDROBE', { fontFamily: fonts.display, fontSize: '44px', color: hex(colors.magenta) }));
+    glass(this, 235, 365, 380, 602, colors.magenta, 18);
+    glass(this, 838, 365, 785, 602, colors.purple, 18);
+    glow(this.add.text(52, 38, 'WARDROBE', { fontFamily: fonts.display, fontSize: '38px', color: hex(colors.magenta) }));
     vignette(this, 50, 0.45);
-    this.cashText = this.add.text(W - 60, 52, '', f(28, hex(colors.green), true)).setOrigin(1, 0);
+    this.cashText = this.add.text(W - 73, 84, '', f(28, hex(colors.gold), true)).setOrigin(1, 0);
     this.add.text(W / 2, 690, 'Up/Down: browse   Enter: buy / equip   Esc: back', f(16, '#9a8cc9')).setOrigin(0.5);
 
-    // Preview pedestal
-    this.add.circle(230, 330, 130, colors.deepPurple, 0.8).setStrokeStyle(3, colors.purple, 0.8);
-    this.preview = this.add.image(230, 330, makeTayTexture(this, this.save.equippedOutfit)).setScale(4.5);
-    this.tweens.add({ targets: this.preview, angle: 360, duration: 9000, repeat: -1 });
-
-    this.tags = OUTFITS.map((_o, i) => this.add.text(1180, 130 + i * 44, '', f(20)).setOrigin(1, 0));
-    this.rows = OUTFITS.map((_o, i) => this.add.text(460, 130 + i * 44, '', f(22)).setInteractive({ useHandCursor: true })
-      .on('pointerover', () => { this.sel = i; this.refresh(); })
-      .on('pointerdown', () => { this.sel = i; this.activate(); }));
-    this.desc = this.add.text(60, 476, '', { ...f(18, '#c9b8ff'), wordWrap: { width: 340 } });
+    this.add.image(235, 277, softLight(this, 0x9749f7)).setDisplaySize(380, 370).setAlpha(0.48);
+    this.add.ellipse(235, 448, 235, 56, 0x0f0b21, 0.74).setStrokeStyle(1, colors.magenta, 0.73);
+    this.add.ellipse(235, 442, 187, 38, 0x33204c).setStrokeStyle(1, colors.purple, 0.76);
+    this.preview = this.add.sprite(235, 322, makeTayArt(this, this.save.equippedOutfit, this.save.equippedAccessory, 160), firstFrame).setScale(1.87);
+    this.rows = OUTFITS.map((outfit, i) => {
+      const row = menuCard(this, 837, 149 + i * 57, 700, 46, { left: true, fontSize: 21, accent: colors.gold });
+      row.group.on('pointerover', () => { this.sel = i; this.refresh(); })
+        .on('pointerdown', () => { this.sel = i; this.activate(); });
+      outfit.colors.forEach((color, j) => {
+        const tint = Phaser.Display.Color.HexStringToColor(color).color;
+        row.group.add(this.add.rectangle(164 + j * 19, 0, 15, 15, tint).setStrokeStyle(1, 0xeee0fa, 0.6));
+      });
+      return row;
+    });
+    this.tags = this.rows.map(({ group }) => {
+      const tag = this.add.text(329, 0, '', f(16)).setOrigin(1, 0.5);
+      group.add(tag);
+      return tag;
+    });
+    this.desc = this.add.text(72, 481, '', { ...f(17, '#e3d2f6'), wordWrap: { width: 325 } });
     this.statGfx = this.add.graphics();
-    this.statLabels = STAT_KEYS.map((k, i) => this.add.text(60, 560 + i * 28, k.toUpperCase(), f(14, '#ffffff', true)));
-    this.toast = this.add.text(W / 2, 640, '', f(20, hex(colors.gold), true)).setOrigin(0.5);
+    this.statLabels = STAT_KEYS.map((k, i) => this.add.text(72, 559 + i * 22, k.toUpperCase(), f(14, '#f5ebff', true)));
+    this.toast = this.add.text(837, 606, '', f(19, hex(colors.gold), true)).setOrigin(0.5);
 
     const kb = this.input.keyboard!;
     kb.on('keydown-UP', () => this.move(-1));
@@ -63,6 +80,12 @@ export class WardrobeScene extends Phaser.Scene {
       else if (b.index === 1) this.scene.start('Title');
     });
     this.refresh();
+  }
+
+  update(time: number) {
+    if (this.previewAccessory !== 'cologne' || time - this.lastSparkle < 360) return;
+    this.lastSparkle = time;
+    sparkle(this, this.preview.x - 98, this.preview.y + Phaser.Math.Between(-53, 28), colors.gold, 8);
   }
 
   private get item(): Outfit { return OUTFITS[this.sel]; }
@@ -91,7 +114,6 @@ export class WardrobeScene extends Phaser.Scene {
     if (o.slot === 'fit') s.equippedOutfit = o.id;
     else s.equippedAccessory = s.equippedAccessory === o.id && res === 'owned' ? '' : o.id;
     writeSave(s);
-    this.preview.setTexture(makeTayTexture(this, s.equippedOutfit));
     this.refresh();
   }
 
@@ -108,21 +130,25 @@ export class WardrobeScene extends Phaser.Scene {
       const tag = this.equipped(o) ? 'EQUIPPED' : s.ownedOutfits.includes(o.id) ? 'owned' : `$${o.price}`;
       const slot = o.slot === 'accessory' ? '  + ' : '';
       this.tags[i].setText(tag).setColor(this.equipped(o) ? hex(colors.magenta) : s.ownedOutfits.includes(o.id) ? hex(colors.muted) : hex(colors.green));
-      this.rows[i].setText(`${i === this.sel ? '▸ ' : '  '}${slot}${o.name}`)
-        .setColor(i === this.sel ? hex(colors.gold) : this.equipped(o) ? hex(colors.magenta) : '#c9b8ff');
+      this.rows[i].text.setText(slot + o.name);
+      this.rows[i].select(i === this.sel);
     });
 
     // Stats of the loadout you'd have with the selected item equipped.
     const o = this.item;
     const fit = o.slot === 'fit' ? o.id : s.equippedOutfit;
     const acc = o.slot === 'accessory' ? o.id : s.equippedAccessory;
+    this.previewAccessory = acc;
+    const key = makeTayArt(this, fit, acc, 160);
+    if (this.preview.texture.key !== key) this.preview.setTexture(key, firstFrame);
+    animateCharacter(this.preview, 'walk', 0.25);
     const now = loadout(s.equippedOutfit, s.equippedAccessory).stats;
     const next = loadout(fit, acc);
     const perks = next.perks.length ? `\nPerks: ${next.perks.join(', ')}` : '';
     this.desc.setText(`${o.name}\n${o.desc}${perks}`);
     const g = this.statGfx.clear();
     STAT_KEYS.forEach((k, i) => {
-      const y = 562 + i * 28, x = 160, w = 220;
+      const y = 561 + i * 22, x = 178, w = 214;
       g.fillStyle(0x000000, 0.6).fillRect(x, y, w, 14);
       g.fillStyle(colors.purple, 1).fillRect(x, y, (now[k] / 10) * w, 14);
       const diff = next.stats[k] - now[k];

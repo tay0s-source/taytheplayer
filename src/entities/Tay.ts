@@ -1,26 +1,14 @@
 import Phaser from 'phaser';
 import { MoveMode, moveSpeed, normalize } from '../systems/movement';
-import { getOutfit } from '../systems/outfits';
 
-/** Generates the placeholder Tay texture for an outfit (top-down: shoulders + head). Returns its key. */
-export function makeTayTexture(scene: Phaser.Scene, fitId = 'classic'): string {
-  const key = `tay-${fitId}`;
-  if (scene.textures.exists(key)) return key;
-  const [jacket = '#2b2b3a', accent = '#7b2cff'] = getOutfit(fitId)?.colors ?? [];
-  const c = (h: string) => Phaser.Display.Color.HexStringToColor(h).color;
-  const g = scene.add.graphics();
-  g.fillStyle(c(jacket)).fillEllipse(24, 26, 44, 26);   // shoulders / jacket
-  g.fillStyle(c(accent)).fillRect(20, 14, 8, 24);       // shirt stripe / accent
-  g.fillStyle(0x8d5a3b).fillCircle(24, 24, 11);         // head (brown skin)
-  g.fillStyle(0x1a1010).fillCircle(24, 21, 9);          // hair
-  g.generateTexture(key, 48, 48);
-  g.destroy();
-  return key;
-}
+import { animateCharacter, firstFrame, makeTayArt } from '../ui/characterArt';
+
+export const makeTayTexture = makeTayArt;
 
 export class Tay extends Phaser.Physics.Arcade.Sprite {
   mode: MoveMode = 'walk';
   moving = false;
+  facing = -Math.PI / 2;
   speedStat = 5;
   stealthStat = 5;
   /** Inside a hiding spot: invisible to sight, cannot move. */
@@ -30,8 +18,8 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, fitId = 'classic') {
-    super(scene, x, y, makeTayTexture(scene, fitId));
+  constructor(scene: Phaser.Scene, x: number, y: number, fitId = 'classic', accessory = '') {
+    super(scene, x, y, makeTayTexture(scene, fitId, accessory), firstFrame);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     const body = this.body as Phaser.Physics.Arcade.Body;
@@ -47,6 +35,7 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
     if (this.locked || this.hidden) {
       this.setVelocity(0, 0);
       this.moving = false;
+      animateCharacter(this, 'idle', this.facing);
       return;
     }
     const pad = this.scene.input.gamepad?.pad1;
@@ -67,13 +56,14 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
     this.moving = nx !== 0 || ny !== 0;
 
     if (this.moving) {
-      this.rotation = Math.atan2(ny, nx) + Math.PI / 2;
-      // Simple bob: faster when running, slight when sneaking.
+      this.facing = Math.atan2(ny, nx);
+      // Arcade bodies inherit the sprite scale. Preserve the original stance bounds.
       const bob = this.mode === 'run' ? 0.12 : this.mode === 'sneak' ? 0.03 : 0.07;
       const rate = this.mode === 'run' ? 0.025 : 0.015;
       this.setScale(1 + Math.sin(this.scene.time.now * rate) * bob, this.mode === 'sneak' ? 0.9 : 1);
     } else {
-      this.setScale(1 + Math.sin(this.scene.time.now * 0.003) * 0.02); // idle breathe
+      this.setScale(1 + Math.sin(this.scene.time.now * 0.003) * 0.02);
     }
+    animateCharacter(this, this.moving ? this.mode : 'idle', this.facing);
   }
 }

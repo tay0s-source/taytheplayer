@@ -7,6 +7,7 @@ import {
   BluffLine, DISTRACT_CHANCE, MASH_TIME_MS, availableBluffs, bluffChance, diveWindow, mashDrain, mashFill,
 } from '../systems/escape';
 import { colors, fonts, hex } from '../ui/theme';
+import { glass, menuCard } from '../ui/menuArt';
 
 export type EscapeResult =
   | { kind: 'free' }
@@ -40,7 +41,7 @@ export class EscapeScene extends Phaser.Scene {
   private phase: Phase = 'menu';
   private options: { label: string; run: () => void }[] = [];
   private sel = 0;
-  private optionTexts: Phaser.GameObjects.Text[] = [];
+  private optionCards: ReturnType<typeof menuCard>[] = [];
   private title!: Phaser.GameObjects.Text;
   private sub!: Phaser.GameObjects.Text;
   private gfx!: Phaser.GameObjects.Graphics;
@@ -56,9 +57,20 @@ export class EscapeScene extends Phaser.Scene {
     this.sel = 0;
     const { width: W, height: H } = this.scale;
     this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55);
-    this.add.rectangle(W / 2, H / 2, 760, 420, colors.navy, 0.96).setStrokeStyle(3, colors.red, 1);
+    this.optionCards = [];
+    const lines = this.add.graphics();
+    for (let i = 0; i < 43; i++) {
+      const a = i * Math.PI * 2 / 43, dx = Math.cos(a), dy = Math.sin(a);
+      const start = 325 + i % 6 * 24;
+      lines.fillStyle(i % 4 === 0 ? colors.gold : colors.red, i % 4 === 0 ? 0.32 : 0.5)
+        .fillTriangle(W / 2 + dx * start, H / 2 + dy * start,
+          W / 2 + dx * 1250 - dy * (4 + i % 7), H / 2 + dy * 1250 + dx * (4 + i % 7),
+          W / 2 + dx * 1250 + dy * (4 + i % 7), H / 2 + dy * 1250 - dx * (4 + i % 7));
+    }
+    glass(this, W / 2, H / 2, 790, 427, colors.red, 14, true);
+    this.add.rectangle(W / 2, H / 2 - 139, 90, 3, colors.red);
     this.title = this.add.text(W / 2, H / 2 - 170, '', {
-      fontFamily: fonts.family, fontSize: '44px', fontStyle: 'bold', color: hex(colors.red),
+      fontFamily: fonts.display, fontSize: '35px', fontStyle: 'bold', color: hex(colors.red),
     }).setOrigin(0.5);
     this.sub = this.add.text(W / 2, H / 2 - 115, '', {
       fontFamily: fonts.family, fontSize: '20px', color: '#c9b8ff', align: 'center', wordWrap: { width: 680 },
@@ -87,20 +99,20 @@ export class EscapeScene extends Phaser.Scene {
   private setOptions(opts: { label: string; run: () => void }[]) {
     this.options = opts;
     this.sel = 0;
-    this.optionTexts.forEach((t) => t.destroy());
+    this.optionCards.forEach((card) => card.group.destroy());
     const { width: W, height: H } = this.scale;
-    this.optionTexts = opts.map((o, i) => this.add.text(W / 2 - 330, H / 2 - 60 + i * 44, o.label, {
-      fontFamily: fonts.family, fontSize: '21px', color: '#c9b8ff', wordWrap: { width: 660 },
-    }).setInteractive({ useHandCursor: true })
-      .on('pointerover', () => { this.sel = i; this.paint(); })
-      .on('pointerdown', () => { this.sel = i; this.confirm(); }));
+    this.optionCards = opts.map((o, i) => {
+      const card = menuCard(this, W / 2, H / 2 - 42 + i * 47, 691, 39, {
+        label: o.label, left: true, fontSize: 18, accent: colors.red,
+      });
+      card.group.on('pointerover', () => { this.sel = i; this.paint(); })
+        .on('pointerdown', () => { this.sel = i; this.confirm(); });
+      return card;
+    });
     this.paint();
   }
 
-  private paint() {
-    this.optionTexts.forEach((t, i) => t.setColor(i === this.sel ? hex(colors.gold) : '#c9b8ff')
-      .setText(`${i === this.sel ? '> ' : '  '}${this.options[i].label}`));
-  }
+  private paint() { this.optionCards.forEach((card, i) => card.select(i === this.sel)); }
 
   private move(d: number) {
     if (!this.options.length) return;

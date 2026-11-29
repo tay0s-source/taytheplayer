@@ -1,3 +1,5 @@
+import type { HusbandLook, WomanLook } from '../ui/characterArt';
+import type { RoomTheme } from '../ui/roomArt';
 import type { Rect, Vec } from '../systems/detection';
 
 export interface Furniture extends Rect { type: string }
@@ -24,6 +26,7 @@ export type RoutineData = { ms: number } & (
 );
 
 export interface HusbandData {
+  look?: HusbandLook;
   name: string;
   personality: string;
   speed: number;
@@ -50,10 +53,11 @@ export interface RoomData {
   exits: ExitData[];
 }
 
-export interface WomanData { name: string; personality: string; x: number; y: number; color: string }
+export interface WomanData { look?: WomanLook; name: string; personality: string; x: number; y: number; color: string }
 export interface TaskData { id: string; label: string; icon?: string; x: number; y: number; charm: number }
 
 export interface StageData {
+  theme?: RoomTheme;
   id: string;
   name: string;
   order: number;

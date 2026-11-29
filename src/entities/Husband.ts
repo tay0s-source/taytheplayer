@@ -7,8 +7,11 @@ import {
 import type { NavGrid } from '../systems/pathfinding';
 import type { HidingSpot } from './HidingSpot';
 import type { Tay } from './Tay';
-import { colors, fonts, hex } from '../ui/theme';
+import { colors, fonts } from '../ui/theme';
 import { coneDistance } from '../systems/style';
+import { alertBurst } from '../ui/fx';
+import { drawBeam } from '../ui/lighting';
+import { animateCharacter, firstFrame, makeHusbandArt } from '../ui/characterArt';
 
 export interface WorldCtx {
   nav: NavGrid;
@@ -22,16 +25,6 @@ export interface WorldCtx {
 }
 
 type State = 'away' | 'patrol' | 'investigate' | 'search' | 'chase' | 'look' | 'routine';
-
-function makeHusbandTexture(scene: Phaser.Scene) {
-  if (scene.textures.exists('husband')) return;
-  const g = scene.add.graphics();
-  g.fillStyle(0x7a2630).fillEllipse(28, 30, 54, 32); // broad shoulders
-  g.fillStyle(0x6b4a3a).fillCircle(28, 28, 13);     // head
-  g.fillStyle(0x222222).fillRect(18, 18, 20, 7);    // cap
-  g.generateTexture('husband', 56, 56);
-  g.destroy();
-}
 
 export class Husband extends Phaser.Physics.Arcade.Sprite {
   meter = 0;
@@ -59,21 +52,19 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   private routineUntil = 0;
   private checkingOccupied = false;
   private readonly cone: Phaser.GameObjects.Graphics;
-  private readonly icon: Phaser.GameObjects.Text;
+  private readonly icon: ReturnType<typeof alertBurst>;
+  private readonly outline = Array.from({ length: 29 }, () => new Phaser.Math.Vector2());
+  get flashlightOutline() { return this.activity === 'flashlight' ? { points: this.outline, range: this.range } : undefined; }
 
   constructor(scene: Phaser.Scene, readonly cfg: HusbandData, private ctx: WorldCtx) {
-    makeHusbandTexture(scene);
-    super(scene, cfg.spawn.x, cfg.spawn.y, 'husband');
+    super(scene, cfg.spawn.x, cfg.spawn.y, makeHusbandArt(scene, cfg.look), firstFrame);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     (this.body as Phaser.Physics.Arcade.Body).setCircle(18, 10, 10);
     this.setDepth(7).setVisible(false);
     (this.body as Phaser.Physics.Arcade.Body).enable = false;
     this.cone = scene.add.graphics().setDepth(6);
-    this.icon = scene.add.text(0, 0, '', {
-      fontFamily: fonts.family, fontSize: '34px', fontStyle: 'bold', color: hex(colors.yellow),
-      stroke: '#000000', strokeThickness: 5,
-    }).setOrigin(0.5).setDepth(20);
+    this.icon = alertBurst(scene);
     this.now = scene.time.now;
     this.arriveAt = this.now + cfg.arriveAfter * 1000;
   }
@@ -197,7 +188,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     if (time < this.stunUntil) {
       this.setVelocity(0, 0);
       this.facing += dt * 4; // spinning, dazed
-      this.rotation = this.facing + Math.PI / 2;
+      animateCharacter(this, 'idle', this.facing);
       this.drawCone();
       this.drawIcon();
       return;
@@ -355,7 +346,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       this.setVisible(false).setVelocity(0, 0);
       (this.body as Phaser.Physics.Arcade.Body).enable = false;
       this.cone.clear();
-      this.icon.setVisible(false);
+      this.icon.group.setVisible(false);
       this.seesTay = false;
     }
   }
@@ -364,7 +355,6 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     if (this.activity === 'bathroom') {
       this.setVisible(true);
       (this.body as Phaser.Physics.Arcade.Body).enable = true;
-      this.icon.setVisible(true);
     }
     this.routine = undefined;
     this.routineUntil = 0;
@@ -394,7 +384,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     const turn = 5 * dt;
     const d = angleDiff(this.facing, desired);
     this.facing += Phaser.Math.Clamp(d, -turn, turn);
-    this.rotation = this.facing + Math.PI / 2;
+    animateCharacter(this, this.path.length ? (this.level === 'alert' ? 'run' : 'walk') : 'idle', this.facing);
   }
 
   private drawCone() {
@@ -402,27 +392,29 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     if (this.offMap) return;
     const flashlight = this.activity === 'flashlight';
     const col = flashlight ? 0xfff0be : this.level === 'alert' ? colors.red : this.level === 'suspicious' ? colors.yellow : colors.green;
-    const rays = 28;
-    const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(this.x, this.y)];
+    const rays = this.outline.length - 1;
     for (let i = 0; i <= rays; i++) {
       const a = this.facing - this.halfAngle + (2 * this.halfAngle * i) / rays;
       const end = { x: this.x + Math.cos(a) * this.range, y: this.y + Math.sin(a) * this.range };
       const f = rayClearFraction(this, end, this.ctx.blockers);
-      pts.push(new Phaser.Math.Vector2(this.x + (end.x - this.x) * f, this.y + (end.y - this.y) * f));
+      this.outline[i].set(Phaser.Math.Linear(this.x, end.x, f), Phaser.Math.Linear(this.y, end.y, f));
     }
-    g.fillStyle(col, flashlight ? 0.30 : 0.16).fillPoints(pts, true);
-    g.lineStyle(1, col, 0.45).strokePoints(pts, true);
+    drawBeam(g, this, this.outline, this.range, col, flashlight ? 0.38 : 0.32);
+    const shimmer = 0.25 + Math.sin(this.now / 135) * 0.10;
+    g.lineStyle(1, col, shimmer).strokePoints([this, ...this.outline], true);
   }
 
   private drawIcon() {
     if (this.offMap) return;
     const want = this.level === 'alert' ? '!' : this.level === 'suspicious' ? '?' : '';
-    if (want !== this.icon.text) {
-      this.bark(want, this.icon.text);
-      this.icon.setText(want).setColor(hex(want === '!' ? colors.red : colors.yellow));
-      if (want) this.scene.tweens.add({ targets: this.icon, scale: { from: 1.8, to: 1 }, duration: 250, ease: 'Back.Out' });
+    const { group, symbol, burst } = this.icon;
+    if (want !== symbol.text) {
+      this.bark(want, symbol.text);
+      symbol.setText(want);
+      burst.setFillStyle(want === '!' ? colors.red : colors.yellow);
+      if (want) this.scene.tweens.add({ targets: group, scale: { from: 1.7, to: 1 }, duration: 250, ease: 'Back.Out' });
     }
-    this.icon.setPosition(this.x, this.y - 44);
+    group.setPosition(this.x, this.y - 44).setVisible(!!want);
   }
 
   private static BARKS: Record<string, string[]> = {
@@ -447,7 +439,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   destroy(fromScene?: boolean) {
     this.cone.destroy();
-    this.icon.destroy();
+    this.icon.group.destroy();
     super.destroy(fromScene);
   }
 }

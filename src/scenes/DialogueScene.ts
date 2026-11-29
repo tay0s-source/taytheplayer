@@ -2,9 +2,14 @@ import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import type { Choice, Convo } from '../data/types';
 import { colors, fonts, hex } from '../ui/theme';
+import { bust, RYANNA_BUST, TAY_BUST, type BustStyle } from '../ui/portraits';
+import { glass, menuCard } from '../ui/menuArt';
 
 export interface DialogueInit {
   speaker: string;
+  portrait?: BustStyle;
+  tay?: BustStyle;
+  top?: boolean;
   convo: Convo;
   /** Called for each picked choice. */
   onChoice(choice: Choice): void;
@@ -20,7 +25,11 @@ export class DialogueScene extends Phaser.Scene {
   private task?: string;
   private revealed = 0;
   private body_!: Phaser.GameObjects.Text;
-  private choiceTexts: Phaser.GameObjects.Text[] = [];
+  private cards: ReturnType<typeof menuCard>[] = [];
+  private her!: ReturnType<typeof bust>;
+  private tay!: ReturnType<typeof bust>;
+  private panelY = 0;
+  private nextBlip = 0;
 
   constructor() { super('Dialogue'); }
 
@@ -32,16 +41,24 @@ export class DialogueScene extends Phaser.Scene {
     };
     this.task = undefined;
     const { width: W, height: H } = this.scale;
-    const top = H - 230;
-    this.add.rectangle(W / 2, top + 110, W - 80, 210, colors.navy, 0.94).setStrokeStyle(2, colors.magenta, 0.9);
-    this.add.text(70, top + 14, this.init_.speaker.toUpperCase(), {
-      fontFamily: fonts.family, fontSize: '18px', fontStyle: 'bold', color: hex(colors.magenta),
+    this.cards = [];
+    this.nextBlip = 0;
+    const top = this.panelY = this.init_.top ? 18 : H - 226;
+    glass(this, W / 2, top + 105, W - 64, 210, colors.magenta, 16, true).setAlpha(0.98);
+    glass(this, 116, top + 102, 140, 180, colors.purple);
+    glass(this, W - 116, top + 102, 140, 180, colors.gold);
+    this.tay = bust(this, 116, top + 80, { ...(this.init_.tay ?? TAY_BUST), scale: 0.65 }).setAlpha(0.46);
+    this.her = bust(this, W - 116, top + 80, { ...(this.init_.portrait ?? RYANNA_BUST), scale: 0.65 }, true);
+    this.add.text(116, top + 181, 'TAY', { fontFamily: fonts.display, fontSize: '14px', color: '#c2aadb' }).setOrigin(0.5);
+    const name = this.add.text(213, top + 15, this.init_.speaker.toUpperCase(), {
+      fontFamily: fonts.display, fontSize: '18px', color: '#ffd291',
     });
-    this.add.text(W - 70, top + 14, 'Up/Down + Enter  |  1-3  |  Esc: walk away', {
-      fontFamily: fonts.family, fontSize: '13px', color: '#9a8cc9',
+    this.add.rectangle(213, top + 40, Math.max(42, name.width), 2, colors.magenta).setOrigin(0);
+    this.add.text(W - 213, top + 18, 'Up / Down + Enter   ·   1–3   ·   Esc: walk away', {
+      fontFamily: fonts.family, fontSize: '15px', color: '#d5c3f0',
     }).setOrigin(1, 0);
-    this.body_ = this.add.text(70, top + 44, '', {
-      fontFamily: fonts.family, fontSize: '22px', color: '#ffffff', wordWrap: { width: W - 160 },
+    this.body_ = this.add.text(213, top + 49, '', {
+      fontFamily: fonts.family, fontSize: '24px', color: '#fff3ec', wordWrap: { width: W - 426 },
     });
 
     const kb = this.input.keyboard!;
@@ -72,21 +89,21 @@ export class DialogueScene extends Phaser.Scene {
     this.sel = 0;
     this.revealed = 0;
     if (this.node.task) this.task = this.node.task;
-    this.choiceTexts.forEach((t) => t.destroy());
-    const top = this.scale.height - 230;
-    this.choiceTexts = this.node.choices.map((c, i) =>
-      this.add.text(90, top + 112 + i * 32, `${i + 1}. ${c.text}`, {
-        fontFamily: fonts.family, fontSize: '19px', color: '#c9b8ff',
-      }).setInteractive({ useHandCursor: true })
+    this.cards.forEach((card) => card.group.destroy());
+    this.cards = this.node.choices.map((choice, i) => {
+      const card = menuCard(this, this.scale.width / 2, this.panelY + 107 + i * 35, this.scale.width - 426, 30, {
+        label: (i + 1) + '   ' + choice.text, left: true, radius: 15, fontSize: 17, accent: colors.gold,
+      });
+      card.group.setVisible(false)
         .on('pointerover', () => { this.sel = i; this.paint(); })
-        .on('pointerdown', () => this.pick(i))
-        .setVisible(false));
+        .on('pointerdown', () => this.pick(i));
+      return card;
+    });
     this.paint();
   }
 
   private paint() {
-    this.choiceTexts.forEach((t, i) => t.setColor(i === this.sel ? hex(colors.gold) : '#c9b8ff')
-      .setText(`${i === this.sel ? '>' : ' '} ${i + 1}. ${this.node.choices[i].text}`));
+    this.cards.forEach((card, i) => card.select(i === this.sel));
   }
 
   private move(d: number) {
@@ -108,8 +125,13 @@ export class DialogueScene extends Phaser.Scene {
     if (!c || this.revealed < this.node.text.length) return;
     sfx.play('select');
     this.init_.onChoice(c);
-    if (c.next) this.show(c.next);
-    else this.close(true);
+    if (c.next) {
+      this.show(c.next);
+      this.tay.express(c.charm < 0 ? 'hurt' : 'smile');
+      this.her.express(c.charm > 0 ? 'smile' : c.charm < 0 ? 'hurt' : 'neutral').setAlpha(0.52);
+      this.tay.setAlpha(1);
+      this.time.delayedCall(185, () => { this.her.setAlpha(1); this.tay.setAlpha(0.46); });
+    } else this.close(true);
   }
 
   private close(finished: boolean) {
@@ -117,13 +139,17 @@ export class DialogueScene extends Phaser.Scene {
     this.scene.stop();
   }
 
-  update(_t: number, delta: number) {
+  update(time: number, delta: number) {
     const text = this.node.text;
     if (this.revealed < text.length) {
       this.revealed = Math.min(text.length, this.revealed + delta * 0.05);
+      if (time >= this.nextBlip && /\S/.test(text[Math.floor(this.revealed)] ?? ' ')) {
+        sfx.play('blip');
+        this.nextBlip = time + 68;
+      }
     }
     this.body_.setText(text.slice(0, Math.floor(this.revealed)));
     const done = this.revealed >= text.length;
-    this.choiceTexts.forEach((t) => t.setVisible(done));
+    this.cards.forEach((card) => card.group.setVisible(done));
   }
 }

@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { drawCity, driftHearts, vignette } from '../ui/backdrop';
+import { drawCity, titleWall, vignette } from '../ui/backdrop';
 import { bust, TAY_BUST } from '../ui/portraits';
+import { glass, menuCard } from '../ui/menuArt';
 import { loadSave } from '../systems/SaveSystem';
 import { sfx } from '../systems/audio';
 import { colors, fonts, glow, hex, type } from '../ui/theme';
 
 export class TitleScene extends Phaser.Scene {
-  private items: { label: string; run: () => void; text?: Phaser.GameObjects.Text }[] = [];
+  private items: { label: string; run: () => void; card?: ReturnType<typeof menuCard> }[] = [];
   private sel = 0;
 
   constructor() { super('Title'); }
@@ -14,11 +15,11 @@ export class TitleScene extends Phaser.Scene {
   create() {
     const { width: W, height: H } = this.scale;
     const save = loadSave();
-    drawCity(this, 'title', { moon: true });
-    driftHearts(this, 450);
-
-    const tay = bust(this, 230, H - 40, { ...TAY_BUST, scale: 1.6 });
-    this.tweens.add({ targets: tay, y: H - 48, yoyo: true, repeat: -1, duration: 2200, ease: 'Sine.InOut' });
+    drawCity(this, 'title', { moon: true, moonX: 1150, moonY: 96 });
+    const ledge = titleWall(this);
+    const tay = bust(this, 240, H - 374, { ...TAY_BUST, scale: 2.28, expression: 'smile' }).setAngle(-9);
+    this.tweens.add({ targets: tay, y: tay.y - 4, angle: -8, yoyo: true, repeat: -1, duration: 2200, ease: 'Sine.InOut' });
+    ledge.forEach((part) => this.add.existing(part));
 
     // Animated neon logo
     // Display face is all-caps, so split the name into three colored words: TAY · THE · PLAYER.
@@ -30,16 +31,16 @@ export class TitleScene extends Phaser.Scene {
     let cx = -total / 2;
     words.forEach((w) => { w.setX(cx); cx += w.width + gap; });
     words[1].setY(8);
-    const logo = this.add.container(W / 2, 200, words).setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: logo, scale: 1, alpha: 1, duration: 900, ease: 'Back.Out' });
-    this.tweens.add({ targets: logo, y: 192, yoyo: true, repeat: -1, duration: 2400, ease: 'Sine.InOut', delay: 900 });
+    const logo = this.add.container(W * 0.65, 165, words).setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: logo, scale: 0.83, alpha: 1, duration: 900, ease: 'Back.Out' });
+    this.tweens.add({ targets: logo, y: 165, yoyo: true, repeat: -1, duration: 2400, ease: 'Sine.InOut', delay: 900 });
     // Neon flicker
     this.time.addEvent({
       delay: 2600, loop: true, callback: () => {
         this.tweens.add({ targets: logo, alpha: 0.45, duration: 50, yoyo: true, repeat: Phaser.Math.Between(1, 3) });
       },
     });
-    glow(this.add.text(W / 2, 290, 'a stealth-comedy of charm & close calls', {
+    glow(this.add.text(W * 0.65, 246, 'a stealth-comedy of charm & close calls', {
       fontFamily: fonts.family, fontSize: `${type.lg}px`, color: hex(colors.gold),
     }).setOrigin(0.5), colors.gold, 10);
 
@@ -56,20 +57,21 @@ export class TitleScene extends Phaser.Scene {
         this.scene.launch('Settings', { parent: 'Title' });
       } },
     ];
+    glass(this, W * 0.65, 429, 376, 260, colors.magenta, 19).setAlpha(0.9);
     this.items.forEach((it, i) => {
-      it.text = this.add.text(W / 2, 390 + i * 48, it.label, {
-        fontFamily: fonts.display, fontSize: '30px', color: hex(colors.lavender),
-      }).setOrigin(0.5).setInteractive({ useHandCursor: true })
-        .on('pointerover', () => { this.sel = i; this.paint(); })
-        .on('pointerdown', () => { this.sel = i; this.choose(); });
+      it.card = menuCard(this, W * 0.65, 343 + i * 57, 312, 44, {
+        label: it.label, display: true, fontSize: 21, accent: colors.gold,
+      });
+      it.card.group.on('pointerover', () => { this.sel = i; this.paint(); })
+        .on('pointerup', () => { this.sel = i; this.choose(); });
     });
     if (save.endingSeen) {
-      this.add.text(W / 2, 590, '♥ You found Ryanna. Replay any stage for 3 stars.', {
+      this.add.text(W * 0.65, 565, '♥ You found Ryanna. Replay any stage for 3 stars.', {
         fontFamily: fonts.family, fontSize: `${type.sm}px`, color: hex(colors.magenta),
       }).setOrigin(0.5);
     }
-    this.add.text(W / 2, H - 28, 'Arrows / Enter   ·   W: wardrobe   ·   M: sound   ·   Gamepad supported', {
-      fontFamily: fonts.family, fontSize: `${type.xs}px`, color: hex(colors.muted),
+    this.add.text(W * 0.65, H - 57, 'Arrows / Enter   ·   W: wardrobe   ·   M: sound   ·   Gamepad supported', {
+      fontFamily: fonts.family, fontSize: '15px', color: '#dec9ed',
     }).setOrigin(0.5);
     vignette(this, 50, 0.55);
 
@@ -102,10 +104,8 @@ export class TitleScene extends Phaser.Scene {
 
   private paint() {
     this.items.forEach((it, i) => {
-      const on = i === this.sel;
-      it.text!.setColor(on ? hex(colors.gold) : hex(colors.lavender)).setScale(on ? 1.12 : 1)
-        .setText(on ? `▸ ${it.label} ◂` : it.label);
-      if (on) glow(it.text!, colors.gold, 14); else it.text!.setShadow(0, 0, '#000', 0);
+      it.card?.text.setText(it.label);
+      it.card?.select(i === this.sel);
     });
   }
 }

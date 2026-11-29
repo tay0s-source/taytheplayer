@@ -1,8 +1,16 @@
 import Phaser from 'phaser';
 import { scenes } from './scenes';
 
+// Software WebGL can be slower than Canvas for this 2D game.
+const probe = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+const gpuInfo = probe?.getExtension('WEBGL_debug_renderer_info');
+const gpuName = probe && gpuInfo ? String(probe.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL)) : '';
+const software = /SwiftShader|llvmpipe|softpipe|software rasterizer|Microsoft Basic Render/i.test(gpuName);
+const renderType = probe && !software ? Phaser.WEBGL : Phaser.CANVAS;
+probe?.getExtension('WEBGL_lose_context')?.loseContext();
+
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: renderType,
   parent: 'game',
   width: 1280,
   height: 720,

@@ -1,110 +1,167 @@
+
 import Phaser from 'phaser';
 import type { Level, Rect, Vec } from '../systems/detection';
 import { colors, fonts, hex } from './theme';
+import { firstFrame } from './characterArt';
+import { glass } from './menuArt';
+import { icon } from './icons';
 
-const LEVEL_COLOR: Record<Level, number> = { calm: colors.green, suspicious: colors.yellow, alert: colors.red };
-const LEVEL_TEXT: Record<Level, string> = { calm: 'CALM', suspicious: 'SUSPICIOUS', alert: 'ALERT' };
+const levelColor: Record<Level, number> = { calm: 0x77e6b0, suspicious: colors.gold, alert: colors.red };
+const meterWidth = 256;
 
-/** In-room HUD: detection meter, interaction prompt, status line. */
+function meter(scene: Phaser.Scene, x: number, y: number) {
+  const back = scene.add.rectangle(meterWidth / 2, 7, meterWidth, 14, 0x0b0c22).setStrokeStyle(1, 0x685885);
+  const fill = scene.add.image(0, -6, meterTexture(scene, colors.magenta)).setOrigin(0);
+  const tick = scene.add.graphics().lineStyle(1, 0x1e153a, 0.78);
+  for (let i = 1; i < 10; i++) tick.lineBetween(meterWidth * i / 10, 2, meterWidth * i / 10, 12);
+  const group = scene.add.container(x, y, [back, fill, tick]).setDepth(31);
+  let shown = -1, tint = colors.magenta as number;
+  return {
+    group,
+    set(value: number, color: number) {
+      if (shown === value && tint === color) return;
+      if (color !== tint) fill.setTexture(meterTexture(scene, color));
+      fill.setCrop(0, 0, Phaser.Math.Clamp(value, 0, 100) * meterWidth / 100, 26).setVisible(value > 0);
+      shown = value;
+      tint = color;
+    },
+  };
+}
+
+function meterTexture(scene: Phaser.Scene, color: number) {
+  const key = 'hud-meter-' + color;
+  if (!scene.textures.exists(key)) {
+    const tex = scene.textures.createCanvas(key, meterWidth, 26)!;
+    const ctx = tex.context;
+    const base = hex(color);
+    const gradient = ctx.createLinearGradient(0, 0, meterWidth, 20);
+    gradient.addColorStop(0, base + '8d');
+    gradient.addColorStop(0.52, base);
+    gradient.addColorStop(1, '#fff1d7');
+    ctx.shadowColor = base; ctx.shadowBlur = 8;
+    ctx.fillStyle = gradient;
+    ctx.beginPath(); ctx.roundRect(0, 6, meterWidth, 14, 3); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff42'; ctx.fillRect(0, 7, meterWidth, 2);
+    tex.refresh();
+  }
+  return key;
+}
+
 export class Hud {
-  private bar: Phaser.GameObjects.Graphics;
-  private charmBar: Phaser.GameObjects.Graphics;
-  private charmText: Phaser.GameObjects.Text;
-  private levelText: Phaser.GameObjects.Text;
-  private prompt: Phaser.GameObjects.Text;
-  private status: Phaser.GameObjects.Text;
-  private banner: Phaser.GameObjects.Text;
-  private style: Phaser.GameObjects.Text;
-  private phone: Phaser.GameObjects.Text;
+  private readonly detection: ReturnType<typeof meter>;
+  private readonly charm: ReturnType<typeof meter>;
+  private readonly charmText: Phaser.GameObjects.Text;
+  private readonly levelText: Phaser.GameObjects.Text;
+  private readonly prompt: Phaser.GameObjects.Text;
+  private readonly status: Phaser.GameObjects.Text;
+  private readonly banner: Phaser.GameObjects.Text;
+  private readonly style: Phaser.GameObjects.Text;
+  private readonly phone: Phaser.GameObjects.Container;
+  private readonly timer: Phaser.GameObjects.Text;
+  private readonly throws: Phaser.GameObjects.Text;
+  private previousMeter = 0;
+  private previousLevel?: Level;
 
   constructor(private scene: Phaser.Scene) {
-    const style = { fontFamily: fonts.family, fontSize: '16px', color: '#ffffff' };
-    this.bar = scene.add.graphics().setDepth(30);
-    this.charmBar = scene.add.graphics().setDepth(30);
-    this.charmText = scene.add.text(0, 40, '', { ...style, fontStyle: 'bold', color: hex(colors.magenta) }).setDepth(30);
-    this.levelText = scene.add.text(44, 40, '', { ...style, fontStyle: 'bold' }).setDepth(30);
-    this.style = scene.add.text(44, 91, 'STYLE  0', { ...style, color: hex(colors.gold) }).setDepth(30);
-    this.phone = scene.add.text(scene.scale.width / 2, scene.scale.height - 112, 'PHONE! Press P to silence (LB on gamepad)', {
-      ...style, color: hex(colors.gold), backgroundColor: '#0b0f2a', padding: { x: 12, y: 6 },
-    }).setOrigin(0.5).setDepth(43).setVisible(false);
-    this.prompt = scene.add.text(scene.scale.width / 2, scene.scale.height - 70, '', {
-      ...style, fontSize: '18px', color: hex(colors.gold), backgroundColor: '#0b0f2acc', padding: { x: 12, y: 6 },
-    }).setOrigin(0.5).setDepth(30);
-    this.status = scene.add.text(44, scene.scale.height - 22, '', { ...style, color: hex(colors.gold) })
-      .setOrigin(0, 0.5).setDepth(30);
-    this.banner = scene.add.text(scene.scale.width / 2, 140, '', {
-      fontFamily: fonts.family, fontSize: '40px', fontStyle: 'bold', color: hex(colors.magenta),
-      stroke: '#000000', strokeThickness: 6,
+    const { width: W, height: H } = scene.scale;
+    const style = { fontFamily: fonts.family, fontSize: '16px', color: '#f4e9ff' };
+    const label = (x: number, y: number, text: string, color = '#f4e9ff') =>
+      scene.add.text(x, y, text, { ...style, color }).setOrigin(0, 0.5).setDepth(31);
+    glass(scene, 165, 48, 284, 80, colors.purple).setDepth(30);
+    glass(scene, W - 165, 48, 284, 80, colors.magenta).setDepth(30);
+    icon(scene, 'eye', 48, 27, 0xd2b6ff, 21).setDepth(31);
+    label(66, 27, 'DETECTION', '#e9d8fd');
+    this.levelText = label(291, 27, '').setOrigin(1, 0.5);
+    this.detection = meter(scene, 37, 40);
+    icon(scene, 'star', 48, 69, colors.gold, 16).setDepth(31);
+    this.style = label(64, 69, 'STYLE  0', hex(colors.gold));
+    icon(scene, 'heart', W - 282, 27, colors.magenta, 19).setDepth(31);
+    this.charmText = label(W - 265, 27, '', '#ffd3ef');
+    this.charm = meter(scene, W - 293, 40);
+
+    glass(scene, W / 2, H - 23, W - 48, 34, colors.purple, 12).setDepth(30).setAlpha(0.93);
+    icon(scene, 'clock', 46, H - 23, colors.gold, 17).setDepth(31);
+    this.timer = label(61, H - 23, '0:00', hex(colors.gold));
+    icon(scene, 'shoe', 130, H - 23, colors.gold, 20).setDepth(31);
+    this.throws = label(147, H - 23, '', hex(colors.gold));
+    this.status = label(221, H - 23, '');
+    label(W - 38, H - 23, 'WASD Move   Shift Run   C Sneak   E Use   Esc Pause', '#dbc7f4').setOrigin(1, 0.5);
+
+    const call = glass(scene, 0, 0, 248, 41, colors.gold, 12, true);
+    const callIcon = icon(scene, 'phone', -103, 0, colors.gold, 24);
+    const callLabel = scene.add.text(-82, 0, 'Phone · P / LB to silence', { ...style, color: hex(colors.gold) }).setOrigin(0, 0.5);
+    this.phone = scene.add.container(W - 148, 139, [call, callIcon, callLabel]).setDepth(43).setVisible(false);
+
+    this.prompt = scene.add.text(W / 2, H - 67, '', {
+      ...style, fontSize: '18px', color: '#ffe3a0', backgroundColor: '#1c1434ef', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5).setDepth(32);
+    this.banner = scene.add.text(W / 2, 136, '', {
+      fontFamily: fonts.display, fontSize: '26px', color: hex(colors.magenta), stroke: '#160e2f', strokeThickness: 6,
     }).setOrigin(0.5).setDepth(40).setAlpha(0);
   }
 
-  setDetection(meter: number, level: Level) {
-    const w = 260, x = 44, y = 64;
-    this.bar.clear()
-      .fillStyle(0x000000, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 20, 6)
-      .fillStyle(LEVEL_COLOR[level], 1).fillRoundedRect(x, y, Math.max(0, Math.min(1, meter / 100)) * w, 14, 4);
-    this.levelText.setText(`DETECTION  ${LEVEL_TEXT[level]}`).setColor(hex(LEVEL_COLOR[level]));
-  }
-
-  private mm?: { g: Phaser.GameObjects.Graphics; x: number; y: number; s: number };
-
-  /** Mini-map of the room, top-center: furniture, exits, and live dots. */
-  initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[]) {
-    const s = 0.14, w = room.width * s, h = room.height * s;
-    const x = this.scene.scale.width / 2 - w / 2, y = 12;
-    const bg = this.scene.add.graphics().setDepth(30);
-    bg.fillStyle(colors.navy, 0.85).fillRoundedRect(x - 5, y - 5, w + 10, h + 10, 6)
-      .lineStyle(1, colors.purple, 0.9).strokeRoundedRect(x - 5, y - 5, w + 10, h + 10, 6);
-    bg.fillStyle(0x4a4278, 1);
-    rects.forEach((r) => bg.fillRect(x + r.x * s, y + r.y * s, Math.max(1, r.w * s), Math.max(1, r.h * s)));
-    bg.fillStyle(colors.gold, 1);
-    exits.forEach((e) => bg.fillCircle(x + e.x * s, y + e.y * s, 2.5));
-    this.mm = { g: this.scene.add.graphics().setDepth(31), x, y, s };
-  }
-
-  updateMinimap(dots: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {
-    if (!this.mm) return;
-    const { g, x, y, s } = this.mm;
-    g.clear();
-    for (const d of dots) {
-      if (d.hidden) g.lineStyle(1.5, d.color, 1).strokeCircle(x + d.x * s, y + d.y * s, d.r ?? 3);
-      else g.fillStyle(d.color, 1).fillCircle(x + d.x * s, y + d.y * s, d.r ?? 3);
+  setDetection(value: number, level: Level) {
+    this.detection.set(value, levelColor[level]);
+    this.detection.group.x = 37 + (value > this.previousMeter ? Math.sin(this.scene.time.now * 0.061) * 2.5 : 0);
+    this.previousMeter = value;
+    if (this.previousLevel !== level) {
+      this.previousLevel = level;
+      this.levelText.setText(level.toUpperCase()).setColor(hex(levelColor[level]));
     }
   }
 
-  /** Equipped outfit badge under the charm meter. */
-  setOutfit(textureKey: string, name: string) {
-    const x = this.scene.scale.width - 304, y = 108;
-    this.scene.add.circle(x, y, 18, colors.deepPurple, 0.9).setStrokeStyle(2, colors.purple).setDepth(30);
-    this.scene.add.image(x, y, textureKey).setScale(0.62).setDepth(31);
-    this.scene.add.text(x + 26, y, name, { fontFamily: fonts.family, fontSize: '14px', color: hex(colors.lavender) })
-      .setOrigin(0, 0.5).setDepth(30);
+  private map?: { dots: Phaser.GameObjects.Graphics; x: number; y: number; s: number };
+
+  initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[]) {
+    const s = 0.116, w = room.width * s, h = room.height * s;
+    const x = this.scene.scale.width / 2 - w / 2, y = 18;
+    glass(this.scene, x + w / 2, y + h / 2, Math.ceil(w) + 12, Math.ceil(h) + 12, colors.purple, 10).setDepth(30);
+    const bg = this.scene.add.graphics().setDepth(30);
+    bg.fillStyle(0x130f29).fillRoundedRect(x, y, w, h, 5);
+    bg.fillStyle(0x7a679d, 0.69);
+    rects.forEach((r) => bg.fillRect(x + r.x * s, y + r.y * s, Math.max(1, r.w * s), Math.max(1, r.h * s)));
+    bg.fillStyle(colors.gold);
+    exits.forEach((e) => bg.fillCircle(x + e.x * s, y + e.y * s, 2.4));
+    this.map = { dots: this.scene.add.graphics().setDepth(31), x, y, s };
   }
 
-  /** Charm meter, top-right. */
+  updateMinimap(people: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {
+    if (!this.map) return;
+    const { dots, x, y, s } = this.map;
+    dots.clear();
+    for (const d of people) {
+      const px = x + d.x * s, py = y + d.y * s, r = d.r ?? 3;
+      if (d.hidden) dots.lineStyle(1.5, d.color).strokeCircle(px, py, r);
+      else dots.fillStyle(d.color, 0.2).fillCircle(px, py, r + 3).fillStyle(d.color).fillCircle(px, py, r);
+    }
+  }
+
+  setOutfit(key: string, name: string) {
+    const x = this.scene.scale.width - 286, y = 69;
+    this.scene.add.image(x, y, key, firstFrame).setDisplaySize(25, 25).setDepth(31);
+    this.scene.add.text(x + 16, y, name, { fontFamily: fonts.family, fontSize: '14px', color: '#e4d4fb' })
+      .setOrigin(0, 0.5).setDepth(31);
+  }
+
   setCharm(value: number, name: string) {
-    const w = 260, x = this.scene.scale.width - 44 - w, y = 64;
-    this.charmBar.clear()
-      .fillStyle(0x000000, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 20, 6)
-      .fillStyle(colors.magenta, 1).fillRoundedRect(x, y, Math.max(0, Math.min(1, value / 100)) * w, 14, 4);
-    this.charmText.setText(`♥ ${name.toUpperCase()}  ${Math.floor(value)}%`).setPosition(x, 40);
+    this.charm.set(value, colors.magenta);
+    this.charmText.setText(name.toUpperCase() + '   ' + Math.floor(value) + '%');
   }
 
-  setPrompt(text: string) {
-    this.prompt.setText(text).setVisible(!!text);
+  setPrompt(text: string) { this.prompt.setText(text).setVisible(!!text); }
+  setStatus(time: string, text: string, remaining: number) {
+    this.timer.setText(time); this.status.setText(text); this.throws.setText('Q  ' + remaining);
   }
 
-  setStatus(text: string) {
-    this.status.setText(text);
-  }
-
-  setStyle(score: number) { this.style.setText(`STYLE  ${score}`); }
+  setStyle(score: number) { this.style.setText('STYLE  ' + score); }
   setPhone(buzzing: boolean) { this.phone.setVisible(buzzing); }
 
   flash(text: string, color: number = colors.magenta, hold = 1400) {
-    this.banner.setText(text).setColor(hex(color)).setAlpha(1).setScale(1.4);
     this.scene.tweens.killTweensOf(this.banner);
-    this.scene.tweens.add({ targets: this.banner, scale: 1, duration: 250, ease: 'Back.Out' });
+    this.banner.setText(text).setColor(hex(color)).setAlpha(1).setScale(1.15);
+    this.scene.tweens.add({ targets: this.banner, scale: 1, duration: 240, ease: 'Back.Out' });
     this.scene.tweens.add({ targets: this.banner, alpha: 0, delay: hold, duration: 400 });
   }
+
 }

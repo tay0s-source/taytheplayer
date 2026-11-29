@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { danceCharm, GOOD_MS, gradeBeat, type Grade } from '../systems/rhythm';
 import { sfx } from '../systems/audio';
 import { colors, fonts, hex } from '../ui/theme';
+import { glass } from '../ui/menuArt';
 
 export interface DanceInit {
   maxCharm: number;
@@ -32,10 +33,16 @@ export class DanceScene extends Phaser.Scene {
     this.done = false;
     this.grades = [];
     const x = this.scale.width / 2;
-    this.add.rectangle(x, 380, 420, 374, colors.navy, 0.94).setStrokeStyle(2, colors.magenta);
-    this.label(x, 208, 'Slow dance · Match the arrows', 21);
+    glass(this, x, 380, 420, 401, colors.magenta, 18, true).setAlpha(0.95);
+    LANES.forEach((_, i) => {
+      this.add.rectangle(this.laneX(i), 402, 61, 262, i % 2 ? 0x2a1742 : 0x211b3e, 0.87)
+        .setStrokeStyle(1, 0x685692, 0.72);
+      glass(this, this.laneX(i), HIT_Y, 56, 42, colors.magenta, 11);
+    });
+    this.add.text(x, 206, 'SLOW DANCE', { fontFamily: fonts.display, fontSize: '22px', color: '#ffe1ed' }).setOrigin(0.5);
     LANES.forEach((arrow, i) => this.label(this.laneX(i), HIT_Y, arrow, 30).setAlpha(0.38));
     this.add.rectangle(x, HIT_Y + 19, 320, 2, colors.gold);
+    this.label(x, 551, 'Match the arrows at the line', 15).setColor('#dac6ed');
     this.feedback = this.label(x, 242, 'Combo 0', 20);
     this.notes = PATTERN.map((lane) => this.label(this.laneX(lane), 270, LANES[lane], 30).setVisible(false));
     ['LEFT', 'DOWN', 'UP', 'RIGHT'].forEach((key, lane) => {
@@ -66,6 +73,7 @@ export class DanceScene extends Phaser.Scene {
     this.notes[this.index++].setVisible(false);
     this.grades.push(grade);
     this.combo = grade === 'Miss' ? 0 : this.combo + 1;
+    this.feedback.setColor(hex(grade === 'Miss' ? colors.red : grade === 'Perfect' ? colors.magenta : colors.gold));
     this.feedback.setText(`${grade}   ·   Combo ${this.combo}`);
     if (grade === 'Miss') {
       this.data_?.onStomp();

@@ -33,14 +33,14 @@ test('capture every scene', async ({ page }) => {
       await new Promise((r) => setTimeout(r, ms as number));
     }, [fn, wait]);
   const startOnly = (key: string, data = '{}') =>
-    `g.scene.getScenes().filter(s => s.scene.isActive() || s.scene.isPaused()).forEach(s => g.scene.stop(s.scene.key));
+    `g.scene.getScenes(false).filter(s => s.scene.isActive() || s.scene.isPaused()).forEach(s => g.scene.stop(s.scene.key));
       g.scene.start('${key}', ${data});`;
 
   await shot('01-title');
   await run(startOnly('StageSelect'), 800); await shot('02-stage-select');
   await run(startOnly('Wardrobe'), 800); await shot('03-wardrobe');
   await run(`${startOnly('Room', "{ stageId: 'stage3' }")} await new Promise(r => setTimeout(r, 300));
-    const r = g.scene.getScene('Room'); r.husband.arriveAt = 0;`, 2500);
+    const r = g.scene.getScene('Room'); r.husband.arriveAt = 0; r.tay.setPosition(292, 540); r.tay.facing = 0.4;`, 2500);
   await shot('04-room');
   await run(`const r = g.scene.getScene('Room'); r.husband.arriveAt = 1e12; r.tay.setPosition(r.woman.x, r.woman.y + 60);
     r.husband.setPosition(1200, 600); r.interact();`, 1600);
@@ -55,5 +55,13 @@ test('capture every scene', async ({ page }) => {
   await shot('08-ryanna');
   await run(startOnly('Ending', '{ good: true, trust: 96 }'), 3200); await shot('09-ending-good');
   await run(startOnly('Ending', '{ good: false, trust: 61 }'), 3200); await shot('10-ending-bad');
+  await run(startOnly('Room', "{ stageId: 'stage5' }"));
+  await run("g.scene.getScene('Room').startDance(20);", 720);
+  await shot('11-dance');
+  await run("g.scene.getScene('Dance').data_.onEnd(0); g.scene.stop('Dance');");
+  await run("g.scene.getScene('Room').openPause();");
+  await shot('12-pause');
+  await run("g.scene.pause('Pause'); g.scene.start('Settings', { parent: 'Pause' });");
+  await shot('13-settings');
   await page.evaluate(() => localStorage.clear());
 });

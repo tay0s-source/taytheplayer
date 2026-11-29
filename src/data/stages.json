@@ -1,6 +1,7 @@
 [
   {
     "id": "stage1",
+    "theme": "apartment",
     "name": "The Apartment",
     "order": 1,
     "parTime": 150,
@@ -178,6 +179,7 @@
     },
     "husband": {
       "name": "Marcus",
+      "look": "tank",
       "personality": "Lazy. Mostly wants the remote.",
       "routines": [
         { "kind": "couch", "point": { "x": 640, "y": 300 }, "facing": { "x": 650, "y": 259 }, "ms": 8000 },
@@ -220,6 +222,7 @@
     },
     "woman": {
       "name": "Jasmine",
+      "look": "ponytail",
       "personality": "Bubbly",
       "x": 380,
       "y": 540,
@@ -238,6 +241,7 @@
   },
   {
     "id": "stage2",
+    "theme": "penthouse",
     "name": "The Penthouse",
     "order": 2,
     "parTime": 160,
@@ -408,6 +412,7 @@
     },
     "husband": {
       "name": "Derek",
+      "look": "gym",
       "personality": "Gym bro. Fast, loud, can't hear over his own playlist.",
       "routines": [
         { "kind": "pushups", "point": { "x": 400, "y": 300 }, "ms": 5000 },
@@ -454,6 +459,7 @@
     },
     "woman": {
       "name": "Bianca",
+      "look": "bun",
       "personality": "Competitive fitness influencer",
       "x": 560,
       "y": 250,
@@ -472,6 +478,7 @@
   },
   {
     "id": "stage3",
+    "theme": "beachhouse",
     "name": "The Beach House",
     "order": 3,
     "parTime": 170,
@@ -655,6 +662,7 @@
     },
     "husband": {
       "name": "Andre",
+      "look": "hoodie",
       "personality": "Paranoid. Checks every closet twice.",
       "routines": [
         { "kind": "phone", "point": { "x": 700, "y": 200 }, "ms": 6000, "lines": ["Can a coat rack look guilty?", "Yeah, I checked the closet. Twice."] },
@@ -697,6 +705,7 @@
     },
     "woman": {
       "name": "Keisha",
+      "look": "braids",
       "personality": "Chill surfer, sharp tongue",
       "x": 720,
       "y": 250,
@@ -715,6 +724,7 @@
   },
   {
     "id": "stage4",
+    "theme": "loft",
     "name": "The Art Loft",
     "order": 4,
     "parTime": 180,
@@ -899,6 +909,7 @@
     },
     "husband": {
       "name": "Victor",
+      "look": "detective",
       "personality": "Amateur detective. Sharp eyes, sharper ears.",
       "routines": [
         { "kind": "flashlight", "ms": 9000 },
@@ -941,6 +952,7 @@
     },
     "woman": {
       "name": "Sofia",
+      "look": "beret",
       "personality": "Dreamy painter",
       "x": 800,
       "y": 300,
@@ -959,6 +971,7 @@
   },
   {
     "id": "stage5",
+    "theme": "mansion",
     "name": "The Mansion Suite",
     "order": 5,
     "parTime": 190,
@@ -1143,6 +1156,7 @@
     },
     "husband": {
       "name": "Big Ray",
+      "look": "security",
       "personality": "Head of security. Wide eyes, quick checks.",
       "routines": [
         { "kind": "flashlight", "ms": 8000 },
@@ -1185,6 +1199,7 @@
     },
     "woman": {
       "name": "Naomi",
+      "look": "updo",
       "personality": "Bored heiress",
       "x": 980,
       "y": 300,
@@ -1203,6 +1218,7 @@
   },
   {
     "id": "stage6",
+    "theme": "townhouse",
     "name": "The Townhouse",
     "order": 6,
     "parTime": 200,
@@ -1379,6 +1395,7 @@
     },
     "husband": {
       "name": "Jerome",
+      "look": "robe",
       "personality": "Early bird. Home before you know it.",
       "routines": [
         { "kind": "phone", "point": { "x": 700, "y": 200 }, "ms": 6000, "lines": ["I set the alarm for five. That's sleeping in.", "The crossword is done. What now?"] },
@@ -1421,6 +1438,7 @@
     },
     "woman": {
       "name": "Imani",
+      "look": "glasses",
       "personality": "Witty bookworm",
       "x": 600,
       "y": 380,
@@ -1439,6 +1457,7 @@
   },
   {
     "id": "stage7",
+    "theme": "rooftop",
     "name": "The Rooftop Condo",
     "order": 7,
     "parTime": 210,
@@ -1615,6 +1634,7 @@
     },
     "husband": {
       "name": "Malik",
+      "look": "leather",
       "personality": "Jealous. Fast, sharp, and always checking.",
       "routines": [
         { "kind": "phone", "point": { "x": 1000, "y": 420 }, "ms": 6000, "lines": ["Sure, add it to the playlist. After my song.", "I'm home. Is that bass I hear?"] },
@@ -1657,6 +1677,7 @@
     },
     "woman": {
       "name": "Lena",
+      "look": "headphones",
       "personality": "Wild DJ",
       "x": 420,
       "y": 300,
@@ -1675,6 +1696,7 @@
   },
   {
     "id": "ryanna",
+    "theme": "party",
     "name": "Ryanna's Place",
     "order": 8,
     "parTime": 180,
@@ -1853,6 +1875,7 @@
     },
     "husband": {
       "name": "Trey",
+      "look": "varsity",
       "personality": "Protective ex. Jealous, fast, and looking for trouble.",
       "routines": [
         { "kind": "phone", "point": { "x": 700, "y": 250 }, "ms": 6000, "lines": ["Yeah, I'll call you back.", "Hang on. Let me find somewhere quiet."] }
@@ -1894,6 +1917,7 @@
     },
     "woman": {
       "name": "Ryanna",
+      "look": "curls",
       "personality": "Confident. Sees through everything.",
       "x": 1150,
       "y": 400,
