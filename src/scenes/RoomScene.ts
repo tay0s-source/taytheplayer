@@ -55,6 +55,8 @@ export class RoomScene extends Phaser.Scene {
   private over = false;
   private alerted = false;
   private escapes = 0;
+  private bluffs = 0;
+  private cheapTricks = 0;
   private stats: Stats = { charm: 5, stealth: 5, speed: 5, escape: 5 };
   private perks: string[] = [];
   private distractionsLeft = 0;
@@ -87,6 +89,8 @@ export class RoomScene extends Phaser.Scene {
       const m = this.add.circle(e.x, e.y, 18, colors.gold, 0.08).setStrokeStyle(2, colors.gold, 0.3).setDepth(6);
       this.exitMarkers.push(m);
     }
+    this.bluffs = 0;
+    this.cheapTricks = 0;
 
     const w = this.stage.woman;
     makeWomanTexture(this, `woman-${this.stage.id}`, w.color);
@@ -127,7 +131,13 @@ export class RoomScene extends Phaser.Scene {
       'Move: WASD   Run: Shift   Sneak: C/Ctrl   Talk/Hide/Use: E   Esc: title', {
         fontFamily: fonts.family, fontSize: '14px', color: '#c9b8ff',
       }).setOrigin(1, 0.5).setDepth(30);
-    this.hud.flash(`Charm ${w.name}. ${this.stage.husband.name} gets home in ${this.stage.husband.arriveAfter}s`, colors.gold, 2400);
+    if (this.stage.reach) {
+      this.charm = CHARM_FULL; // no charming here: exits are open from the start
+      this.exitMarkers.forEach((m) => m.setFillStyle(colors.gold, 0.3).setStrokeStyle(3, colors.gold, 1));
+      this.hud.flash(`Get to ${w.name}. Don't let ${this.stage.husband.name} start anything.`, colors.gold, 2600);
+    } else {
+      this.hud.flash(`Charm ${w.name}. ${this.stage.husband.name} gets home in ${this.stage.husband.arriveAfter}s`, colors.gold, 2400);
+    }
 
     const kb = this.input.keyboard!;
     kb.on('keydown-E', () => this.interact());
@@ -152,13 +162,15 @@ export class RoomScene extends Phaser.Scene {
     return t && !this.carrying && dist(this.tay, t) < REACH ? t : null;
   }
   private nearExit(): ExitData | null {
-    return this.charmFull ? this.nearest(this.stage.room.exits) : null;
+    if (!this.charmFull) return null;
+    // Ryanna's chapter: only the balcony (first exit) leads to her.
+    return this.nearest(this.stage.reach ? this.stage.room.exits.slice(0, 1) : this.stage.room.exits);
   }
 
   private interact() {
     if (this.over || this.tay.locked || this.talking) return;
     if (this.inSpot) return this.exitSpot();
-    if (this.nearWoman()) return this.talk();
+    if (this.nearWoman()) return this.stage.reach ? this.win(this.stage.room.exits[0]) : this.talk();
     const task = this.nearTask();
     if (task) {
       this.carrying = task;
@@ -330,7 +342,9 @@ export class RoomScene extends Phaser.Scene {
       return;
     }
     this.escapes++;
-    if (r.kind === 'route' && this.charmFull) return this.win(r.route);
+    if (r.kind === 'route' && this.charmFull && (!this.stage.reach || r.route.id === this.stage.room.exits[0].id)) {
+      return this.win(r.route);
+    }
 
     this.forceOutOfSpot();
     const resume = () => {
@@ -352,9 +366,14 @@ export class RoomScene extends Phaser.Scene {
     }
     resume();
     if (r.kind === 'free') this.husband.stun(2500, 45);
-    if (r.kind === 'bluff') this.husband.stun(2200, 15);
+    if (r.kind === 'bluff') {
+      this.bluffs++;
+      this.husband.stun(2200, 15);
+      if (this.stage.reach) this.floatText(this.tay.x, this.tay.y - 40, 'Ryanna will hear about that lie...', colors.red);
+    }
     if (r.kind === 'distract') {
       this.distractionsLeft--;
+      this.cheapTricks++;
       this.husband.stun(800, 40);
       this.time.delayedCall(850, () => this.husband.distractTo(this.woman));
     }
@@ -376,6 +395,7 @@ export class RoomScene extends Phaser.Scene {
   private throwDistraction() {
     if (this.over || this.talking || this.tay.locked || this.tay.hidden || this.distractionsLeft <= 0) return;
     this.distractionsLeft--;
+    this.cheapTricks++;
     const a = this.tay.rotation - Math.PI / 2;
     const { width: W, height: H } = this.stage.room;
     const p = {
@@ -395,6 +415,14 @@ export class RoomScene extends Phaser.Scene {
 
   private win(exit: ExitData) {
     this.over = true;
+    if (this.stage.reach) {
+      // Ryanna's chapter: report how clean it was, then back to her story.
+      this.cameras.main.fadeOut(400, 11, 15, 42);
+      this.time.delayedCall(420, () => this.scene.start('Ryanna', {
+        fromStealth: { bluffs: this.bluffs, distractions: this.cheapTricks },
+      }));
+      return;
+    }
     const timeSec = (this.time.now - this.startTime) / 1000;
     const s = computeStars({ alerted: this.alerted, timeSec, parSec: this.stage.parTime, escapes: this.escapes });
     const notes = [`Left through the ${exit.label}`];
@@ -435,7 +463,8 @@ export class RoomScene extends Phaser.Scene {
     }
 
     this.hud.setDetection(this.husband.meter, this.husband.level);
-    this.hud.setCharm(this.charm, this.stage.woman.name);
+    if (this.stage.reach) this.hud.setCharm((this.registry.get('ryanna')?.trust as number) ?? 0, 'Trust');
+    else this.hud.setCharm(this.charm, this.stage.woman.name);
     this.hud.setPrompt(this.promptText());
     const secs = Math.floor((time - this.startTime) / 1000);
     const state = this.husband.state === 'away' ? 'not home yet' : this.husband.state;
@@ -448,6 +477,7 @@ export class RoomScene extends Phaser.Scene {
     if (this.talking) return '';
     if (this.inSpot) return `Hiding: ${this.inSpot.data.label}  ${stars(this.inSpot.data.security)}   E: leave`;
     if (this.nearWoman()) {
+      if (this.stage.reach) return `E: Join ${this.stage.woman.name}`;
       return this.carrying ? `E: Give ${this.carrying.label}` : `E: Talk to ${this.stage.woman.name}`;
     }
     const task = this.nearTask();

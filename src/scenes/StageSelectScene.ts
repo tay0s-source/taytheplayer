@@ -174,7 +174,7 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   private start(n: MapNode) {
-    if (n.order === FINAL_ORDER) return this.scene.start('Ryanna');
+    if (n.order === FINAL_ORDER) return this.scene.start('Ryanna', { fresh: true });
     this.scene.start('Room', { stageId: n.stage!.id });
   }
 }

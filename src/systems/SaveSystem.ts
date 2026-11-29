@@ -5,6 +5,7 @@ export interface SaveData {
   equippedOutfit: string;
   equippedAccessory: string;
   stageStars: Record<string, number>;
+  endingSeen?: boolean;
 }
 
 export const SAVE_KEY = 'taytheplayer.save.v1';

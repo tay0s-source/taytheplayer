@@ -1,0 +1,64 @@
+{
+  "startTrust": 20,
+  "goodEndingTrust": 85,
+  "stealthCleanBonus": 5,
+  "bluffPenalty": 10,
+  "distractPenalty": 5,
+  "parts": [
+    {
+      "type": "dialogue", "title": "Part 1: The Gallery", "scene": "gallery",
+      "convo": { "id": "gallery", "start": "a", "nodes": {
+        "a": { "text": "So you're the famous Tay. Sofia warned me about you.", "choices": [
+          { "text": "Whatever she said, she's probably right. I'm trying to be better.", "charm": 12, "next": "b" },
+          { "text": "Sofia? Never heard of her.", "charm": -10, "next": "b" },
+          { "text": "Warned you? Or recommended me? *wink*", "charm": -4, "next": "b" }
+        ] },
+        "b": { "text": "Hm. Honest, or good at sounding honest. Why are you really here?", "choices": [
+          { "text": "I keep hearing your name. And I'm tired of the guy I've been.", "charm": 12, "next": "c" },
+          { "text": "For the art, obviously.", "charm": -5, "next": "c" },
+          { "text": "You're the most beautiful thing in this gallery.", "charm": -2, "next": "c" }
+        ] },
+        "c": { "text": "Walk me to dinner. Slowly. I'm still deciding about you.", "choices": [
+          { "text": "Take all the time you need.", "charm": 0, "next": null }
+        ] }
+      } }
+    },
+    {
+      "type": "dialogue", "title": "Part 2: Dinner", "scene": "dinner",
+      "convo": { "id": "dinner", "start": "a", "nodes": {
+        "a": { "text": "Tell me something nobody knows about you.", "choices": [
+          { "text": "If I stop being 'the player,' I'm scared there's nothing underneath.", "charm": 12, "next": "b" },
+          { "text": "I once won an arm-wrestle with my left hand.", "charm": 0, "next": "b" },
+          { "text": "I'm secretly a millionaire.", "charm": -10, "next": "b" }
+        ] },
+        "b": { "text": "...Your phone just lit up. \"Jasmine: miss u.\" Want to tell me about that?", "choices": [
+          { "text": "That's my past. I'm blocking her right now, in front of you.", "charm": 15, "next": "c" },
+          { "text": "That's my cousin.", "charm": -15, "next": "c" },
+          { "text": "*flips phone face down* So... dessert?", "charm": -10, "next": "c" }
+        ] },
+        "c": { "text": "I'm having people over tonight. Come by. Bring the truth with you.", "choices": [
+          { "text": "I'll be there.", "charm": 0, "next": null }
+        ] }
+      } }
+    },
+    {
+      "type": "stealth", "title": "Part 3: The Ex", "stageId": "ryanna",
+      "intro": "Trey, Ryanna's ex, crashed the party and is looking for 'the new guy' to start something. Ryanna texts: \"Meet me on the balcony. Don't make a scene.\" Get to her without getting into it."
+    },
+    {
+      "type": "dialogue", "title": "Part 4: The Truth", "scene": "balcony",
+      "convo": { "id": "truth", "start": "a", "nodes": {
+        "a": { "text": "Trey's gone. You didn't start anything. Why not?", "choices": [
+          { "text": "Because this isn't about winning anymore. It's about you.", "charm": 12, "next": "b" },
+          { "text": "Honestly? I hid. Old habits. But I'm done hiding.", "charm": 10, "next": "b" },
+          { "text": "I could've taken him.", "charm": -6, "next": "b" }
+        ] },
+        "b": { "text": "Last question, Tay. Are you done playing?", "choices": [
+          { "text": "Yes. No more games. Just me, if you'll have him.", "charm": 15, "next": null },
+          { "text": "For you? ...Mostly.", "charm": -12, "next": null },
+          { "text": "Depends. What's in it for me?", "charm": -15, "next": null }
+        ] }
+      } }
+    }
+  ]
+}

@@ -51,6 +51,8 @@ export interface StageData {
   parTime: number;
   distractions: number;
   story: string;
+  /** Final-stage stealth: no charm, just reach the woman / an exit. */
+  reach?: boolean;
   room: RoomData;
   husband: HusbandData;
   woman: WomanData;

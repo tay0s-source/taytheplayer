@@ -51,6 +51,7 @@ describe.each(list.map((s) => [s.id, s] as const))('%s', (_id, s) => {
   });
 
   it('has dialogue with a task offer and its task', () => {
+    if (s.reach) return; // Ryanna's stealth part has no charm dialogue
     const c = convos[s.id]?.convos ?? [];
     expect(c.length).toBeGreaterThanOrEqual(3);
     const offered = c.flatMap((cv) => Object.values(cv.nodes)).map((n) => n.task).filter(Boolean);
