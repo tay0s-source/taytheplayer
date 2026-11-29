@@ -12,7 +12,7 @@ export class TitleScene extends Phaser.Scene {
 
   constructor() { super('Title'); }
 
-  create() {
+  create(data?: { progressReset?: boolean }) {
     const { width: W, height: H } = this.scale;
     const save = loadSave();
     drawCity(this, 'title', { moon: true, moonX: 1150, moonY: 96 });
@@ -74,6 +74,12 @@ export class TitleScene extends Phaser.Scene {
       fontFamily: fonts.family, fontSize: '15px', color: '#dec9ed',
     }).setOrigin(0.5);
     vignette(this, 50, 0.55);
+    if (data?.progressReset) {
+      const toast = this.add.text(W * 0.65, H - 104, 'Progress reset', {
+        fontFamily: fonts.family, fontSize: '19px', color: hex(colors.gold), backgroundColor: '#1c1434', padding: { x: 16, y: 8 },
+      }).setOrigin(0.5).setDepth(51);
+      this.tweens.add({ targets: toast, alpha: 0, delay: 2600, duration: 350, onComplete: () => toast.destroy() });
+    }
 
     const kb = this.input.keyboard!;
     kb.on('keydown-UP', () => this.move(-1));

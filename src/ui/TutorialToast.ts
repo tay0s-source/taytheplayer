@@ -5,6 +5,7 @@ const hints = {
   move: 'Move with WASD or the left stick. Hold C / X to sneak.',
   woman: 'Press E / A to talk. Smooth lines raise charm.',
   hiding: 'Press E / A to hide. More stars mean a safer spot.',
+  cuddle: 'At 50% charm, press E / A by the bed to invite her to cuddle. Watch for creaks!',
   arrival: 'He’s home! Stay clear of his vision cone.',
   suspicious: 'Suspicious! Break line of sight and keep quiet.',
   lamp: 'Press E / A to switch off the lamp and blend into the dark.',

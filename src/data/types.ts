@@ -75,3 +75,8 @@ export interface StageData {
 export interface Choice { text: string; charm: number; next: string | null; noise?: number; minigame?: 'dance' }
 export interface DialogueNode { text: string; choices: Choice[]; task?: string }
 export interface Convo { id: string; start: string; nodes: Record<string, DialogueNode> }
+
+export interface PillowTalk {
+  turns: { prompt: string; replies: string[] }[];
+  cutaway: string;
+}

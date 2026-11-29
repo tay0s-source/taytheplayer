@@ -216,7 +216,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     if (this.seesTay) {
       const stance = tay.moving ? tay.mode : 'idle';
       const light = this.activity === 'flashlight' ? 1 : lightLevel(tay, this.ctx.lights);
-      const vis = visibility(light, stance, tay.stealthStat);
+      const vis = tay.cuddling ? Math.max(1.8, light * 2.8) : visibility(light, stance, tay.stealthStat);
       this.meter += sightGain(dist(this, tay), this.range, vis) * dt * (this.activity === 'phone' ? 0.5 : 1);
       this.lastKnown = { x: tay.x, y: tay.y };
     } else {

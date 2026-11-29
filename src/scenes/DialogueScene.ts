@@ -10,6 +10,7 @@ export interface DialogueInit {
   portrait?: BustStyle;
   tay?: BustStyle;
   top?: boolean;
+  leaveHint?: string;
   convo: Convo;
   /** Called for each picked choice. */
   onChoice(choice: Choice): void;
@@ -54,7 +55,7 @@ export class DialogueScene extends Phaser.Scene {
       fontFamily: fonts.display, fontSize: '18px', color: '#ffd291',
     });
     this.add.rectangle(213, top + 40, Math.max(42, name.width), 2, colors.magenta).setOrigin(0);
-    this.add.text(W - 213, top + 18, 'Up / Down + Enter   ·   1–3   ·   Esc: walk away', {
+    this.add.text(W - 213, top + 18, `Up / Down + Enter   ·   1–3   ·   ${this.init_.leaveHint ?? 'Esc: walk away'}`, {
       fontFamily: fonts.family, fontSize: '15px', color: '#d5c3f0',
     }).setOrigin(1, 0);
     this.body_ = this.add.text(213, top + 49, '', {
@@ -71,7 +72,10 @@ export class DialogueScene extends Phaser.Scene {
     kb.on('keydown-ONE', () => this.pick(0));
     kb.on('keydown-TWO', () => this.pick(1));
     kb.on('keydown-THREE', () => this.pick(2));
-    kb.on('keydown-ESC', () => this.close(false));
+    kb.on('keydown-ESC', (event: KeyboardEvent) => {
+      event?.stopPropagation();
+      if (!event?.repeat) this.close(false);
+    });
     this.input.gamepad?.on('down', (_p: unknown, b: Phaser.Input.Gamepad.Button) => {
       if (b.index === 12) this.move(-1);
       else if (b.index === 13) this.move(1);

@@ -23,6 +23,60 @@ test('every scene starts without errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('reset progress defaults to Cancel and returns from a paused stage to Title', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('taytheplayer.save.v1', JSON.stringify({ unlockedStage: 8, endingSeen: true }));
+    localStorage.setItem('taytheplayer.settings', '{"music":0.3,"sfx":0.7,"shake":false}');
+    localStorage.setItem('taytheplayer.muted', '1');
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => (window as any).__game?.scene.isActive('Title'));
+  const visibleText = (key: string, label: string) => page.waitForFunction(([key, label]) => {
+    const scene = (window as any).__game.scene.getScene(key);
+    return scene.scene.isActive() && scene.children.list.some((child: any) => child.text === label);
+  }, [key, label]);
+  const openReset = async () => {
+    await visibleText('Settings', 'SETTINGS');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await visibleText('Settings', 'Erase all stages, stars, cash and outfits?');
+  };
+
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await openReset();
+  await page.keyboard.press('Enter');
+  await visibleText('Settings', 'SETTINGS');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taytheplayer.save.v1')!).endingSeen)).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
+
+  await page.evaluate(() => {
+    const game = (window as any).__game;
+    game.registry.set('ryanna', { trust: 93 });
+    game.scene.stop('Title');
+    game.scene.start('Room', { stageId: 'stage2' });
+  });
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Room'));
+  await page.keyboard.press('Escape');
+  await visibleText('Pause', 'PAUSED');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await openReset();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await visibleText('Title', 'Progress reset');
+  expect(await page.evaluate(() => {
+    const game = (window as any).__game;
+    return {
+      save: localStorage.getItem('taytheplayer.save.v1'), settings: localStorage.getItem('taytheplayer.settings'),
+      muted: localStorage.getItem('taytheplayer.muted'), ryanna: game.registry.has('ryanna'),
+      stageOpen: game.scene.isActive('Room') || game.scene.isPaused('Room'),
+    };
+  })).toEqual({ save: null, settings: '{"music":0.3,"sfx":0.7,"shake":false}', muted: '1', ryanna: false, stageOpen: false });
+});
+
 test('every stage room loads and the husband arrives', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

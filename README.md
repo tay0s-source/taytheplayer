@@ -25,7 +25,9 @@ npm run e2e        # smoke, full progression, and screenshots/ of every scene
 | Move | WASD / arrows | Left stick |
 | Run (loud) | Shift | R2 / B |
 | Sneak (quiet, slow) | C / Ctrl | L2 / X |
-| Talk, hide, pick up, lamp, exit | E | A |
+| Talk, cuddle, hide, pick up, lamp, exit | E | A |
+| Hop off the bed | E / Esc | B |
+| Hold for a wider tactical view | Tab | Right stick click (R3) |
 | Throw a distraction | Q | Y |
 | Dialogue / menus | Up/Down + Enter, or 1-3 | D-pad + A |
 | Escape QTE | Space | A |
@@ -52,6 +54,19 @@ npm run e2e        # smoke, full progression, and screenshots/ of every scene
 Spend cash in the **Wardrobe**: outfits change charm, stealth, speed, escape, and perks
 (cologne, silent sneakers, the delivery-guy bluff).
 
+The camera follows Tay up close. The mini-map outlines the current view, and edge arrows
+point to people off screen. The husband’s arrow turns yellow or red as detection rises.
+The camera briefly shows his entrance when he gets home.
+
+At **50% charm**, invite her to cuddle at the bed once per stage. Pick two pillow-talk
+replies and share a kiss for a charm bonus that scales with your outfit and cologne.
+The bed creaks, and being spotted on it raises detection quickly. Hop off with E / Esc
+or B if you need to hide.
+
+**Reset progress** is available under Settings from the title or pause menu. Confirming
+erases stage progress, stars, cash, outfits, and the ending flag, then returns to the title.
+Audio and screen-shake preferences carry over.
+
 **Ryanna** (stage 8) is about trust, not hiding. Lies, cheap lines and tricks cost trust.
 Reach 85% for the good ending.
 
@@ -60,7 +75,7 @@ Reach 85% for the good ending.
 ```
 src/
   scenes/    Boot, Title, StageSelect, Wardrobe, Room, Dialogue, Escape, Results, Ryanna, Ending
-  systems/   pure logic: detection, pathfinding, movement, charm, escape, outfits, trust, save, audio
+  systems/   detection, pathfinding, movement, charm, romance, escape, outfits, trust, save, audio
   entities/  Tay, Husband (AI state machine), HidingSpot
   data/      stages.json, dialogue.json, outfits.json, bluffs.json, ryanna.json
   ui/        theme tokens, HUD, backdrops, portraits

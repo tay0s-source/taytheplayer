@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 
 // Captures every scene into screenshots/ to review the look.
@@ -63,5 +63,41 @@ test('capture every scene', async ({ page }) => {
   await shot('12-pause');
   await run("g.scene.pause('Pause'); g.scene.start('Settings', { parent: 'Pause' });");
   await shot('13-settings');
+
+  await run(`${startOnly('Room', "{ stageId: 'stage7' }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.tay.setPosition(310, 306); r.husband.arriveAt = 0;`, 2250);
+  const camera = () => page.evaluate(() => {
+    const room = (window as any).__game.scene.getScene('Room');
+    const ui = room.cameras.getCamera('Room UI');
+    return { zoom: room.cameras.main.zoom, uiZoom: ui.zoom, uiScroll: [ui.scrollX, ui.scrollY] };
+  });
+  expect((await camera()).zoom).toBeCloseTo(1.75, 1);
+  expect(await camera()).toMatchObject({ uiZoom: 1, uiScroll: [0, 0] });
+  await shot('14-zoomed-room');
+  await page.keyboard.down('Tab');
+  await expect.poll(async () => (await camera()).zoom).toBeCloseTo(1.1, 1);
+  await page.keyboard.up('Tab');
+  await expect.poll(async () => (await camera()).zoom).toBeCloseTo(1.75, 1);
+
+  await run(`${startOnly('Room', "{ stageId: 'stage1' }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.husband.arriveAt = 1e12; r.charm = 55;
+    r.tay.setPosition(290, 275);`, 400);
+  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('Room').promptText()))
+    .toBe('E: Invite her to cuddle');
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Dialogue'));
+  await run(`g.scene.getScene('Dialogue').revealed = 999;`, 2100);
+  await shot('15-cuddle');
+
+  for (let i = 0; i < 3; i++) {
+    await run(`g.scene.getScene('Dialogue').revealed = 999;`, 30);
+    await page.keyboard.press('Digit1');
+  }
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').cuddle.cutaway.alpha > 0.9);
+  await page.waitForFunction(() => !(window as any).__game.scene.getScene('Room').cuddle.active);
+  expect(await page.evaluate(() => {
+    const room = (window as any).__game.scene.getScene('Room');
+    return { charm: room.charm, prompt: room.promptText(), exposed: room.tay.cuddling, locked: room.tay.locked };
+  })).toEqual({ charm: 88, prompt: 'E: Hide - Under the Bed  ★★★★☆', exposed: false, locked: false });
   await page.evaluate(() => localStorage.clear());
 });

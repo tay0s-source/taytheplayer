@@ -3,18 +3,23 @@ import { sfx } from '../systems/audio';
 import { colors, fonts } from './theme';
 import { glass, menuCard } from './menuArt';
 
-interface Item { label: () => string; choose: (direction: number) => void }
+interface Item { label: () => string; choose: (direction: number) => void; enterOnly?: boolean }
 
-export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], back: () => void) {
+export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], back: () => void, message?: string) {
   const { width, height } = scene.scale;
   const x = width / 2, y = height / 2;
+  const panelHeight = message ? 304 : 352 + Math.max(0, items.length - 4) * 54;
+  const top = y - panelHeight / 2;
   scene.add.rectangle(x, y, width, height, 0x050518, 0.56).setInteractive();
-  glass(scene, x, y, 520, 352, colors.magenta, 18, true);
-  scene.add.text(x, y - 124, title.toUpperCase(), { fontFamily: fonts.display, fontSize: '32px', color: '#ffe4d3' }).setOrigin(0.5);
-  scene.add.rectangle(x, y - 96, 77, 2, colors.magenta);
+  glass(scene, x, y, 520, panelHeight, colors.magenta, 18, true);
+  scene.add.text(x, top + 52, title.toUpperCase(), { fontFamily: fonts.display, fontSize: '32px', color: '#ffe4d3' }).setOrigin(0.5);
+  scene.add.rectangle(x, top + 80, 77, 2, colors.magenta);
+  if (message) {
+    scene.add.text(x, top + 116, message, { fontFamily: fonts.family, fontSize: '20px', color: '#f4e9ff' }).setOrigin(0.5);
+  }
   let selected = 0;
   const rows = items.map((_, i) => {
-    const row = menuCard(scene, x, y - 56 + i * 54, 408, 43, { fontSize: 21, accent: colors.gold });
+    const row = menuCard(scene, x, top + (message ? 170 : 120) + i * 54, 408, 43, { fontSize: 21, accent: colors.gold });
     row.group.on('pointerover', () => { selected = i; paint(); })
       .on('pointerdown', () => { selected = i; choose(1); });
     return row;
@@ -27,7 +32,8 @@ export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], b
     sfx.play('move');
     paint();
   }
-  function choose(direction: number) {
+  function choose(direction: number, fromArrow = false) {
+    if (fromArrow && items[selected].enterOnly) return;
     items[selected].choose(direction);
     sfx.play('select');
     paint();
@@ -42,16 +48,17 @@ export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], b
   };
   onKey('UP', () => move(-1));
   onKey('DOWN', () => move(1));
-  onKey('LEFT', () => choose(-1));
-  onKey('RIGHT', () => choose(1));
-  onKey('ENTER', () => choose(1));
+  onKey('LEFT', () => choose(-1, true));
+  onKey('RIGHT', () => choose(1, true));
+  onKey('ENTER', (event) => { if (!event.repeat) choose(1); });
   onKey('ESC', (event) => { if (!event.repeat) back(); });
   scene.input.gamepad?.on('down', (_pad: unknown, button: Phaser.Input.Gamepad.Button) => {
     switch (button.index) {
       case 12: move(-1); break;
       case 13: move(1); break;
-      case 14: choose(-1); break;
-      case 0: case 15: choose(1); break;
+      case 14: choose(-1, true); break;
+      case 15: choose(1, true); break;
+      case 0: choose(1); break;
       case 1: case 9: back(); break;
     }
   });

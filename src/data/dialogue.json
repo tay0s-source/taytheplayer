@@ -1,5 +1,24 @@
 {
   "stage1": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "Quick, name the least romantic sound in this apartment.",
+          "replies": [
+            "The fridge doing its impression of a lawn mower.",
+            "That bed creak. It's terrible at keeping secrets."
+          ]
+        },
+        {
+          "prompt": "If we had a whole Sunday together, what would we do?",
+          "replies": [
+            "Pancakes. Even the first wonky one gets icing.",
+            "Make a blanket fort and insist it's a duplex."
+          ]
+        }
+      ],
+      "cutaway": "Meanwhile, the fridge rattled its approval."
+    },
     "convos": [
       {
         "id": "intro",
@@ -131,6 +150,25 @@
     ]
   },
   "stage2": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "What would my followers call this workout?",
+          "replies": [
+            "A two-person nap with excellent form.",
+            "Pillow intervals. Thirty seconds on, a whole hour off."
+          ]
+        },
+        {
+          "prompt": "Okay, coach. What's my personal best?",
+          "replies": [
+            "Making me laugh when you're trying to look serious.",
+            "Being yourself when nobody's counting reps."
+          ]
+        }
+      ],
+      "cutaway": "Bianca's watch logged two hearts and zero steps."
+    },
     "convos": [
       {
         "id": "intro",
@@ -262,6 +300,25 @@
     ]
   },
   "stage3": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "Be honest. Can you actually surf?",
+          "replies": [
+            "I can stand on a towel without wiping out.",
+            "Only if the wave is willing to meet me halfway."
+          ]
+        },
+        {
+          "prompt": "That might be the worst surf lesson pitch I've heard.",
+          "replies": [
+            "Fine. You teach surfing and I'll bring the snacks.",
+            "I do have one credential. I know which end is wet."
+          ]
+        }
+      ],
+      "cutaway": "Outside, a gull stole their fries and felt nothing."
+    },
     "convos": [
       {
         "id": "intro",
@@ -393,6 +450,25 @@
     ]
   },
   "stage4": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "If you could paint this minute, what color is it?",
+          "replies": [
+            "The pink you get right before sunset.",
+            "Whatever color I turn when you catch me smiling."
+          ]
+        },
+        {
+          "prompt": "And what would you call the painting?",
+          "replies": [
+            "Quiet Enough to Hear You Laugh.",
+            "Two People and One Very Opinionated Pillow."
+          ]
+        }
+      ],
+      "cutaway": "In the hallway, a crooked painting remained defiantly crooked."
+    },
     "convos": [
       {
         "id": "intro",
@@ -523,6 +599,25 @@
     ]
   },
   "stage5": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "I can buy any pillow I want. Why is this one lumpy?",
+          "replies": [
+            "It's a luxury lump. Extremely limited edition.",
+            "It heard you were bored and wanted to be interesting."
+          ]
+        },
+        {
+          "prompt": "What would you do with one perfectly ordinary afternoon?",
+          "replies": [
+            "Get fries and see who can make the other laugh first.",
+            "Take the bus to the last stop and find a good bakery."
+          ]
+        }
+      ],
+      "cutaway": "A very expensive pillow was asked to leave the room."
+    },
     "convos": [
       {
         "id": "intro",
@@ -654,6 +749,25 @@
     ]
   },
   "stage6": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "What chapter of the novel is this?",
+          "replies": [
+            "The one the reader dog-ears to come back to.",
+            "The one the editor marks: 'Needs fewer pillow puns.'"
+          ]
+        },
+        {
+          "prompt": "If you got to write the next line, what would it be?",
+          "replies": [
+            "He listened, because her stories were worth hearing.",
+            "They agreed the cat was an unreliable narrator."
+          ]
+        }
+      ],
+      "cutaway": "The cat declined to comment on allegations of unreliable narration."
+    },
     "convos": [
       {
         "id": "intro",
@@ -784,6 +898,25 @@
     ]
   },
   "stage7": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "What track do you put on when the room goes quiet?",
+          "replies": [
+            "The one that sounds like you finally get to breathe.",
+            "This bed creak has a decent snare. Needs work on the bass."
+          ]
+        },
+        {
+          "prompt": "Who gets the last song if it's just us?",
+          "replies": [
+            "You. I want to hear what you play for yourself.",
+            "We flip a coin. Tails, you get an encore."
+          ]
+        }
+      ],
+      "cutaway": "The smoke alarm requested a remix. Nobody obliged."
+    },
     "convos": [
       {
         "id": "intro",

@@ -31,6 +31,7 @@ export class RoomFx {
   private nextHeartbeat = 0;
   private foot = 1;
   private zoom?: Phaser.Tweens.Tween;
+  zoomScale = 1;
 
   constructor(private scene: Phaser.Scene) {
     this.edges = { suspicious: this.vignette(colors.gold), alert: this.vignette(colors.red) };
@@ -93,9 +94,8 @@ export class RoomFx {
 
   punch(scale: number, duration: number) {
     if (!settings.shake) return;
-    const camera = this.scene.cameras.main;
     this.zoom?.stop();
-    const from = camera.zoom;
+    const from = this.zoomScale;
     this.zoom = this.scene.tweens.addCounter({
       from: 0, to: 1, duration: duration * 3, ease: 'Linear',
       onUpdate: (tween) => {
@@ -103,28 +103,31 @@ export class RoomFx {
         const value = progress < 1 / 3
           ? Phaser.Math.Linear(from, scale, Phaser.Math.Easing.Quadratic.Out(progress * 3))
           : Phaser.Math.Linear(scale, 1, Phaser.Math.Easing.Sine.Out((progress - 1 / 3) * 1.5));
-        camera.setZoom(value);
+        this.zoomScale = value;
       },
-      onComplete: () => { camera.setZoom(1); },
+      onComplete: () => { this.zoomScale = 1; },
     });
   }
 
   charm(p: Vec, amount: number) {
-    const count = Math.min(8, Math.ceil(amount / 3));
     floatLabel(this.scene, p.x + 35, p.y - 23, '+' + Math.round(amount) + ' ♥', colors.gold);
-    for (let i = 0; i < count; i++) {
-      const heart = this.scene.add.text(p.x, p.y - 10, '♥', {
-        fontFamily: fonts.family, fontSize: (18 + i % 4 * 5) + 'px', color: hex(i % 2 ? colors.magenta : 0xffa5cb),
-      }).setOrigin(0.5).setDepth(24);
-      this.scene.tweens.add({ targets: heart, x: p.x + (i % 2 ? 1 : -1) * (16 + i * 7),
-        y: p.y - 50 - i * 4, alpha: 0, scale: 1.35, delay: i * 36, duration: 880, onComplete: () => heart.destroy() });
-    }
+    this.heartBurst(p, Math.min(8, Math.ceil(amount / 3)));
     if (amount >= 12) {
       for (let i = 0; i < 10; i++) {
         const a = i * Math.PI / 5;
         sparkle(this.scene, p.x + Math.cos(a) * 30, p.y + Math.sin(a) * 24, i % 2 ? colors.gold : colors.magenta, 5);
       }
       this.punch(1.02, 95);
+    }
+  }
+
+  heartBurst(p: Vec, count: number) {
+    for (let i = 0; i < count; i++) {
+      const heart = this.scene.add.text(p.x, p.y - 10, '♥', {
+        fontFamily: fonts.family, fontSize: (18 + i % 4 * 5) + 'px', color: hex(i % 2 ? colors.magenta : 0xffa5cb),
+      }).setOrigin(0.5).setDepth(24);
+      this.scene.tweens.add({ targets: heart, x: p.x + (i % 2 ? 1 : -1) * (16 + i * 7),
+        y: p.y - 50 - i * 4, alpha: 0, scale: 1.35, delay: i * 36, duration: 880, onComplete: () => heart.destroy() });
     }
   }
 

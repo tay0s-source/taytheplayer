@@ -111,7 +111,7 @@ export class Hud {
     }
   }
 
-  private map?: { dots: Phaser.GameObjects.Graphics; x: number; y: number; s: number };
+  private map?: { dots: Phaser.GameObjects.Graphics; x: number; y: number; s: number; w: number; h: number };
 
   initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[]) {
     const s = 0.116, w = room.width * s, h = room.height * s;
@@ -123,13 +123,17 @@ export class Hud {
     rects.forEach((r) => bg.fillRect(x + r.x * s, y + r.y * s, Math.max(1, r.w * s), Math.max(1, r.h * s)));
     bg.fillStyle(colors.gold);
     exits.forEach((e) => bg.fillCircle(x + e.x * s, y + e.y * s, 2.4));
-    this.map = { dots: this.scene.add.graphics().setDepth(31), x, y, s };
+    this.map = { dots: this.scene.add.graphics().setDepth(31), x, y, s, w, h };
   }
 
-  updateMinimap(people: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {
+  updateMinimap(view: Phaser.Geom.Rectangle, people: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {
     if (!this.map) return;
-    const { dots, x, y, s } = this.map;
+    const { dots, x, y, s, w, h } = this.map;
     dots.clear();
+    const left = Math.max(0, view.left * s), top = Math.max(0, view.top * s);
+    const right = Math.min(w, view.right * s), bottom = Math.min(h, view.bottom * s);
+    dots.fillStyle(colors.lavender, 0.13).fillRect(x + left, y + top, right - left, bottom - top)
+      .lineStyle(1, colors.lavender, 0.86).strokeRect(x + left, y + top, right - left, bottom - top);
     for (const d of people) {
       const px = x + d.x * s, py = y + d.y * s, r = d.r ?? 3;
       if (d.hidden) dots.lineStyle(1.5, d.color).strokeCircle(px, py, r);

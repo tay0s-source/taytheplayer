@@ -13,6 +13,7 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
   stealthStat = 5;
   /** Inside a hiding spot: invisible to sight, cannot move. */
   hidden = false;
+  cuddling = false;
   /** Busy (entering/exiting a spot, caught): ignores input. */
   locked = false;
   private keys: Record<string, Phaser.Input.Keyboard.Key>;

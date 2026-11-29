@@ -31,7 +31,7 @@ function tone(color: string, amount: number) {
   return amount < 0 ? c.darken(-amount).rgba : c.lighten(amount).rgba;
 }
 
-function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gait, step: number, frame: number) {
+function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gait, step: number, frame: number, blush = false) {
   const ink = '#160e23', gold = '#ffd080', rim = '#ef78bb';
   const way = face === 'side' ? 1 : face === 'back' ? -0.35 : 0;
   const front = face !== 'back';
@@ -196,6 +196,10 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
     line(feminine ? '#81334e' : '#734839', 1.05, eyeX - 1.6, hy + 4.5, eyeX + 1, hy + 5, eyeX + 2.5, hy + 4);
   }
   if (feminine) {
+    if (blush) {
+      ellipse(hx - 5.3, hy + 3.4, 2.6, 1.4, '#ef6b9f');
+      ellipse(hx + 5.3, hy + 3.4, 2.6, 1.4, '#ef6b9f');
+    }
     ellipse(hx - 8.5, hy + 4, 1.3, 1.8, gold);
     if (!way) ellipse(hx + 8.5, hy + 4, 1.3, 1.8, gold);
     if (s.look === 'updo') for (let i = -2; i <= 2; i++) ellipse(center + i * 2.3, -5 + (2 - Math.abs(i)) * 0.8, 1, 1, '#fff3db');
@@ -206,7 +210,8 @@ function makeCharacter(scene: Phaser.Scene, key: string, style: Character, size:
   if (scene.textures.exists(key)) return key;
   const frames = Object.values(motions).reduce((sum, motion) => sum + motion.steps.length, 0);
   const faces: Facing[] = ['front', 'side', 'back'];
-  const texture = scene.textures.createCanvas(key, size * frames, size * faces.length)!;
+  const blush = style.look in women;
+  const texture = scene.textures.createCanvas(key, size * (frames + Number(blush)), size * faces.length)!;
   const ctx = texture.context;
   for (const [row, face] of faces.entries()) {
     let col = 0;
@@ -226,6 +231,14 @@ function makeCharacter(scene: Phaser.Scene, key: string, style: Character, size:
         frameRate: motion.rate, repeat: -1,
       });
     }
+  }
+  if (blush) {
+    ctx.save();
+    ctx.translate(size * (frames + 0.5), size / 2);
+    ctx.scale(size / 56, size / 56);
+    draw(ctx, style, 'front', 'idle', 0, 0, true);
+    ctx.restore();
+    texture.add('front-blush', 0, frames * size, 0, size, size);
   }
   texture.refresh();
   return key;

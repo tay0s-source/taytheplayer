@@ -32,3 +32,7 @@ export function loadSave(storage: Storage = localStorage): SaveData {
 export function writeSave(data: SaveData, storage: Storage = localStorage): void {
   storage.setItem(SAVE_KEY, JSON.stringify(data));
 }
+
+export function resetProgress(storage: Storage = localStorage): void {
+  storage.removeItem(SAVE_KEY);
+}
