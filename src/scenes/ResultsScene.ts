@@ -3,6 +3,7 @@ import { sfx } from '../systems/audio';
 import { loadSave, writeSave } from '../systems/SaveSystem';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, driftHearts, vignette } from '../ui/backdrop';
+import { styleCash } from '../systems/style';
 
 export interface ResultsInit {
   stageId: string;
@@ -11,6 +12,7 @@ export interface ResultsInit {
   woman: string;
   stars: number;
   cash: number;
+  style?: number;
   timeSec: number;
   notes: string[];
 }
@@ -44,8 +46,10 @@ export class ResultsScene extends Phaser.Scene {
     this.tweens.add({ targets: stars, scale: 1, duration: 600, ease: 'Back.Out', delay: 200 });
     this.time.delayedCall(200, () => sfx.play('win'));
     t(390, `+ $${r.cash}`, 40, hex(colors.green));
+    const style = r.style ?? 0;
+    t(421, `STYLE ${style}  ·  + $${styleCash(style)} included`, 17, hex(colors.gold));
     const m = Math.floor(r.timeSec / 60), s = Math.floor(r.timeSec % 60).toString().padStart(2, '0');
-    t(440, `Time ${m}:${s}`, 22, '#ffffff');
+    t(451, `Time ${m}:${s}`, 22, '#ffffff');
     t(500, r.notes.join('\n'), 18, '#9a8cc9');
     t(640, 'Enter: continue', 22, hex(colors.gold));
 

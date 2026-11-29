@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { settings } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import bluffs from '../data/bluffs.json';
 import type { ExitData } from '../data/types';
@@ -78,7 +79,7 @@ export class EscapeScene extends Phaser.Scene {
       else if (b.index === 0) this.press();
     });
 
-    this.cameras.main.shake(250, 0.01);
+    if (settings.shake) this.cameras.main.shake(250, 0.01);
     sfx.play('caught');
     this.showMenu();
   }
@@ -187,7 +188,7 @@ export class EscapeScene extends Phaser.Scene {
     };
     this.title.setText(ok ? 'ESCAPED!' : 'BUSTED!').setColor(hex(ok ? colors.green : colors.red));
     this.sub.setText(ok ? msg[kind] : failWhy);
-    this.cameras.main.shake(ok ? 120 : 400, ok ? 0.004 : 0.012);
+    if (settings.shake) this.cameras.main.shake(ok ? 120 : 400, ok ? 0.004 : 0.012);
     sfx.play(ok ? 'escape' : 'caught');
     this.time.delayedCall(1300, () => {
       this.cfg.onResult(result);

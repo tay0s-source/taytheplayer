@@ -1,4 +1,5 @@
 import { test } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 
 // Captures every scene into screenshots/ to review the look.
 test('capture every scene', async ({ page }) => {
@@ -14,7 +15,16 @@ test('capture every scene', async ({ page }) => {
   });
   await page.waitForTimeout(2600); // Boot fonts + title intro
 
-  const shot = (name: string) => page.screenshot({ path: `screenshots/${name}.png` });
+  const shot = async (name: string) => {
+    const png = await page.evaluate(() => new Promise<string>((resolve, reject) => {
+      const game = (window as any).__game;
+      game.renderer.snapshot((frame?: HTMLImageElement) => {
+        if (frame) resolve(frame.src.split(',')[1]);
+        else reject(new Error('Could not capture the game canvas'));
+      });
+    }));
+    await writeFile(`screenshots/${name}.png`, Buffer.from(png, 'base64'));
+  };
   const run = (fn: string, wait = 600) =>
     page.evaluate(async ([code, ms]) => {
       const g = (window as any).__game;
@@ -23,7 +33,8 @@ test('capture every scene', async ({ page }) => {
       await new Promise((r) => setTimeout(r, ms as number));
     }, [fn, wait]);
   const startOnly = (key: string, data = '{}') =>
-    `g.scene.getScenes(true).forEach(s => g.scene.stop(s.scene.key)); g.scene.start('${key}', ${data});`;
+    `g.scene.getScenes().filter(s => s.scene.isActive() || s.scene.isPaused()).forEach(s => g.scene.stop(s.scene.key));
+      g.scene.start('${key}', ${data});`;
 
   await shot('01-title');
   await run(startOnly('StageSelect'), 800); await shot('02-stage-select');

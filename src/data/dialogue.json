@@ -115,6 +115,7 @@
               },
               {
                 "text": "Now we slow dance. Quietly.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },
@@ -244,7 +245,8 @@
                 "noise": 180
               },
               {
-                "text": "Push-ups. Sit-ups. Heart-ups.",
+                "text": "Slow dancing. It counts as cardio if you blush.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },
@@ -374,7 +376,8 @@
                 "noise": 180
               },
               {
-                "text": "I'm shore you already like me.",
+                "text": "Take my hand. I'll try to keep up with the tide.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },
@@ -503,7 +506,8 @@
                 "next": null
               },
               {
-                "text": "Your laugh is my new favorite color.",
+                "text": "One slow dance and I'll tell you the truth about my left feet.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },
@@ -633,7 +637,8 @@
                 "noise": 180
               },
               {
-                "text": "Knock knock. Who's there? Hopefully not Ray.",
+                "text": "May I have this dance? My shoes signed a silence agreement.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },
@@ -762,7 +767,8 @@
                 "next": null
               },
               {
-                "text": "Happily ever after. Classic for a reason.",
+                "text": "One last slow dance before the credits roll.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },
@@ -891,7 +897,8 @@
                 "next": null
               },
               {
-                "text": "Whatever makes you smile like that.",
+                "text": "Whatever gets us one last slow dance.",
+                "minigame": "dance",
                 "charm": 17,
                 "next": null
               },

@@ -16,7 +16,7 @@ export class PhoneEvent {
       this.silence();
       if (!this.vibrate) return 'ring';
     }
-    if (this.elapsed >= this.starts[0]) {
+    if (this.starts.length && this.elapsed >= this.starts[0]) {
       this.starts.shift();
       this.deadline = this.elapsed + 1500;
       return 'buzz';

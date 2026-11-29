@@ -12,5 +12,7 @@
   { "id": "cologne", "slot": "accessory", "name": "Cologne", "price": 200, "desc": "Charm meter fills 20% faster.",
     "stats": { "charm": 1, "stealth": 0, "speed": 0, "escape": 0 }, "perks": ["cologne"], "colors": [] },
   { "id": "sneakers", "slot": "accessory", "name": "Silent Sneakers", "price": 250, "desc": "Footsteps make almost no noise.",
-    "stats": { "charm": 0, "stealth": 1, "speed": 0, "escape": 0 }, "perks": ["silent"], "colors": [] }
+    "stats": { "charm": 0, "stealth": 1, "speed": 0, "escape": 0 }, "perks": ["silent"], "colors": [] },
+  { "id": "vibrate", "slot": "accessory", "name": "Phone on Vibrate", "price": 150, "desc": "A missed phone buzz stays quiet.",
+    "stats": { "charm": 0, "stealth": 0, "speed": 0, "escape": 0 }, "perks": ["vibrate"], "colors": [] }
 ]

@@ -14,6 +14,8 @@ export class Hud {
   private prompt: Phaser.GameObjects.Text;
   private status: Phaser.GameObjects.Text;
   private banner: Phaser.GameObjects.Text;
+  private style: Phaser.GameObjects.Text;
+  private phone: Phaser.GameObjects.Text;
 
   constructor(private scene: Phaser.Scene) {
     const style = { fontFamily: fonts.family, fontSize: '16px', color: '#ffffff' };
@@ -21,6 +23,10 @@ export class Hud {
     this.charmBar = scene.add.graphics().setDepth(30);
     this.charmText = scene.add.text(0, 40, '', { ...style, fontStyle: 'bold', color: hex(colors.magenta) }).setDepth(30);
     this.levelText = scene.add.text(44, 40, '', { ...style, fontStyle: 'bold' }).setDepth(30);
+    this.style = scene.add.text(44, 91, 'STYLE  0', { ...style, color: hex(colors.gold) }).setDepth(30);
+    this.phone = scene.add.text(scene.scale.width / 2, scene.scale.height - 112, 'PHONE! Press P to silence (LB on gamepad)', {
+      ...style, color: hex(colors.gold), backgroundColor: '#0b0f2a', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5).setDepth(43).setVisible(false);
     this.prompt = scene.add.text(scene.scale.width / 2, scene.scale.height - 70, '', {
       ...style, fontSize: '18px', color: hex(colors.gold), backgroundColor: '#0b0f2acc', padding: { x: 12, y: 6 },
     }).setOrigin(0.5).setDepth(30);
@@ -91,6 +97,9 @@ export class Hud {
   setStatus(text: string) {
     this.status.setText(text);
   }
+
+  setStyle(score: number) { this.style.setText(`STYLE  ${score}`); }
+  setPhone(buzzing: boolean) { this.phone.setVisible(buzzing); }
 
   flash(text: string, color: number = colors.magenta, hold = 1400) {
     this.banner.setText(text).setColor(hex(color)).setAlpha(1).setScale(1.4);

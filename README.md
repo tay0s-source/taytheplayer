@@ -29,6 +29,10 @@ npm run e2e        # smoke, full progression, and screenshots/ of every scene
 | Throw a distraction | Q | Y |
 | Dialogue / menus | Up/Down + Enter, or 1-3 | D-pad + A |
 | Escape QTE | Space | A |
+| Hold breath / release | Space | A |
+| Pause | Esc | Start |
+| Silence phone | P | Left bumper (LB) |
+| Dance | Arrow keys | D-pad |
 | Sound on/off | M (title) | — |
 
 ## How a stage works

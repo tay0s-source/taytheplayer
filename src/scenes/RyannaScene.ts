@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { settings } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import data from '../data/ryanna.json';
 import { RyannaData, clampTrust, isGoodEnding, stealthTrust } from '../systems/trust';
@@ -112,7 +113,7 @@ export class RyannaScene extends Phaser.Scene {
     } else if (delta < 0) {
       const t = this.add.text(x, y, delta <= -10 ? '💔' : '...', { fontSize: '40px' }).setOrigin(0.5).setDepth(25);
       this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 1200, onComplete: () => t.destroy() });
-      this.cameras.main.shake(150, 0.004);
+      if (settings.shake) this.cameras.main.shake(150, 0.004);
       this.tweens.add({ targets: this.her, x: x + 30, duration: 200, yoyo: true });
     }
   }

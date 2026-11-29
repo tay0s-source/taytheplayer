@@ -111,9 +111,9 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       && hasLineOfSight(this, p, this.ctx.blockers);
   }
 
-  hearNoise(p: Vec, radius: number) {
+  hearNoise(p: Vec, radius: number, urgent = false) {
     const now = this.now;
-    if (this.offMap || this.checkingOccupied || now - this.lastHeard < 400) return;
+    if (this.offMap || this.checkingOccupied || (!urgent && now - this.lastHeard < 400)) return;
     if (!hears(radius, dist(this, p), this.cfg.hearing)) return;
     this.lastHeard = now;
     this.meter = Math.min(CAUGHT_AT - 1, this.meter + 6 + radius / 25);

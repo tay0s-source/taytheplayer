@@ -8,6 +8,9 @@ import { EscapeScene } from './EscapeScene';
 import { ResultsScene } from './ResultsScene';
 import { RyannaScene } from './RyannaScene';
 import { EndingScene } from './EndingScene';
+import { DanceScene } from './DanceScene';
+import { PauseScene } from './PauseScene';
+import { SettingsScene } from './SettingsScene';
 
 /** Waits (max 2.5s) for the web fonts so Phaser text renders in the right face. */
 export class BootScene extends Phaser.Scene {
@@ -23,5 +26,5 @@ export class BootScene extends Phaser.Scene {
 
 export const scenes = [
   BootScene, TitleScene, StageSelectScene, WardrobeScene, RoomScene,
-  DialogueScene, EscapeScene, ResultsScene, RyannaScene, EndingScene,
+  DialogueScene, EscapeScene, ResultsScene, RyannaScene, EndingScene, DanceScene, PauseScene, SettingsScene,
 ];

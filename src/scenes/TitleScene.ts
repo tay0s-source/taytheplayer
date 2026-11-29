@@ -46,10 +46,18 @@ export class TitleScene extends Phaser.Scene {
     this.items = [
       { label: save.unlockedStage > 1 ? 'CONTINUE' : 'PLAY', run: () => this.scene.start('StageSelect') },
       { label: 'WARDROBE', run: () => this.scene.start('Wardrobe') },
-      { label: 'SOUND: ' + (sfx.muted ? 'OFF' : 'ON'), run: () => { sfx.toggle(); this.items[2].text!.setText('SOUND: ' + (sfx.muted ? 'OFF' : 'ON')); } },
+      { label: 'SOUND: ' + (sfx.muted ? 'OFF' : 'ON'), run: () => {
+        sfx.toggle();
+        this.items[2].label = 'SOUND: ' + (sfx.muted ? 'OFF' : 'ON');
+        this.paint();
+      } },
+      { label: 'SETTINGS', run: () => {
+        this.scene.pause();
+        this.scene.launch('Settings', { parent: 'Title' });
+      } },
     ];
     this.items.forEach((it, i) => {
-      it.text = this.add.text(W / 2, 400 + i * 58, it.label, {
+      it.text = this.add.text(W / 2, 390 + i * 48, it.label, {
         fontFamily: fonts.display, fontSize: '30px', color: hex(colors.lavender),
       }).setOrigin(0.5).setInteractive({ useHandCursor: true })
         .on('pointerover', () => { this.sel = i; this.paint(); })

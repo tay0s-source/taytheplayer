@@ -40,6 +40,8 @@ describe.each(list.map((s) => [s.id, s] as const))('%s', (_id, s) => {
       ...s.room.hidingSpots.map((h) => [`spot ${h.id}`, h] as [string, Vec]),
       ...s.room.exits.map((e) => [`exit ${e.id}`, e] as [string, Vec]),
       ...s.husband.patrol.map((p, i) => [`patrol ${i}`, p] as [string, Vec]),
+      ...(s.husband.routines ?? []).flatMap((routine): [string, Vec][] =>
+        'point' in routine ? [[`routine ${routine.kind}`, routine.point]] : []),
       ...s.tasks.map((t) => [`task ${t.id}`, t] as [string, Vec]),
       ['woman', s.woman],
     ];
@@ -54,6 +56,9 @@ describe.each(list.map((s) => [s.id, s] as const))('%s', (_id, s) => {
     if (s.reach) return; // Ryanna's stealth part has no charm dialogue
     const c = convos[s.id]?.convos ?? [];
     expect(c.length).toBeGreaterThanOrEqual(3);
+    const flirt = c.find((cv) => cv.id === 'flirt');
+    expect(Object.values(flirt?.nodes ?? {}).flatMap((node) => node.choices)
+      .filter((choice) => choice.minigame === 'dance')).toHaveLength(1);
     const offered = c.flatMap((cv) => Object.values(cv.nodes)).map((n) => n.task).filter(Boolean);
     for (const id of offered) expect(s.tasks.map((t) => t.id)).toContain(id);
     for (const cv of c) {

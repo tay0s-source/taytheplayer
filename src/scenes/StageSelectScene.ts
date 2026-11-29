@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { settings } from '../systems/settings';
 import stages from '../data/stages.json';
 import type { StageData } from '../data/types';
 import { loadSave, SaveData } from '../systems/SaveSystem';
@@ -135,7 +136,7 @@ export class StageSelectScene extends Phaser.Scene {
   private go() {
     const n = this.nodes[this.sel];
     if (!this.unlocked(n.order)) {
-      this.cameras.main.shake(120, 0.004);
+      if (settings.shake) this.cameras.main.shake(120, 0.004);
       return;
     }
     sfx.play('select');
