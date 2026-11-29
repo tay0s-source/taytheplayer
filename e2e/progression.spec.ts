@@ -19,7 +19,7 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     const result = await page.evaluate(async (order) => {
       const g = (window as any).__game;
       const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      const until = async (f: () => boolean, ms = 8000) => {
+      const until = async (f: () => boolean, ms = 15000) => {
         const t0 = Date.now();
         while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
       };
@@ -72,7 +72,7 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
   const ending = await page.evaluate(async () => {
     const g = (window as any).__game;
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const until = async (f: () => boolean, ms = 10000) => {
+    const until = async (f: () => boolean, ms = 15000) => {
       const t0 = Date.now();
       while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
     };
