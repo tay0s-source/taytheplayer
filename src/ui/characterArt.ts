@@ -280,6 +280,12 @@ export function makeHusbandArt(scene: Phaser.Scene, look: HusbandLook = 'tank') 
   return makeCharacter(scene, `husband-${look}`, { look, jacket, accent, skin, hair: '#291922' }, 56);
 }
 
+export function makeDreArt(scene: Phaser.Scene) {
+  return makeCharacter(scene, 'dre', {
+    look: 'varsity', jacket: '#1c8b76', accent: '#f4d586', skin: '#854c33', hair: '#241b2d', accessory: 'sneakers',
+  }, 56);
+}
+
 export function makeWomanArt(scene: Phaser.Scene, woman: Pick<WomanData, 'look' | 'color'>) {
   const look = woman.look ?? 'ponytail';
   const [skin, hair] = women[look];

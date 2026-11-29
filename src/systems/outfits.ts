@@ -30,8 +30,8 @@ export function loadout(fitId: string, accessoryId = '', list = OUTFITS): { stat
 }
 
 /** Footstep noise multiplier from stealth stat and the silent perk. */
-export function noiseMult(stealth: number, perks: string[]): number {
-  return Math.max(0.15, 1 - (stealth - 5) * 0.08) * (perks.includes('silent') ? 0.35 : 1);
+export function noiseMult(stealth: number, perks: string[], skill = 1): number {
+  return Math.max(0.15, 1 - (stealth - 5) * 0.08) * (perks.includes('silent') ? 0.35 : 1) * skill;
 }
 
 export type BuyResult = 'ok' | 'owned' | 'broke';

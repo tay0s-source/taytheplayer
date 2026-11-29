@@ -61,24 +61,26 @@ export class TitleScene extends Phaser.Scene {
         this.scene.pause();
         this.scene.launch('Settings', { parent: 'Title' });
       } },
+      { label: 'DAILY CHALLENGE', run: () => this.scene.start('Daily') },
     ];
-    glass(this, W * 0.65, 438, 564, 297, colors.magenta, 19).setAlpha(0.9);
+    glass(this, W * 0.65, 470, 564, 363, colors.magenta, 19).setAlpha(0.9);
     this.items.forEach((it, i) => {
       const column = (i - 1) % 2;
-      const x = i === 0 ? W * 0.65 : W * 0.65 + (column === 0 ? -130 : 130);
+      const wide = i === 0 || i === this.items.length - 1;
+      const x = wide ? W * 0.65 : W * 0.65 + (column === 0 ? -130 : 130);
       const y = i === 0 ? 333 : 397 + Math.floor((i - 1) / 2) * 62;
-      it.card = menuCard(this, x, y, i === 0 ? 506 : 245, 51, {
+      it.card = menuCard(this, x, y, wide ? 506 : 245, 51, {
         label: it.label, display: true, fontSize: 21, accent: colors.gold,
       });
       it.card.group.on('pointerover', () => { this.sel = i; this.paint(); })
         .on('pointerup', () => { this.sel = i; this.choose(); });
     });
     if (save.endingSeen) {
-      this.add.text(W * 0.65, 611, '♥ You found Ryanna. Replay any stage for 3 stars.', {
+      this.add.text(W * 0.65, 664, '♥ You found Ryanna. Replay any stage for 3 stars.', {
         fontFamily: fonts.family, fontSize: `${type.sm}px`, color: hex(colors.magenta),
       }).setOrigin(0.5);
     }
-    this.add.text(W * 0.65, H - 52, `Slot ${activeSlot()}   ·   Arrows / Enter   ·   M: sound`, {
+    this.add.text(W * 0.65, H - 31, `Slot ${activeSlot()}   ·   Arrows / Enter   ·   M: sound`, {
       fontFamily: fonts.family, fontSize: '15px', color: '#dec9ed',
     }).setOrigin(0.5);
     vignette(this, 50, 0.55);
@@ -96,6 +98,7 @@ export class TitleScene extends Phaser.Scene {
     kb.on('keydown-RIGHT', () => this.move(1));
     kb.on('keydown-ENTER', () => this.choose());
     kb.on('keydown-SPACE', () => this.choose());
+    kb.on('keydown-D', () => this.scene.start('Daily'));
     kb.on('keydown-W', () => this.scene.start('Wardrobe'));
     kb.on('keydown-M', () => { this.sel = 5; this.choose(); });
     this.input.gamepad?.on('down', (_p: unknown, b: Phaser.Input.Gamepad.Button) => {

@@ -2,6 +2,8 @@ import { type Achievement, type Challenge, earnedAchievements } from './challeng
 import { type Difficulty } from './difficulty';
 import { defaultLook, parseLook, type TayLook } from './look';
 import { stageIds } from './campaign';
+import { defaultRanks, type SkillRanks } from './skills';
+import type { DailyBest } from './daily';
 
 export interface StageResult {
   stageId: string;
@@ -30,6 +32,13 @@ interface LegacySave {
 
 export interface SaveData extends LegacySave {
   started: boolean;
+  lifetimeStyle: number;
+  skills: SkillRanks;
+  repHeat: number;
+  wingman: boolean;
+  readMessages: string[];
+  daily: Record<string, DailyBest>;
+  photos: PhotoRecord[];
   lastStage: number;
   modeStars: Record<'Easy' | 'Hard', Record<string, number>>;
   medals: Record<string, Challenge[]>;
@@ -39,9 +48,11 @@ export interface SaveData extends LegacySave {
     cuddles: string[];
     results: Record<string, StageResult>;
     ryanna: Record<number, number>;
-    endings: { good?: number; quiet?: number };
+    endings: { good?: number; quiet?: number; rooftop?: number };
   };
 }
+
+export interface PhotoRecord { taken: string; jpeg: string }
 
 export const SAVE_KEY = 'taytheplayer.save.v1';
 export const ACTIVE_SLOT_KEY = 'taytheplayer.activeSlot';
@@ -57,6 +68,13 @@ export const defaultSave = (): SaveData => ({
   equippedAccessory: '',
   stageStars: {},
   started: false,
+  lifetimeStyle: 0,
+  skills: defaultRanks(),
+  repHeat: 0,
+  wingman: false,
+  readMessages: [],
+  daily: {},
+  photos: [],
   lastStage: 0,
   modeStars: { Easy: {}, Hard: {} },
   medals: {},
@@ -74,11 +92,32 @@ function read(raw: string | null): Partial<SaveData> | undefined {
 
 function normalize(data: Partial<SaveData>): SaveData {
   const base = defaultSave();
-  return {
+  const save: SaveData = {
     ...base, ...data, look: parseLook(data.look),
+    skills: { ...base.skills, ...data.skills },
     modeStars: { ...base.modeStars, ...data.modeStars },
-    gallery: { ...base.gallery, ...data.gallery },
+    achievements: [...(data.achievements ?? base.achievements)],
+    gallery: { ...base.gallery, ...data.gallery, endings: { ...data.gallery?.endings } },
   };
+  return save;
+}
+
+export function clearedRooms(save: SaveData) {
+  return stageIds.filter((id) => id in save.gallery.results || [save.stageStars, save.modeStars.Easy, save.modeStars.Hard]
+    .some((table) => (table[id] ?? 0) > 0));
+}
+
+export function recordRooftop(save: SaveData) {
+  const good = save.gallery.endings.good ?? (save.endingSeen ? 85 : undefined);
+  if (good === undefined || save.gallery.endings.rooftop !== undefined) return false;
+  if (!stageIds.every((id) => [save.stageStars, save.modeStars.Easy, save.modeStars.Hard].some((table) => table[id] >= 3))) return false;
+  save.gallery.endings.rooftop = good;
+  if (!save.achievements.includes('rooftop')) save.achievements.push('rooftop');
+  return true;
+}
+
+export function recordPhoto(save: SaveData, photo: PhotoRecord) {
+  save.photos = [photo, ...save.photos].slice(0, 12);
 }
 
 function migrate(storage: Storage) {
@@ -89,6 +128,7 @@ function migrate(storage: Storage) {
     const progressed = (legacy.unlockedStage ?? 1) > 1 || !!legacy.endingSeen || Object.keys(legacy.stageStars ?? {}).length > 0;
     const save = normalize({ ...legacy, started: legacy.started ?? progressed });
     recordAchievements(save, stageIds, false, save.endingSeen);
+    recordRooftop(save);
     storage.setItem(slotKey(1), JSON.stringify(save));
   }
   storage.removeItem(SAVE_KEY);
@@ -107,7 +147,10 @@ export function selectSlot(slot: SaveSlot, storage: Storage = localStorage): voi
 export function readSlot(slot: SaveSlot, storage: Storage = localStorage): SaveData | undefined {
   migrate(storage);
   const saved = read(storage.getItem(slotKey(slot)));
-  return saved && normalize(saved);
+  if (!saved) return undefined;
+  const save = normalize(saved);
+  if (recordRooftop(save)) storage.setItem(slotKey(slot), JSON.stringify(save));
+  return save;
 }
 
 export function loadSave(storage: Storage = localStorage): SaveData {

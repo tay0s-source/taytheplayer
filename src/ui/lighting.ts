@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { daylight, type TimeOfDay } from '../systems/weather';
 import type { Light, Vec } from '../systems/detection';
 import { hex } from './theme';
 
@@ -48,6 +49,8 @@ export function drawBeam(g: Phaser.GameObjects.Graphics, origin: Vec, outline: P
 const resolution = 0.5;
 
 export class NightLighting {
+  private readonly tint: number;
+  private readonly daylightWash: Phaser.GameObjects.Rectangle;
   private readonly darkness: Phaser.GameObjects.RenderTexture;
   private readonly base: Phaser.Textures.CanvasTexture;
   private readonly stamp: Phaser.GameObjects.Image;
@@ -56,12 +59,14 @@ export class NightLighting {
   private last = '';
   private lampState?: string;
 
-  constructor(scene: Phaser.Scene, width: number, height: number, private lamps: Light[], private windows: Vec[]) {
+  constructor(scene: Phaser.Scene, width: number, height: number, private lamps: Light[], private windows: Vec[], time: TimeOfDay = 'night') {
     const w = Math.ceil(width * resolution), h = Math.ceil(height * resolution);
     const key = ['night-mask', w, h, ...lamps.map((p) => p.x + ',' + p.y + ',' + p.radius),
       ...windows.map((p) => p.x + ',' + p.y)].join('-');
     this.base = scene.textures.exists(key) ? scene.textures.get(key) as Phaser.Textures.CanvasTexture
       : scene.textures.createCanvas(key, w, h)!;
+    this.tint = daylight[time].tint;
+    this.daylightWash = scene.add.rectangle(width / 2, height / 2, width, height, this.tint, 0.075).setDepth(4.9);
     this.darkness = scene.add.renderTexture(0, 0, w, h).setOrigin(0).setScale(1 / resolution).setDepth(5);
     this.stamp = scene.make.image({ key: softLight(scene) }, false)
       .setDisplaySize(236 * resolution, 212 * resolution).setAlpha(0.56);
@@ -69,12 +74,17 @@ export class NightLighting {
     this.warm = lamps.map((lamp) => scene.add.image(lamp.x, lamp.y, softLight(scene, 0xffa660))
       .setDisplaySize(lamp.radius * 1.85, lamp.radius * 1.85).setAlpha(0.29).setDepth(5.1).setBlendMode(Phaser.BlendModes.ADD));
     for (const window of windows) {
-      scene.add.image(window.x, window.y + 10, softLight(scene, 0x70b9ff))
+      scene.add.image(window.x, window.y + 10, softLight(scene, daylight[time].tint))
         .setDisplaySize(320, 230).setAlpha(0.15).setDepth(5.1).setBlendMode(Phaser.BlendModes.ADD);
     }
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.stamp.destroy(); this.beam.destroy();
     });
+  }
+
+  setFlash(flash: boolean) {
+    this.darkness.setAlpha(flash ? 0.04 : 1);
+    this.daylightWash.setFillStyle(flash ? 0xdae7ff : this.tint, flash ? 0.2 : 0.075);
   }
 
   private bakeBase() {

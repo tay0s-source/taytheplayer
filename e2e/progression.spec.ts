@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 // Walks the real scene flow: Title -> map -> every stage (charm, task, exit, results) -> Ryanna -> good ending.
 // Stealth is skipped (husband held away) so the run is deterministic; systems are unit-tested separately.
@@ -115,11 +115,20 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     await until(() => g.scene.isActive('Ending'));
     const save = JSON.parse(localStorage.getItem('taytheplayer.save.slot.1')!);
     return { trust: g.registry.get('ryanna').trust, endingSeen: save.endingSeen, achievements: save.achievements,
-      gallery: { ryanna: Object.keys(save.gallery.ryanna), good: save.gallery.endings.good } };
+      gallery: { ryanna: Object.keys(save.gallery.ryanna), good: save.gallery.endings.good, rooftop: save.gallery.endings.rooftop } };
   });
   expect(ending.trust).toBeGreaterThanOrEqual(85);
   expect(ending.endingSeen).toBe(true);
-  expect(ending.achievements).toEqual(expect.arrayContaining(['ghost', 'smoothOperator', 'reformed']));
-  expect(ending.gallery).toEqual({ ryanna: ['0', '1', '2', '3'], good: ending.trust });
+  expect(ending.achievements).toEqual(expect.arrayContaining(['ghost', 'smoothOperator', 'reformed', 'rooftop']));
+  expect(ending.gallery).toEqual({ ryanna: ['0', '1', '2', '3'], good: ending.trust, rooftop: ending.trust });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Credits'));
+  for (let i = 1; i <= 7; i++) {
+    await page.waitForFunction((label) => (window as any).__game.scene.getScene('Credits').children.list
+      .some((item: any) => item.list?.some((child: any) => child.text === label)), `${i} / 7`, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScenes(true).map((s: any) => s.scene.key)))
+    .toContain('Rooftop');
   expect(errors).toEqual([]);
 });

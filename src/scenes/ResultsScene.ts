@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
-import { loadSave, recordAchievements, recordMedals, starsFor, writeSave, type StageResult } from '../systems/SaveSystem';
+import { loadSave, recordAchievements, recordMedals, recordRooftop, starsFor, writeSave, type StageResult } from '../systems/SaveSystem';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, driftHearts, vignette } from '../ui/backdrop';
 import { glass, menuCard } from '../ui/menuArt';
@@ -15,6 +15,8 @@ import { achievementToast } from '../ui/achievementToast';
 export interface ResultsInit extends StageResult {
   replay?: boolean;
   ghost?: boolean;
+  wingman?: boolean;
+  parent?: string;
 }
 
 export class ResultsScene extends Phaser.Scene {
@@ -28,7 +30,7 @@ export class ResultsScene extends Phaser.Scene {
     let unlocked: Achievement[] = [];
     if (data?.stageId && !data.replay) {
       const save = loadSave();
-      const { ghost, replay: _replay, ...result } = r;
+      const { ghost, wingman, replay: _replay, parent: _parent, ...result } = r;
       save.cash += r.cash;
       const best = starsFor(save, mode);
       best[r.stageId] = Math.max(best[r.stageId] ?? 0, r.stars);
@@ -38,6 +40,11 @@ export class ResultsScene extends Phaser.Scene {
       recordMedals(save, r.stageId, r.completed ?? []);
       save.gallery.results[r.stageId] = { ...result, mode };
       unlocked = recordAchievements(save, stageIds, ghost);
+      if (wingman && !save.achievements.includes('wingman')) {
+        save.achievements.push('wingman');
+        unlocked.push('wingman');
+      }
+      if (recordRooftop(save)) unlocked.push('rooftop');
       writeSave(save);
     }
 
@@ -72,7 +79,7 @@ export class ResultsScene extends Phaser.Scene {
     const checks = goals.map((id) => `${r.completed?.includes(id) ? '✓' : '○'} ${challenges[id].title}`);
     if (checks.length) t(556, `${checks.join('   ·   ')}  ·  + $${r.challengeCash ?? 0}`, 17, hex(colors.gold));
     achievementToast(this, unlocked);
-    const go = () => this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1 } : undefined);
+    const go = () => this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1, parent: r.parent } : undefined);
     const next = menuCard(this, W / 2, 614, 252, 44, { label: r.replay ? 'Gallery  ·  Enter' : 'Continue  ·  Enter', accent: colors.gold });
     next.group.on('pointerover', () => next.select(true)).on('pointerout', () => next.select(false))
       .on('pointerup', go);

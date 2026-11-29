@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { writeFile } from 'node:fs/promises';
 
 // Captures every scene into screenshots/ to review the look.
@@ -7,8 +7,9 @@ test('capture every scene', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript(() => {
     localStorage.setItem('taytheplayer.save.v1', JSON.stringify({
-      cash: 820, unlockedStage: 5, stageStars: { stage1: 3, stage2: 2, stage3: 3, stage4: 1 },
+      cash: 820, unlockedStage: 5, lifetimeStyle: 1200, skills: { smooth: 0, shadow: 1, escape: 1 }, repHeat: 36, stageStars: { stage1: 3, stage2: 2, stage3: 3, stage4: 1 },
       ownedOutfits: ['classic', 'suit'], equippedOutfit: 'suit', equippedAccessory: '',
+      daily: { '2026-11-28': { style: 180, timeSec: 87 }, '2026-11-26': { style: 100, timeSec: 113 } },
       medals: { stage1: ['neverHide', 'noEscapes'] }, achievements: ['ghost'],
     }));
   });
@@ -112,5 +113,40 @@ test('capture every scene', async ({ page }) => {
   await run(startOnly('Barber'));
   await run("const barber = g.scene.getScene('Barber'); barber.input.keyboard.emit('keydown-DOWN'); barber.input.keyboard.emit('keydown-LEFT');");
   await shot('20-barber-and-style');
+  await run(startOnly('StageSelect'));
+  await page.keyboard.press('KeyS');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Skills'));
+  await shot('21-skills');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('StageSelect'));
+  await page.keyboard.press('KeyF');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Phone'));
+  await shot('22-phone');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Phone').children.list.some((c: any) => c.text === 'MESSAGES'));
+  await shot('23-messages');
+  await run(startOnly('Daily', "{ day: '2026-11-29' }"));
+  await shot('24-daily');
+  await run(`${startOnly('Room', "{ stageId: 'stage4', wingman: true }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.husband.arriveAt = 0; r.elapsed = 10300; r.tay.setPosition(300, 380);
+    r.dre.setPosition(625, 275);`, 900);
+  await shot('25-wingman');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Pause'));
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Photo'));
+  await page.mouse.click(613, 32); // VHS scanlines
+  await page.mouse.click(860, 32);
+  await page.mouse.click(595, 336);
+  await shot('26-photo-mode');
+  await page.keyboard.press('KeyS');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('taytheplayer.save.slot.1')!).photos.length === 1);
+  await run(startOnly('Gallery', '{ tab: 4 }'));
+  await shot('27-photos-gallery');
+  await run(startOnly('Credits'));
+  await shot('28-credits');
+  await run(startOnly('Rooftop'));
+  await shot('29-rooftop');
   await page.evaluate(() => localStorage.clear());
 });

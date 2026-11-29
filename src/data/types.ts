@@ -3,6 +3,8 @@ import type { RoomTheme } from '../ui/roomArt';
 import type { Rect, Vec } from '../systems/detection';
 import type { Challenge } from '../systems/challenges';
 import type { RoomEvent } from '../systems/events';
+import type { Weather, TimeOfDay } from '../systems/weather';
+import type { Voice } from '../systems/audio';
 
 export interface Furniture extends Rect { type: string }
 
@@ -28,6 +30,7 @@ export type RoutineData = { ms: number } & (
 );
 
 export interface HusbandData {
+  voice?: Voice;
   look?: HusbandLook;
   name: string;
   personality: string;
@@ -55,10 +58,12 @@ export interface RoomData {
   exits: ExitData[];
 }
 
-export interface WomanData { look?: WomanLook; name: string; personality: string; x: number; y: number; color: string }
+export interface WomanData { voice?: Voice; look?: WomanLook; name: string; personality: string; x: number; y: number; color: string }
 export interface TaskData { id: string; label: string; icon?: string; x: number; y: number; charm: number }
 
 export interface StageData {
+  weather?: Weather;
+  time?: TimeOfDay;
   theme?: RoomTheme;
   id: string;
   name: string;

@@ -1,6 +1,8 @@
 [
   {
     "id": "stage1",
+    "weather": "clear",
+    "time": "night",
     "theme": "apartment",
     "name": "The Apartment",
     "order": 1,
@@ -182,6 +184,7 @@
     },
     "husband": {
       "name": "Marcus",
+      "voice": { "pitch": 126, "formant": 470 },
       "look": "tank",
       "personality": "Lazy. Mostly wants the remote.",
       "routines": [
@@ -225,6 +228,7 @@
     },
     "woman": {
       "name": "Jasmine",
+      "voice": { "pitch": 322, "formant": 1480 },
       "look": "ponytail",
       "personality": "Bubbly",
       "x": 380,
@@ -244,6 +248,8 @@
   },
   {
     "id": "stage2",
+    "weather": "rain",
+    "time": "dusk",
     "theme": "penthouse",
     "name": "The Penthouse",
     "order": 2,
@@ -418,6 +424,7 @@
     },
     "husband": {
       "name": "Derek",
+      "voice": { "pitch": 158, "formant": 610 },
       "look": "gym",
       "personality": "Gym bro. Fast, loud, can't hear over his own playlist.",
       "routines": [
@@ -465,6 +472,7 @@
     },
     "woman": {
       "name": "Bianca",
+      "voice": { "pitch": 372, "formant": 1720 },
       "look": "bun",
       "personality": "Competitive fitness influencer",
       "x": 560,
@@ -484,6 +492,8 @@
   },
   {
     "id": "stage3",
+    "weather": "fog",
+    "time": "late-night",
     "theme": "beachhouse",
     "name": "The Beach House",
     "order": 3,
@@ -671,6 +681,7 @@
     },
     "husband": {
       "name": "Andre",
+      "voice": { "pitch": 117, "formant": 820 },
       "look": "hoodie",
       "personality": "Paranoid. Checks every closet twice.",
       "routines": [
@@ -714,6 +725,7 @@
     },
     "woman": {
       "name": "Keisha",
+      "voice": { "pitch": 270, "formant": 1350 },
       "look": "braids",
       "personality": "Chill surfer, sharp tongue",
       "x": 720,
@@ -733,6 +745,8 @@
   },
   {
     "id": "stage4",
+    "weather": "storm",
+    "time": "night",
     "theme": "loft",
     "name": "The Art Loft",
     "order": 4,
@@ -921,6 +935,7 @@
     },
     "husband": {
       "name": "Victor",
+      "voice": { "pitch": 145, "formant": 980 },
       "look": "detective",
       "personality": "Amateur detective. Sharp eyes, sharper ears.",
       "routines": [
@@ -964,6 +979,7 @@
     },
     "woman": {
       "name": "Sofia",
+      "voice": { "pitch": 309, "formant": 2040 },
       "look": "beret",
       "personality": "Dreamy painter",
       "x": 800,
@@ -983,6 +999,8 @@
   },
   {
     "id": "stage5",
+    "weather": "clear",
+    "time": "late-night",
     "theme": "mansion",
     "name": "The Mansion Suite",
     "order": 5,
@@ -1171,6 +1189,7 @@
     },
     "husband": {
       "name": "Big Ray",
+      "voice": { "pitch": 99, "formant": 550 },
       "look": "security",
       "personality": "Head of security. Wide eyes, quick checks.",
       "routines": [
@@ -1214,6 +1233,7 @@
     },
     "woman": {
       "name": "Naomi",
+      "voice": { "pitch": 249, "formant": 1640 },
       "look": "updo",
       "personality": "Bored heiress",
       "x": 980,
@@ -1233,6 +1253,8 @@
   },
   {
     "id": "stage6",
+    "weather": "rain",
+    "time": "dawn",
     "theme": "townhouse",
     "name": "The Townhouse",
     "order": 6,
@@ -1413,6 +1435,7 @@
     },
     "husband": {
       "name": "Jerome",
+      "voice": { "pitch": 131, "formant": 690 },
       "look": "robe",
       "personality": "Early bird. Home before you know it.",
       "routines": [
@@ -1456,6 +1479,7 @@
     },
     "woman": {
       "name": "Imani",
+      "voice": { "pitch": 341, "formant": 1540 },
       "look": "glasses",
       "personality": "Witty bookworm",
       "x": 600,
@@ -1475,6 +1499,8 @@
   },
   {
     "id": "stage7",
+    "weather": "storm",
+    "time": "dusk",
     "theme": "rooftop",
     "name": "The Rooftop Condo",
     "order": 7,
@@ -1655,6 +1681,7 @@
     },
     "husband": {
       "name": "Malik",
+      "voice": { "pitch": 169, "formant": 900 },
       "look": "leather",
       "personality": "Jealous. Fast, sharp, and always checking.",
       "routines": [
@@ -1698,6 +1725,7 @@
     },
     "woman": {
       "name": "Lena",
+      "voice": { "pitch": 404, "formant": 1880 },
       "look": "headphones",
       "personality": "Wild DJ",
       "x": 420,
@@ -1717,6 +1745,8 @@
   },
   {
     "id": "ryanna",
+    "weather": "fog",
+    "time": "dawn",
     "theme": "party",
     "name": "Ryanna's Place",
     "order": 8,
@@ -1899,6 +1929,7 @@
     },
     "husband": {
       "name": "Trey",
+      "voice": { "pitch": 109, "formant": 760 },
       "look": "varsity",
       "personality": "Protective ex. Jealous, fast, and looking for trouble.",
       "routines": [
@@ -1941,6 +1972,7 @@
     },
     "woman": {
       "name": "Ryanna",
+      "voice": { "pitch": 291, "formant": 1750 },
       "look": "curls",
       "personality": "Confident. Sees through everything.",
       "x": 1150,

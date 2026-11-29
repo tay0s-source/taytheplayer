@@ -9,6 +9,7 @@ import { sparkle } from '../ui/fx';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, vignette } from '../ui/backdrop';
 import { sceneButton } from '../ui/sceneButton';
+import { openChild, returnTo } from '../ui/menuParent';
 
 /** Browse, buy and equip fits and accessories with stage cash. */
 export class WardrobeScene extends Phaser.Scene {
@@ -27,7 +28,11 @@ export class WardrobeScene extends Phaser.Scene {
 
   constructor() { super('Wardrobe'); }
 
-  create() {
+  create(data?: { parent?: string }) {
+    const back = () => returnTo(this, data?.parent);
+    const launch = (key: string) => openChild(this, key);
+    this.events.on(Phaser.Scenes.Events.RESUME, this.reloadSave, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, this.reloadSave, this));
     this.save = loadSave();
     this.sel = 0;
     this.lastSparkle = 0;
@@ -39,8 +44,9 @@ export class WardrobeScene extends Phaser.Scene {
     glass(this, 235, 365, 380, 602, colors.magenta, 18);
     glass(this, 838, 365, 785, 602, colors.purple, 18);
     glow(this.add.text(52, 38, 'WARDROBE', { fontFamily: fonts.display, fontSize: '38px', color: hex(colors.magenta) }));
-    sceneButton(this, 595, 73, 195, 'Barber & Style', () => this.scene.start('Barber'), 44);
-    sceneButton(this, 777, 73, 139, 'Back', () => this.scene.start('Title'), 44);
+    sceneButton(this, 595, 73, 195, 'Barber & Style', () => launch('Barber'), 44);
+    sceneButton(this, 777, 73, 139, 'Back', back, 44);
+    sceneButton(this, 927, 73, 130, 'Skills · K', () => launch('Skills'), 44);
     vignette(this, 50, 0.45);
     this.cashText = this.add.text(W - 73, 84, '', f(28, hex(colors.gold), true)).setOrigin(1, 0);
     this.add.text(W / 2, 690, 'Up/Down: browse   Enter: buy / equip   Tab / Y: Barber & Style   Esc: back', f(16, '#9a8cc9')).setOrigin(0.5);
@@ -78,14 +84,16 @@ export class WardrobeScene extends Phaser.Scene {
     kb.on('keydown-ENTER', () => this.activate());
     kb.addCapture('TAB');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeCapture('TAB'));
-    kb.on('keydown-TAB', () => this.scene.start('Barber'));
-    kb.on('keydown-ESC', () => this.scene.start('Title'));
+    kb.on('keydown-TAB', () => launch('Barber'));
+    kb.on('keydown-K', () => launch('Skills'));
+    kb.on('keydown-ESC', back);
     this.input.gamepad?.on('down', (_p: unknown, b: Phaser.Input.Gamepad.Button) => {
       if (b.index === 12) this.move(-1);
       else if (b.index === 13) this.move(1);
       else if (b.index === 0) this.activate();
-      else if (b.index === 3) this.scene.start('Barber');
-      else if (b.index === 1) this.scene.start('Title');
+      else if (b.index === 2) launch('Skills');
+      else if (b.index === 3) launch('Barber');
+      else if (b.index === 1) back();
     });
     this.refresh();
   }
@@ -94,6 +102,11 @@ export class WardrobeScene extends Phaser.Scene {
     if (this.previewAccessory !== 'cologne' || time - this.lastSparkle < 360) return;
     this.lastSparkle = time;
     sparkle(this, this.preview.x - 98, this.preview.y + Phaser.Math.Between(-53, 28), colors.gold, 8);
+  }
+
+  private reloadSave() {
+    this.save = loadSave();
+    this.refresh();
   }
 
   private get item(): Outfit { return OUTFITS[this.sel]; }

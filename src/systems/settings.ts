@@ -3,12 +3,12 @@ import { parseDifficulty, type Difficulty } from './difficulty';
 const KEY = 'taytheplayer.settings';
 export const defaultBindings = {
   up: 'W', left: 'A', down: 'S', right: 'D', run: 'SHIFT', sneak: 'C',
-  use: 'E', throw: 'Q', phone: 'P', pause: 'ESC',
+  use: 'E', throw: 'Q', phone: 'P', pause: 'ESC', hub: 'F',
 } as const;
 export type Action = keyof typeof defaultBindings;
 export const actionLabels: Record<Action, string> = {
   up: 'Move up', left: 'Move left', down: 'Move down', right: 'Move right',
-  run: 'Run', sneak: 'Sneak', use: 'Use', throw: 'Throw', phone: 'Phone', pause: 'Pause',
+  run: 'Run', sneak: 'Sneak', use: 'Use', throw: 'Throw', phone: 'Silence phone', pause: 'Pause', hub: 'Phone hub',
 };
 export const bindableKeys = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'0123456789',
   'UP', 'LEFT', 'DOWN', 'RIGHT', 'SHIFT', 'CTRL', 'SPACE', 'ESC'] as const;
@@ -29,6 +29,10 @@ function load(): Settings {
     const bindings = { ...defaults.bindings };
     for (const action of Object.keys(bindings) as Action[]) {
       if ((bindableKeys as readonly string[]).includes(saved.bindings?.[action])) bindings[action] = saved.bindings[action];
+    }
+    if (saved.bindings?.hub === undefined) {
+      const assigned = Object.entries(bindings).filter(([action]) => action !== 'hub').map(([, key]) => key);
+      if (assigned.includes(bindings.hub)) bindings.hub = bindableKeys.find((key) => !assigned.includes(key))!;
     }
     return {
       music: Number.isFinite(saved.music) ? volume(saved.music) : defaults.music,

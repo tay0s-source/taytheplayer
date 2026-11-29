@@ -3,11 +3,11 @@
 export const CHARM_FULL = 100;
 
 /** Positive gains scale with the charm stat (5 neutral, 8% per point) and perks. Penalties stay fixed. */
-export function charmGain(base: number, charmStat = 5, perks: string[] = []): number {
+export function charmGain(base: number, charmStat = 5, perks: string[] = [], boost = 1): number {
   if (base <= 0) return base;
   let g = base * (1 + (charmStat - 5) * 0.08);
   if (perks.includes('cologne')) g *= 1.2;
-  return Math.round(g * 10) / 10;
+  return Math.round(g * boost * 10) / 10;
 }
 
 export interface RunStats {

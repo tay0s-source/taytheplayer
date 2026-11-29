@@ -1,0 +1,68 @@
+[
+  {
+    "id": "jasmine",
+    "from": "Jasmine",
+    "text": "You left your shoe. Marcus thinks it came with the couch.",
+    "stage": "stage1"
+  },
+  {
+    "id": "bianca",
+    "from": "Bianca",
+    "text": "That dance was cute. The smoke detector gave it a nine.",
+    "stage": "stage2"
+  },
+  {
+    "id": "keisha",
+    "from": "Keisha",
+    "text": "You make a pretty convincing coat rack. Want coffee sometime?",
+    "stage": "stage3"
+  },
+  {
+    "id": "sofia",
+    "from": "Sofia",
+    "text": "Victor found your fingerprints on the lamp. I told him good lighting is a compliment.",
+    "stage": "stage4"
+  },
+  {
+    "id": "naomi",
+    "from": "Naomi",
+    "text": "Security recommends a second date in a room with fewer cameras.",
+    "stage": "stage5"
+  },
+  {
+    "id": "imani",
+    "from": "Imani",
+    "text": "You left before sunrise. Impressive. I barely leave before brunch.",
+    "stage": "stage6"
+  },
+  {
+    "id": "lena",
+    "from": "Lena",
+    "text": "You still owe me a kiss and my spare window latch.",
+    "stage": "stage7"
+  },
+  {
+    "id": "hint-1",
+    "from": "Ryanna",
+    "text": "If your shoes announce you before you speak, try sneaking past the creaky boards.",
+    "after": 1
+  },
+  {
+    "id": "hint-3",
+    "from": "Ryanna",
+    "text": "A tossed shoe can buy a moment. A hiding spot you keep using can sell you out.",
+    "after": 3
+  },
+  {
+    "id": "hint-5",
+    "from": "Ryanna",
+    "text": "Switch off a lamp if you need a shadow. Watch the thunder in a storm. It cuts both ways.",
+    "after": 5
+  },
+  {
+    "id": "hint-7",
+    "from": "Ryanna",
+    "text": "If we meet, leave the pickup lines at home. I like the honest version of you.",
+    "after": 7
+  }
+]

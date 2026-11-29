@@ -10,6 +10,7 @@ const WIDE_ZOOM = 1.1;
 
 export class RoomCamera {
   private readonly main: Phaser.Cameras.Scene2D.Camera;
+  private readonly overlay: Phaser.Cameras.Scene2D.Camera;
   private readonly tactical: Phaser.Input.Keyboard.Key;
   private readonly focus = new Phaser.Math.Vector2();
   private readonly ahead = new Phaser.Math.Vector2();
@@ -19,7 +20,7 @@ export class RoomCamera {
 
   constructor(private scene: Phaser.Scene, room: { width: number; height: number }) {
     this.main = scene.cameras.main.setBounds(0, 0, room.width, room.height).setZoom(FOLLOW_ZOOM);
-    const ui = scene.cameras.add().setName('Room UI');
+    const ui = this.overlay = scene.cameras.add().setName('Room UI');
     const place = (object: Phaser.GameObjects.GameObject) => {
       object.cameraFilter |= this.makingUi ? this.main.id : ui.id;
     };
@@ -46,7 +47,21 @@ export class RoomCamera {
 
   peek() { this.peekMs = 1200; }
 
-  update(delta: number, tay: Tay, husband: Vec, zoomScale: number) {
+  freeCamera() {
+    const { scrollX, scrollY, zoom } = this.main;
+    this.main.stopFollow();
+    this.overlay.setVisible(false);
+    return {
+      camera: this.main,
+      restore: () => {
+        if (!this.main.scene) return;
+        this.main.setZoom(zoom).setScroll(scrollX, scrollY).startFollow(this.focus, false, 0.12, 0.12);
+        this.overlay.setVisible(true);
+      },
+    };
+  }
+
+  update(delta: number, tay: Tay, husband: Vec, zoomScale: number, partner?: Vec) {
     const peeking = this.peekMs > 0;
     this.peekMs -= delta;
     const tactical = this.tactical.isDown || this.scene.input.gamepad?.pad1?.buttons[11]?.pressed;
@@ -54,9 +69,15 @@ export class RoomCamera {
     const lead = tay.moving ? 52 : 0;
     this.ahead.x = Phaser.Math.Linear(this.ahead.x, Math.cos(tay.facing) * lead, ease);
     this.ahead.y = Phaser.Math.Linear(this.ahead.y, Math.sin(tay.facing) * lead, ease);
-    if (peeking) this.focus.copy(husband);
+    let target = peeking || tactical ? WIDE_ZOOM : FOLLOW_ZOOM;
+    if (partner) {
+      this.focus.set((tay.x + partner.x) / 2, (tay.y + partner.y) / 2);
+      const { width, height } = this.main;
+      target = Math.max(0.95, Math.min(target, width / (Math.abs(tay.x - partner.x) + 144),
+        height / (Math.abs(tay.y - partner.y) + 152)));
+    } else if (peeking) this.focus.copy(husband);
     else this.focus.set(tay.x + this.ahead.x, tay.y + this.ahead.y);
-    this.zoom = Phaser.Math.Linear(this.zoom, peeking || tactical ? WIDE_ZOOM : FOLLOW_ZOOM, ease);
+    this.zoom = Phaser.Math.Linear(this.zoom, target, ease);
     this.main.setZoom(this.zoom * zoomScale);
   }
 }

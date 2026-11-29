@@ -18,9 +18,11 @@ export class SettingsScene extends Phaser.Scene {
       const confirm = () => {
         resetProgress();
         this.registry.remove('ryanna');
-        if (data.parent === 'Pause') {
+        if (data.parent === 'Pause' || data.parent === 'Phone') {
           this.scene.stop('Room');
           this.scene.stop('Pause');
+          this.scene.stop('Phone');
+          this.scene.stop('StageSelect');
         }
         this.scene.stop('Title');
         this.scene.start('Title', { progressReset: true });
@@ -28,7 +30,7 @@ export class SettingsScene extends Phaser.Scene {
       overlayMenu(this, 'Reset progress', [
         { label: () => 'Cancel', choose: cancel, enterOnly: true },
         { label: () => 'Confirm', choose: confirm, enterOnly: true },
-      ], cancel, 'Erase all stages, stars, cash and outfits?');
+      ], cancel, 'Erase this slot’s progress, skills, and photos?');
       return;
     }
     const back = () => {

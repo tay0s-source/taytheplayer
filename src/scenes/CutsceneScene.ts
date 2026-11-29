@@ -12,7 +12,7 @@ import { colors, fonts, hex } from '../ui/theme';
 export class CutsceneScene extends Phaser.Scene {
   constructor() { super('Cutscene'); }
 
-  create(data?: { stageId?: string }) {
+  create(data?: { stageId?: string; wingman?: boolean }) {
     const stage = stages.find((s) => s.id === data?.stageId) ?? stages[0];
     const captions = stage.storyPanels ?? stage.story.split(/(?<=[.!?])\s+(?=[A-Z])/).reduce<string[]>((panels, part) => {
       if (panels.length < 3) panels.push(part);
@@ -22,7 +22,7 @@ export class CutsceneScene extends Phaser.Scene {
     const start = () => {
       if (leaving) return;
       leaving = true;
-      this.scene.start(stage.reach ? 'Ryanna' : 'Room', stage.reach ? { fresh: true } : { stageId: stage.id });
+      this.scene.start(stage.reach ? 'Ryanna' : 'Room', stage.reach ? { fresh: true } : { stageId: stage.id, wingman: data?.wingman });
     };
     let leaving = false;
     const { width: W } = this.scale;

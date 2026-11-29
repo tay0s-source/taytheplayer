@@ -29,6 +29,8 @@ export function completedChallenges(ids: readonly Challenge[], s: AttemptStats):
 }
 
 export const achievements = {
+  wingman: { title: 'Two to Tango', detail: 'Clear a room with Dre as your wingman.' },
+  rooftop: { title: 'First Light', detail: 'Earn 3 stars in each room and reach the good ending with Ryanna.' },
   smoothOperator: { title: 'Smooth Operator', detail: 'Earn 3 stars on every room stage in one difficulty.' },
   ghost: { title: 'Ghost', detail: 'Finish a stage without reaching Suspicious.' },
   reformed: { title: 'Heartbreaker… reformed', detail: 'Reach the good ending with Ryanna.' },

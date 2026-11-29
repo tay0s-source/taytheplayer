@@ -1,22 +1,23 @@
 import Phaser from 'phaser';
 import { bust, RYANNA_BUST, tayBust } from '../ui/portraits';
-import { loadSave, recordAchievements, writeSave } from '../systems/SaveSystem';
+import { loadSave, recordAchievements, recordRooftop, writeSave } from '../systems/SaveSystem';
 import { colors, fonts, hex } from '../ui/theme';
 import { drawCity, vignette } from '../ui/backdrop';
 import { glass, menuCard } from '../ui/menuArt';
 import { achievementToast } from '../ui/achievementToast';
 import { stageIds, stages } from '../systems/campaign';
+import { ownKey } from '../ui/playerKeys';
 import { settings } from '../systems/settings';
 
 export class EndingScene extends Phaser.Scene {
   constructor() { super('Ending'); }
 
-  create(data: { good?: boolean; trust?: number; replay?: boolean }) {
+  create(data: { good?: boolean; trust?: number; replay?: boolean; parent?: string }) {
     const good = !!data?.good;
     const save = loadSave();
     const finish = () => {
-      if (data?.replay) this.scene.start('Gallery', { tab: 3 });
-      else if (good) this.scene.start('Title');
+      if (good) this.scene.start('Credits', { replay: data?.replay, parent: data?.parent });
+      else if (data?.replay) this.scene.start('Gallery', { tab: 3, parent: data.parent });
       else this.scene.start('Cutscene', { stageId: stages.find((stage) => stage.reach)?.id });
     };
     const { width: W, height: H } = this.scale;
@@ -38,7 +39,9 @@ export class EndingScene extends Phaser.Scene {
     if (!data?.replay && data?.trust !== undefined) {
       save.gallery.endings[good ? 'good' : 'quiet'] = data.trust;
       if (good) save.endingSeen = true;
-      achievementToast(this, recordAchievements(save, stageIds, false, good));
+      const unlocked = recordAchievements(save, stageIds, false, good);
+      if (recordRooftop(save)) unlocked.push('rooftop');
+      achievementToast(this, unlocked);
       writeSave(save);
     }
     if (good) {
@@ -62,13 +65,13 @@ export class EndingScene extends Phaser.Scene {
       say(H - 78, 'Trust ' + Math.round(data?.trust ?? 0) + '%  ·  Needed 85%', 18, hex(colors.gold), 2400).setX(W / 2 - 190);
     }
     const next = menuCard(this, W / 2 + 160, H - 74, 275, 39, {
-      label: (data?.replay ? 'Gallery' : good ? 'Title' : 'Try again') + '  ·  Enter', accent: colors.gold, fontSize: 18,
+      label: (good ? 'Credits' : data?.replay ? 'Gallery' : 'Try again') + '  ·  Enter', accent: colors.gold, fontSize: 18,
     });
     if (!settings.reducedMotion) this.tweens.add({ targets: next.group.setAlpha(0), alpha: 1, delay: 2200, duration: 500 });
     next.group.on('pointerover', () => next.select(true)).on('pointerout', () => next.select(false))
       .on('pointerup', finish);
-    const back = () => this.scene.start(data?.replay ? 'Gallery' : 'Title', data?.replay ? { tab: 3 } : undefined);
-    this.input.keyboard?.on('keydown-ENTER', finish).on('keydown-ESC', back);
+    const back = () => this.scene.start(data?.replay ? 'Gallery' : 'Title', data?.replay ? { tab: 3, parent: data?.parent } : undefined);
+    this.input.keyboard?.on('keydown-ENTER', ownKey(finish)).on('keydown-ESC', ownKey(back));
     this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => {
       if (b.index === 0) finish();
       if (b.index === 1) back();

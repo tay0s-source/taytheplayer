@@ -23,8 +23,8 @@ export class RoomEvents {
   constructor(private scene: Phaser.Scene, private stage: StageData, private nav: NavGrid, private husband: Husband,
     private tay: Tay, private woman: Phaser.GameObjects.Sprite, private lamps: LampLight[],
     private announce: (kind: RoomEvent) => void, private noise: (p: Vec, radius: number) => void,
-    seed: number, arriveAfter: number) {
-    this.schedule = scheduleEvents(stage.events ?? [], seed, arriveAfter * 1000 + 2000);
+    seed: number, arriveAfter: number, daily = false) {
+    this.schedule = scheduleEvents(stage.events ?? [], seed, arriveAfter * 1000 + 2000, daily ? stage.events?.length : undefined);
     this.door = stage.room.exits.find((e) => e.type === 'door') ?? stage.husband.spawn;
   }
 

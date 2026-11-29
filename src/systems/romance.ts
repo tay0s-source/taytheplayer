@@ -10,8 +10,8 @@ export function canCuddle({ charm, used, chase, reach }: {
   return charm >= CUDDLE_CHARM_REQUIRED && !used && !chase && !reach;
 }
 
-export function cuddleCharm(stat: number, perks: string[]): number {
-  return charmGain(25, stat, perks);
+export function cuddleCharm(stat: number, perks: string[], boost = 1): number {
+  return charmGain(25, stat, perks, boost);
 }
 
 export function cuddleTiming(bedMs: number, kissMs: number | null) {

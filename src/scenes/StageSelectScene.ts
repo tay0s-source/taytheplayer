@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { settings, shakeEnabled } from '../systems/settings';
 import { stages, finalOrder } from '../systems/campaign';
 import type { StageData } from '../data/types';
-import { loadSave, starsFor, writeSave, type SaveData } from '../systems/SaveSystem';
+import { clearedRooms, loadSave, starsFor, writeSave, type SaveData } from '../systems/SaveSystem';
 import { challenges } from '../systems/challenges';
 import { distractionCount } from '../systems/difficulty';
 import { colors, fonts, glow, hex } from '../ui/theme';
@@ -12,6 +12,9 @@ import { bustThumbnail, RYANNA_BUST, tayBust, womanBust } from '../ui/portraits'
 import { glass } from '../ui/menuArt';
 import { icon } from '../ui/icons';
 import { sceneButton } from '../ui/sceneButton';
+import { MAX_HEAT, paranoiaMultiplier } from '../systems/reputation';
+import { unreadMessages } from '../systems/messages';
+import { openChild } from '../ui/menuParent';
 
 interface MapNode { x: number; y: number; order: number; stage: StageData }
 
@@ -23,6 +26,8 @@ export class StageSelectScene extends Phaser.Scene {
   private ring!: Phaser.GameObjects.Arc;
   private info!: Phaser.GameObjects.Text;
   private infoTitle!: Phaser.GameObjects.Text;
+  private wingmanButton!: ReturnType<typeof sceneButton>;
+  private phoneButton!: ReturnType<typeof sceneButton>;
 
   constructor() { super('StageSelect'); }
 
@@ -37,9 +42,28 @@ export class StageSelectScene extends Phaser.Scene {
     bustThumbnail(this, 430, 64, tayBust(this.save.look), true, 61);
     this.add.text(470, 64, settings.difficulty.toUpperCase(), { fontFamily: fonts.family, fontSize: '23px', color: hex(colors.gold) }).setOrigin(0, 0.5);
     this.add.text(W - 60, 44, `$${this.save.cash}`, { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.green) }).setOrigin(1, 0);
-    this.add.text(W / 2, H - 24, 'Left/Right: choose   Enter: go   W: wardrobe   Esc: title', {
+    this.add.text(W / 2, H - 24, '← / → Choose   ·   Enter Go   ·   W Wardrobe   ·   S Skills   ·   V Wingman   ·   Esc Title', {
       fontFamily: fonts.family, fontSize: '15px', color: '#9a8cc9',
     }).setOrigin(0.5);
+
+    const open = (key: string) => openChild(this, key);
+    this.phoneButton = sceneButton(this, 1016, 67, 180, 'Phone · F', () => open('Phone'), 39);
+    const heat = this.save.repHeat;
+    const gauge = this.add.rectangle(748, 77, 165, 9, 0x19152e).setStrokeStyle(1, 0xa77dba);
+    this.add.rectangle(gauge.x - gauge.width / 2, gauge.y, gauge.width * heat / MAX_HEAT, 7, colors.magenta).setOrigin(0, 0.5);
+    const heatLabel = this.add.text(748, 48, `REP HEAT   ${heat} / ${MAX_HEAT}`, {
+      fontFamily: fonts.family, fontSize: '17px', color: '#ffe1e9',
+    }).setOrigin(0.5);
+    const tip = this.add.text(746, 102, `Husbands start ${Math.round((paranoiaMultiplier(heat) - 1) * 100)}% extra starting paranoia, capped at 100%. Never-alerted clears cool it down.`, {
+      fontFamily: fonts.family, fontSize: '16px', color: '#fff1e8', backgroundColor: '#19152e', padding: { x: 10, y: 7 },
+      wordWrap: { width: 370 },
+    }).setOrigin(0.5, 0).setDepth(51).setVisible(false);
+    heatLabel.setInteractive({ useHandCursor: true }).on('pointerover', () => tip.setVisible(true))
+      .on('pointerout', () => tip.setVisible(false)).on('pointerup', () => tip.setVisible(true));
+    this.input.keyboard?.on('keydown-H', () => tip.setVisible(!tip.visible));
+    this.updatePhoneBadge();
+    this.events.on(Phaser.Scenes.Events.RESUME, this.reloadSave, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, this.reloadSave, this));
 
     // Nodes along a zigzag path
     this.nodes = stages.map((stage, i) => ({ x: 130 + i * 145, y: i % 2 ? 330 : 210, order: stage.order, stage }));
@@ -91,8 +115,10 @@ export class StageSelectScene extends Phaser.Scene {
     this.infoTitle = this.add.text(90, 469, '', { fontFamily: fonts.display, fontSize: '23px', fontStyle: 'bold', color: hex(colors.magenta) });
     this.info = this.add.text(90, 507, '', { fontFamily: fonts.family, fontSize: '17px', color: '#c9b8ff', lineSpacing: 6 });
     sceneButton(this, 1080, 530, 184, 'Go  ·  Enter', () => this.go());
-    sceneButton(this, 1018, 597, 130, 'Wardrobe', () => this.scene.start('Wardrobe'));
-    sceneButton(this, 1156, 597, 110, 'Title', () => this.scene.start('Title'));
+    this.wingmanButton = sceneButton(this, 864, 530, 229, 'Bring a wingman', () => this.toggleWingman());
+    sceneButton(this, 847, 597, 115, 'Skills', () => open('Skills'));
+    sceneButton(this, 984, 597, 139, 'Wardrobe', () => open('Wardrobe'));
+    sceneButton(this, 1129, 597, 118, 'Title', () => this.scene.start('Title'));
 
     vignette(this, 50, 0.5);
     this.sel = Phaser.Math.Clamp(this.save.lastStage || this.save.unlockedStage, 1, Math.min(this.save.unlockedStage, finalOrder)) - 1;
@@ -102,14 +128,39 @@ export class StageSelectScene extends Phaser.Scene {
     kb.on('keydown-RIGHT', () => this.move(1));
     kb.on('keydown-D', () => this.move(1));
     kb.on('keydown-ENTER', () => this.go());
-    kb.on('keydown-W', () => this.scene.start('Wardrobe'));
+    kb.on('keydown-W', () => open('Wardrobe'));
+    kb.on('keydown-S', () => open('Skills'));
+    kb.on('keydown-F', () => open('Phone'));
+    kb.on('keydown-V', () => this.toggleWingman());
     kb.on('keydown-ESC', () => this.scene.start('Title'));
-    this.input.gamepad?.on('down', (_p: unknown, b: Phaser.Input.Gamepad.Button) => {
+    this.input.gamepad?.on('down', (pad: Phaser.Input.Gamepad.Gamepad, b: Phaser.Input.Gamepad.Button) => {
+      if (pad === this.input.gamepad?.pad2) return;
       if (b.index === 14) this.move(-1);
       else if (b.index === 15) this.move(1);
       else if (b.index === 0) this.go();
+      else if (b.index === 2) open('Skills');
+      else if (b.index === 3) this.toggleWingman();
+      else if (b.index === 8) open('Phone');
       else if (b.index === 1) this.scene.start('Title');
     });
+    this.refresh();
+  }
+
+  private reloadSave() {
+    this.save = loadSave();
+    this.updatePhoneBadge();
+    this.refresh();
+  }
+
+  private updatePhoneBadge() {
+    const unread = unreadMessages(clearedRooms(this.save), this.save.readMessages);
+    this.phoneButton.text.setText(unread ? `Phone · F   ${unread} new` : 'Phone · F');
+  }
+
+  private toggleWingman() {
+    if (this.nodes[this.sel].stage.reach) return;
+    this.save.wingman = !this.save.wingman;
+    writeSave(this.save);
     this.refresh();
   }
 
@@ -127,6 +178,8 @@ export class StageSelectScene extends Phaser.Scene {
     this.ring.setPosition(n.x, n.y).setRadius(n.stage.reach ? 54 : 44);
     const open = this.unlocked(n.order);
     const s = n.stage;
+    this.wingmanButton.group.setVisible(!s.reach);
+    this.wingmanButton.text.setText(this.save.wingman ? 'Wingman · Dre is in' : 'Bring a wingman');
     const medals = this.save.medals[s.id] ?? [];
     const goals = (s.challenges ?? []).map((id) => `${challenges[id].title}${medals.includes(id) ? ' ✓' : ''}`).join('  ·  ');
     if (s.reach) {
@@ -148,6 +201,7 @@ export class StageSelectScene extends Phaser.Scene {
       `${s.husband.name}: ${s.husband.personality}`,
       `Best: ${best ? '★'.repeat(best) + '☆'.repeat(3 - best) : 'not cleared'}   |   Par ${Math.floor(s.parTime / 60)}:${String(s.parTime % 60).padStart(2, '0')}   |   Distractions ${distractionCount(s.distractions, settings.difficulty)}`,
       `Challenges  ·  ${goals}`,
+      `${s.weather ?? 'clear'} · ${(s.time ?? 'night').replace('-', ' ')}`,
     ].join('\n'));
   }
 
@@ -161,6 +215,6 @@ export class StageSelectScene extends Phaser.Scene {
     this.save.started = true;
     this.save.lastStage = n.order;
     writeSave(this.save);
-    this.scene.start('Cutscene', { stageId: n.stage.id });
+    this.scene.start('Cutscene', { stageId: n.stage.id, wingman: this.save.wingman && !n.stage.reach });
   }
 }

@@ -19,7 +19,7 @@ const categories = [
 export class BarberScene extends Phaser.Scene {
   constructor() { super('Barber'); }
 
-  create(data?: { onboarding?: boolean }) {
+  create(data?: { onboarding?: boolean; parent?: string }) {
     const save = loadSave();
     const { width: W } = this.scale;
     drawCity(this, 'barber', { moon: true });
@@ -58,7 +58,10 @@ export class BarberScene extends Phaser.Scene {
         save.started = true;
         writeSave(save);
       }
-      this.scene.start(data?.onboarding ? 'StageSelect' : 'Wardrobe');
+      if (data?.parent) {
+        this.scene.resume(data.parent, { changedLook: true });
+        this.scene.stop();
+      } else this.scene.start(data?.onboarding ? 'StageSelect' : 'Wardrobe');
     };
     sceneButton(this, 785, 556, 190, 'Randomize', randomize);
     sceneButton(this, 1032, 556, 231, data?.onboarding ? 'Start game' : 'Outfits', finish);

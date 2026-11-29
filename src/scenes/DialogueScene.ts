@@ -15,6 +15,7 @@ export interface DialogueInit {
   top?: boolean;
   leaveHint?: string;
   convo: Convo;
+  reroll?: { spend(): void; charm(base: number): number };
   /** Called for each picked choice. */
   onChoice(choice: Choice): void;
   /** Called when the convo ends (`finished` false if Tay bailed with Esc). Carries any task offered. */
@@ -34,6 +35,10 @@ export class DialogueScene extends Phaser.Scene {
   private tay!: ReturnType<typeof bust>;
   private panelY = 0;
   private nextBlip = 0;
+  private draft?: Choice;
+  private rewrite?: ReturnType<typeof sceneButton>;
+  private send?: ReturnType<typeof sceneButton>;
+  private draftText?: Phaser.GameObjects.Text;
   private doneButton!: Phaser.GameObjects.Container;
 
   constructor() { super('Dialogue'); }
@@ -45,6 +50,7 @@ export class DialogueScene extends Phaser.Scene {
       onChoice: () => {}, onEnd: () => {},
     };
     this.task = undefined;
+    this.draft = this.rewrite = this.send = this.draftText = undefined;
     const { width: W, height: H } = this.scale;
     this.cards = [];
     this.nextBlip = 0;
@@ -80,6 +86,7 @@ export class DialogueScene extends Phaser.Scene {
     kb.on('keydown-ONE', () => this.pick(0));
     kb.on('keydown-TWO', () => this.pick(1));
     kb.on('keydown-THREE', () => this.pick(2));
+    kb.on('keydown-R', () => this.redo());
     kb.on('keydown-ESC', (event: KeyboardEvent) => {
       event?.stopPropagation();
       if (!event?.repeat) this.close(false);
@@ -88,6 +95,7 @@ export class DialogueScene extends Phaser.Scene {
       if (b.index === 12) this.move(-1);
       else if (b.index === 13) this.move(1);
       else if (b.index === 0) this.confirm();
+      else if (b.index === 2 && this.draft) this.redo();
       else if (b.index === 1) this.close(false);
     });
 
@@ -120,6 +128,7 @@ export class DialogueScene extends Phaser.Scene {
   }
 
   private move(d: number) {
+    if (this.draft) return;
     const n = this.node.choices.length;
     if (!n) return;
     this.sel = (this.sel + d + n) % n;
@@ -128,6 +137,7 @@ export class DialogueScene extends Phaser.Scene {
   }
 
   private confirm() {
+    if (this.draft) return this.commit(this.draft);
     if (this.revealed < this.node.text.length) { this.revealed = this.node.text.length; return; }
     if (!this.node.choices.length) return this.close(true);
     this.pick(this.sel);
@@ -135,7 +145,35 @@ export class DialogueScene extends Phaser.Scene {
 
   private pick(i: number) {
     const c = this.node.choices[i];
-    if (!c || this.revealed < this.node.text.length) return;
+    if (!c || this.draft || this.revealed < this.node.text.length) return;
+    if (!this.init_.reroll) return this.commit(c);
+    this.draft = c;
+    const x = this.scale.width / 2;
+    const charm = this.init_.reroll.charm(c.charm);
+    const score = c.minigame ? 'Dance challenge' : `${charm > 0 ? '+' : ''}${charm} charm${c.noise ? ' · Loud' : ''}`;
+    this.draftText = this.add.text(x, this.panelY + 157, `${c.text}\n${score}`, {
+      fontFamily: fonts.family, fontSize: '22px', color: '#fff3ec', wordWrap: { width: 750 },
+    }).setOrigin(0.5);
+    this.send = sceneButton(this, x - 145, this.panelY + 217, 260, 'Say it   ·   Enter / A', () => this.commit(c));
+    this.rewrite = sceneButton(this, x + 145, this.panelY + 217, 260, 'Take two   ·   R / X', () => this.redo());
+  }
+
+  private clearDraft() {
+    this.send?.group.destroy();
+    this.rewrite?.group.destroy();
+    this.draftText?.destroy();
+    this.draft = this.rewrite = this.send = this.draftText = undefined;
+  }
+
+  private redo() {
+    if (!this.draft) return;
+    this.init_.reroll?.spend();
+    this.init_ = { ...this.init_, reroll: undefined };
+    this.clearDraft();
+  }
+
+  private commit(c: Choice) {
+    this.clearDraft();
     sfx.play('select');
     this.init_.onChoice(c);
     if (c.next) {
@@ -163,7 +201,7 @@ export class DialogueScene extends Phaser.Scene {
     }
     this.body_.setText(text.slice(0, Math.floor(this.revealed)));
     const done = this.revealed >= text.length;
-    this.cards.forEach((card) => card.group.setVisible(done));
+    this.cards.forEach((card) => card.group.setVisible(done && !this.draft));
     this.doneButton.setVisible(done && !this.cards.length);
   }
 }

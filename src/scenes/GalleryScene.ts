@@ -9,24 +9,29 @@ import { cutawayCard } from '../ui/cutawayCard';
 import { glass, menuCard } from '../ui/menuArt';
 import { sceneButton } from '../ui/sceneButton';
 import { colors, fonts } from '../ui/theme';
+import { ownKey } from '../ui/playerKeys';
+import { returnTo } from '../ui/menuParent';
 
-const tabs = ['Cuddle cards', 'Results', 'Ryanna', 'Endings'];
+const tabs = ['Cuddle cards', 'Results', 'Ryanna', 'Endings', 'Photos'];
 type Moment = { label: string; play?: () => void };
 
 export class GalleryScene extends Phaser.Scene {
   constructor() { super('Gallery'); }
 
-  create(data?: { tab?: number; cutaway?: string }) {
+  create(data?: { tab?: number; cutaway?: string; parent?: string }) {
     const { width: W } = this.scale;
     const save = loadSave();
     const tab = data?.tab ?? 0;
+    const parent = data?.parent;
+    const back = () => returnTo(this, parent);
+    const backLabel = parent ? 'Phone · Esc' : 'Title · Esc';
     if (data?.cutaway && save.gallery.cuddles.includes(data.cutaway)) {
       const talk = (script as Record<string, { pillowTalk: PillowTalk }>)[data.cutaway]?.pillowTalk;
       if (talk) {
         cutawayCard(this, talk.cutaway);
-        const back = () => this.scene.restart({ tab });
+        const back = () => this.scene.restart({ tab, parent });
         sceneButton(this, W / 2, 605, 226, 'Gallery  ·  Esc', back).group.setDepth(51);
-        this.input.keyboard?.on('keydown-ESC', back).on('keydown-ENTER', back);
+        this.input.keyboard?.on('keydown-ESC', ownKey(back)).on('keydown-ENTER', ownKey(back));
         this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => { if (b.index <= 1) back(); });
         return;
       }
@@ -34,35 +39,71 @@ export class GalleryScene extends Phaser.Scene {
     drawCity(this, 'scene-gallery', { moon: true });
     glass(this, W / 2, 360, 970, 579, colors.magenta, 18);
     this.add.text(W / 2, 114, 'GALLERY', { fontFamily: fonts.display, fontSize: '44px', color: '#ffe5d6' }).setOrigin(0.5);
-    const changeTab = (next: number) => this.scene.restart({ tab: (next + tabs.length) % tabs.length });
+    const changeTab = (next: number) => this.scene.restart({ tab: (next + tabs.length) % tabs.length, parent });
     tabs.forEach((label, i) => {
-      const button = menuCard(this, 301 + i * 226, 183, 205, 53, { label, accent: colors.gold });
+      const button = menuCard(this, 268 + i * 186, 183, 173, 53, { label, accent: colors.gold });
       button.select(i === tab);
       button.group.on('pointerup', () => { if (i !== tab) changeTab(i); });
     });
+    if (tab === 4) {
+      if (!save.photos.length) this.add.text(W / 2, 342, 'Saved Photo Mode snapshots appear here.', {
+        fontFamily: fonts.family, fontSize: '22px', color: '#ead9ef',
+      }).setOrigin(0.5);
+      const loaded: string[] = [];
+      const pending: HTMLImageElement[] = [];
+      save.photos.forEach(({ taken, jpeg }, i) => {
+        const x = 321 + (i % 4) * 213, y = 278 + Math.floor(i / 4) * 111;
+        const key = `photo-${i}-${taken}`;
+        this.add.rectangle(x, y, 171, 96, 0x25182f).setStrokeStyle(2, 0x805790);
+        const image = new Image();
+        pending.push(image);
+        image.onload = () => {
+          this.textures.addImage(key, image);
+          loaded.push(key);
+          this.add.image(x, y, key).setDisplaySize(167, 92);
+        };
+        image.src = jpeg;
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        pending.forEach((image) => { image.onload = null; });
+        loaded.forEach((key) => this.textures.remove(key));
+      });
+      sceneButton(this, W / 2, 610, 192, backLabel, back);
+      this.input.keyboard?.on('keydown-LEFT', ownKey(() => changeTab(tab - 1))).on('keydown-RIGHT', ownKey(() => changeTab(tab + 1)))
+        .on('keydown-ESC', ownKey(back));
+      this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => {
+        if (b.index === 14) changeTab(tab - 1);
+        if (b.index === 15) changeTab(tab + 1);
+        if (b.index === 1) back();
+      });
+      return;
+    }
     const { cuddles, results, endings } = save.gallery;
     const ending = (good: boolean, title: string): Moment => {
       const trust = endings[good ? 'good' : 'quiet'];
       return {
         label: title,
         play: trust !== undefined || (good && save.endingSeen)
-          ? () => this.scene.start('Ending', { good, trust, replay: true }) : undefined,
+          ? () => this.scene.start('Ending', { good, trust, replay: true, parent }) : undefined,
       };
     };
     const lists: Moment[][] = [
       roomStages.map((s) => ({
         label: `${s.woman.name} · ${s.name}`,
-        play: cuddles.includes(s.id) ? () => this.scene.restart({ tab, cutaway: s.id }) : undefined,
+        play: cuddles.includes(s.id) ? () => this.scene.restart({ tab, cutaway: s.id, parent }) : undefined,
       })),
       roomStages.map((s) => {
         const result = results[s.id];
-        return { label: s.name, play: result ? () => this.scene.start('Results', { ...result, replay: true }) : undefined };
+        return { label: s.name, play: result ? () => this.scene.start('Results', { ...result, replay: true, parent }) : undefined };
       }),
       ryanna.parts.map((part, i) => ({
         label: part.title, play: save.gallery.ryanna[i] !== undefined
-          ? () => this.scene.start('Ryanna', { replayPart: i }) : undefined,
+          ? () => this.scene.start('Ryanna', { replayPart: i, parent }) : undefined,
       })),
-      [ending(true, 'The Honest Ending'), ending(false, 'The Quiet Ending')],
+      [ending(true, 'The Honest Ending'), ending(false, 'The Quiet Ending'), {
+        label: 'First Light', play: endings.rooftop !== undefined
+          ? () => this.scene.start('Rooftop', { replay: true, parent }) : undefined,
+      }],
     ];
     const moments = lists[tab];
     let selected = Math.max(0, moments.findIndex((m) => !!m.play));
@@ -81,10 +122,9 @@ export class GalleryScene extends Phaser.Scene {
       paint();
     };
     const play = () => moments[selected].play?.();
-    const back = () => this.scene.start('Title');
-    sceneButton(this, W / 2, 610, 192, 'Title  ·  Esc', back);
-    this.input.keyboard?.on('keydown-LEFT', () => changeTab(tab - 1)).on('keydown-RIGHT', () => changeTab(tab + 1))
-      .on('keydown-UP', () => move(-1)).on('keydown-DOWN', () => move(1)).on('keydown-ENTER', play).on('keydown-ESC', back);
+    sceneButton(this, W / 2, 610, 192, backLabel, back);
+    this.input.keyboard?.on('keydown-LEFT', ownKey(() => changeTab(tab - 1))).on('keydown-RIGHT', ownKey(() => changeTab(tab + 1)))
+      .on('keydown-UP', () => move(-1)).on('keydown-DOWN', () => move(1)).on('keydown-ENTER', ownKey(play)).on('keydown-ESC', ownKey(back));
     this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => {
       if (b.index === 12) move(-1);
       if (b.index === 13) move(1);

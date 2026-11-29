@@ -21,7 +21,7 @@ npm run e2e        # smoke, full progression, and screenshots/ of every scene
 ## Controls
 
 These are the default bindings. **Settings → Key bindings** shows the current keys
-and lets you change movement, Run, Sneak, Use, Throw, Phone, and Pause. Selecting
+and lets you change movement, Run, Sneak, Use, Throw, Silence Phone, Phone Hub, and Pause. Selecting
 a key already assigned to another action swaps the two bindings.
 
 | Action | Keyboard | Gamepad | Touch |
@@ -38,6 +38,8 @@ a key already assigned to another action swaps the two bindings.
 | Hold breath / release | Space | A | Touch and hold the breath card, then release |
 | Pause | Esc | Start | Pause |
 | Silence phone | P | Left bumper (LB) | Phone |
+| Open the phone hub | F | Back / View / Select | Phone button at the top of the room |
+| Dre (Player 2) | IJKL, U to knock, O to chat or sneeze | Second left stick, X to knock, Y to chat or sneeze | |
 | Dance | Arrow keys | D-pad | Tap the matching lane |
 | Comic panels | Enter / Esc to skip | A / B to skip | Next panel / Skip |
 | Barber & Style | Tab from Wardrobe, arrows to change, R to randomize | Y from Wardrobe, D-pad to change, Y to randomize | Tap the tab, arrows, or swatches |
@@ -68,7 +70,11 @@ hair with live portrait and walking previews. The first Play offers the same set
 
 The camera follows Tay up close. The mini-map outlines the current view, and edge arrows
 point to people off screen. The husband’s arrow turns yellow or red as detection rises.
-The camera briefly shows his entrance when he gets home.
+The camera briefly shows his entrance when he gets home. In co-op, it pulls back to keep Tay and Dre in view.
+
+Each room has its own weather and time of day. Rain streaks the windows. Fog shortens vision cones by 15%.
+Lightning lights the room for 0.3 seconds, and the following rumble masks noise for one second from the flash.
+Reduced motion softens the visual presentation while preserving these timings.
 
 At **50% charm**, invite her to cuddle at the bed once per stage. Pick two pillow-talk
 replies and share a kiss for a charm bonus that scales with your outfit and cologne.
@@ -86,14 +92,31 @@ or B if you need to hide.
 - Stage challenges earn bonus cash and a medal on the City map. Check the City for
   available challenges, Results for completed ones, and **Achievements** on the title
   screen for campaign goals.
-- **Gallery** replays unlocked cuddle cards, results, Ryanna chapters, and endings.
+- **Skills** opens from the City (S) or Wardrobe (K). Earn one SP per 150 lifetime STYLE, even across failed runs.
+  The Smooth, Shadow, and Escape branches each have four tiers. Respec refunds spent points. Builds take effect on the next attempt.
+- **Phone** opens from the City or a room with F. Messages arrive after each woman’s first clear, and Ryanna sends hints as you progress.
+  The unread count appears on the City and room HUD. The hub also links to Map, Closet, Skills, Achievements, Gallery, and Settings.
+- **Rep Heat** rises after close calls, escapes, and alerts, then falls after a clear without any alerts. The City gauge shows the
+  current heat and its effect on the next husband’s paranoia, up to a 25% increase.
+- **Bring a wingman** on the City map (V) to add Dre to campaign rooms. Knock by a door or fake a sneeze to draw the husband over.
+  Near the husband, Dre can stall him with three seconds of small talk. Each action has its own cooldown. If Dre gets spotted long
+  enough to bail out, the clear loses a star. Clearing a room in co-op unlocks Two to Tango.
+- **Daily Challenge** on the title (D) builds a Normal room from the local calendar date. It mixes a layout, husband personality,
+  one or two events, and a modifier. The last seven dates show the slot’s best STYLE and fastest clear time for each day.
+- **Photo Mode** in Pause freezes the room and hides its HUD. Drag or use the arrows to pan, and scroll or use +/− to zoom.
+  Choose Neon, Noir, VHS, or Warm film, place stickers with the pointer, and save a dated PNG with S or Save PNG.
+- **Gallery** replays unlocked cuddle cards, results, Ryanna chapters, and endings. Photos holds the last 12 snapshots in the active slot.
 - **Save Slots** switches or erases any of the three slots. Existing saves migrate to
   Slot 1, with their stars under Normal. **Continue** highlights the last played or
   newly unlocked stage. **Reset progress** erases the active slot after confirmation.
   Settings are shared across slots.
 
 **Ryanna** (stage 8) is about trust, not hiding. Lies, cheap lines and tricks cost trust.
-Reach 85% for the good ending.
+Reach 85% for the good ending, followed by seven **Just Friends** epilogue cards in the credits.
+Earn three stars in each campaign room, across any mix of difficulties, and get the good ending to unlock **First Light** in Gallery and Achievements.
+
+Music adds percussion at Suspicious and a faster synth at Alert. Dialogue and cuddling bring in a soft layer.
+Synthesized barks give the characters distinct voices. The Music and SFX sliders control their respective audio.
 
 ## Project layout
 
@@ -102,7 +125,7 @@ src/
   scenes/    title and setup, city map, cutscenes, room and overlays, results, gallery and achievements
   systems/   difficulty, events, challenges, look, save slots, movement, detection, romance, audio
   entities/  Tay, Husband (AI state machine), HidingSpot
-  data/      stages.json, dialogue.json, outfits.json, bluffs.json, ryanna.json
+  data/      stages, dialogue, outfits, bluffs, Ryanna chapters, messages, and epilogues
   ui/        theme tokens, HUD, backdrops, portraits
 tests/       unit tests (detection math, outfit stats, charm, escape, trust, stage validation)
 e2e/         Playwright: smoke, full progression, scene screenshots

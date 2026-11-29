@@ -1,7 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 const keys = ['Title', 'StageSelect', 'Wardrobe', 'Room', 'Dialogue', 'Escape', 'Results', 'Ryanna', 'Ending',
-  'Dance', 'Pause', 'Settings', 'Cutscene', 'Achievements', 'Gallery', 'SaveSlots', 'NewGame', 'Barber'];
+  'Dance', 'Pause', 'Settings', 'Cutscene', 'Achievements', 'Gallery', 'SaveSlots', 'NewGame', 'Barber',
+  'Skills', 'Phone', 'Daily', 'Photo', 'Credits', 'Rooftop'];
 
 test('every scene starts without errors', async ({ page }) => {
   const errors: string[] = [];
@@ -38,9 +39,10 @@ test('reset progress defaults to Cancel and returns from a paused stage to Title
     await visibleText('Settings', 'SETTINGS');
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await visibleText('Settings', 'Erase all stages, stars, cash and outfits?');
+    await visibleText('Settings', 'Erase this slot’s progress, skills, and photos?');
   };
 
+  await page.keyboard.press('ArrowUp'); // Wrap past Daily Challenge to Settings.
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await openReset();
@@ -185,6 +187,9 @@ test('title opens the new screens, switches slots, and replays gallery moments w
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) => c.depth === 50));
   await press('Escape');
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) => c.text === 'GALLERY'));
+  await press('ArrowLeft'); // Photos now sits between the first tab and Endings when wrapping left.
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) =>
+    c.text === 'Saved Photo Mode snapshots appear here.'));
   await press('ArrowLeft');
   await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('Gallery').children.list
     .some((c: any) => c.list?.some((child: any) => child.text === 'The Honest Ending   ·   Replay')))).toBe(true);
@@ -254,11 +259,11 @@ test.describe('touch gameplay', () => {
       .children.list.some((child: any) => child.text === text), title);
     await tap(640, 590); // key bindings
     await settingsTitle('KEY BINDINGS');
-    await tap(640, 443); // Use
+    await tap(640, 418); // Use in the expanded key bindings menu
     await settingsTitle('USE');
     await tap(400, 341); // R
     await settingsTitle('KEY BINDINGS');
-    await tap(640, 639); // back from key bindings
+    await tap(640, 663); // back from key bindings
     await settingsTitle('SETTINGS');
     await tap(640, 639); // back
     await active('Pause');

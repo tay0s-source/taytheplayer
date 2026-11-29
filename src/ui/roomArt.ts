@@ -3,6 +3,7 @@ import type { RoomData } from '../data/types';
 import type { Rect, Vec } from '../systems/detection';
 import { gradientFill } from './backdrop';
 import { colors, fonts, glow } from './theme';
+import { daylight, type TimeOfDay, type Weather } from '../systems/weather';
 
 const themes = {
   apartment: { floor: 'plank', base: 0x574059, wall: 0x52325b, trim: 0xb26683, rug: 0x702d6b, sign: 'AFTER HOURS' },
@@ -24,7 +25,7 @@ const furnitureColors: Record<string, number> = {
   bar: 0x733b59, speaker: 0x3e304b,
 };
 
-export function bakeRoom(scene: Phaser.Scene, room: RoomData, theme: RoomTheme = 'apartment'): Vec[] {
+export function bakeRoom(scene: Phaser.Scene, room: RoomData, theme: RoomTheme = 'apartment', weather: Weather = 'clear', time: TimeOfDay = 'night'): Vec[] {
   const { width: W, height: H, wall: t } = room;
   const style = themes[theme];
   const rng = new Phaser.Math.RandomDataGenerator([theme]);
@@ -137,12 +138,20 @@ export function bakeRoom(scene: Phaser.Scene, room: RoomData, theme: RoomTheme =
   for (const { x, y } of windows) {
     g.fillStyle(0x180f29, 0.6).fillRoundedRect(x - 66, y - 33, 134, 66, 5);
     g.fillStyle(style.trim).fillRoundedRect(x - 64, y - 31, 128, 59, 4);
-    g.fillStyle(0x30255b).fillRect(x - 60, y - 27, 120, 50);
+    g.fillStyle(Phaser.Display.Color.HexStringToColor(daylight[time].sky).color).fillRect(x - 60, y - 27, 120, 50);
+    g.fillStyle(Phaser.Display.Color.HexStringToColor(daylight[time].glow).color, 0.32).fillRect(x - 60, y - 14, 120, 37);
     for (let i = 0; i < 12; i++) {
       const top = y - rng.between(0, 20), bx = x - 59 + i * 10;
       g.fillStyle(0x11182f).fillRect(bx, top, 9, y + 23 - top);
       for (let wy = top + 3; wy < y + 20; wy += 6) {
         if (rng.frac() > 0.33) g.fillStyle(rng.pick([0xf5ad78, 0xac9ee7, 0x91c8ee]), 0.75).fillRect(bx + 2, wy, 2, 2);
+      }
+    }
+    if (weather === 'fog') g.fillStyle(0xb4bfd8, 0.48).fillRect(x - 60, y - 27, 120, 50);
+    if (weather === 'storm' || weather === 'rain') {
+      for (let i = 0; i < 18; i++) {
+        const px = x - 51 + i * 6, py = y - 24 + (i * 13 % 35);
+        g.lineStyle(1, 0xd1e3fa, weather === 'storm' ? 0.58 : 0.36).lineBetween(px, py, px - 5, py + 10);
       }
     }
     g.fillStyle(style.trim).fillRect(x - 1, y - 27, 2, 51).fillRect(x - 64, y + 24, 128, 3);

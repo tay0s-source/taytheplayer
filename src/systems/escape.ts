@@ -3,7 +3,7 @@
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Break-free QTE: fill per press grows with the escape stat. */
-export const mashFill = (escapeStat = 5) => 10 * (1 + (escapeStat - 5) * 0.1);
+export const mashFill = (escapeStat = 5, power = 1) => 10 * (1 + (escapeStat - 5) * 0.1) * power;
 
 /** Bar drain per second; paranoid / tougher husbands hold on harder. */
 export const mashDrain = (paranoia: number) => 16 + paranoia * 20;
@@ -22,8 +22,8 @@ export const availableBluffs = (lines: BluffLine[], perks: string[]) =>
   lines.filter((l) => !l.perk || perks.includes(l.perk));
 
 /** Width (0..1) of the timed-press success zone for diving out an escape route. Farther is harder. */
-export function diveWindow(escapeStat: number, distance: number): number {
-  return clamp(0.2 + (escapeStat - 5) * 0.025 - distance / 3000, 0.06, 0.35);
+export function diveWindow(escapeStat: number, distance: number, widthScale = 1): number {
+  return clamp(0.2 + (escapeStat - 5) * 0.025 - distance / 3000, 0.06, 0.35) * widthScale;
 }
 
 export const DISTRACT_CHANCE = 0.9;

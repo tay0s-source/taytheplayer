@@ -14,6 +14,11 @@ export const bindingFromEvent = (event: KeyboardEvent) => {
   } as Record<string, string>)[key] ?? key;
 };
 
+export const ownKey = (action: () => void) => (event?: KeyboardEvent) => {
+  event?.stopPropagation();
+  if (!event?.repeat) action();
+};
+
 export class PlayerKeys {
   private bindings?: typeof settings.bindings;
   private keys = new Map<Action, Phaser.Input.Keyboard.Key[]>();

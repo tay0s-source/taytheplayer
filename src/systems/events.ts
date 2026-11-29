@@ -10,13 +10,13 @@ export type RoomEvent = keyof typeof roomEvents;
 export interface ScheduledEvent { kind: RoomEvent; at: number }
 
 /** Stable PRNG that only advances while building an attempt's schedule. */
-export function scheduleEvents(pool: readonly RoomEvent[], seed: number, earliest = 20_000): ScheduledEvent[] {
+export function scheduleEvents(pool: readonly RoomEvent[], seed: number, earliest = 20_000, requiredCount?: number): ScheduledEvent[] {
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 0x100000000;
   };
   const remaining = [...new Set(pool)];
-  const count = Math.min(Math.floor(random() * 3), remaining.length);
+  const count = Math.min(requiredCount ?? Math.floor(random() * 3), remaining.length);
   const schedule: ScheduledEvent[] = [];
   let at = Math.max(20_000, earliest);
   for (let i = 0; i < count; i++) {

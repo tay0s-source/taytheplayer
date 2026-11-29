@@ -1,4 +1,5 @@
 ﻿import Phaser from 'phaser';
+import type { TimeOfDay, Weather } from './weather';
 import { colors } from '../ui/theme';
 import { bakeRoom, type RoomTheme } from '../ui/roomArt';
 import type { RoomData } from '../data/types';
@@ -21,13 +22,13 @@ export interface BuiltRoom {
   windows: Vec[];
 }
 
-export function buildRoom(scene: Phaser.Scene, room: RoomData, theme?: RoomTheme): BuiltRoom {
+export function buildRoom(scene: Phaser.Scene, room: RoomData, theme?: RoomTheme, weather?: Weather, time?: TimeOfDay): BuiltRoom {
   const solids = scene.physics.add.staticGroup();
   const solidRects: Rect[] = [];
   const blockers: Rect[] = [];
   const lamps: LampLight[] = [];
   const { width: W, height: H, wall: t } = room;
-  const windows = bakeRoom(scene, room, theme);
+  const windows = bakeRoom(scene, room, theme, weather, time);
 
   const rect = (r: Rect, type: string) => {
     const x = r.x + r.w / 2, y = r.y + r.h / 2;
