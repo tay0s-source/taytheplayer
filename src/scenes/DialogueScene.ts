@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from '../systems/audio';
 import type { Choice, Convo } from '../data/types';
 import { colors, fonts, hex } from '../ui/theme';
 
@@ -92,6 +93,7 @@ export class DialogueScene extends Phaser.Scene {
     const n = this.node.choices.length;
     if (!n) return;
     this.sel = (this.sel + d + n) % n;
+    sfx.play('move');
     this.paint();
   }
 
@@ -104,6 +106,7 @@ export class DialogueScene extends Phaser.Scene {
   private pick(i: number) {
     const c = this.node.choices[i];
     if (!c || this.revealed < this.node.text.length) return;
+    sfx.play('select');
     this.init_.onChoice(c);
     if (c.next) this.show(c.next);
     else this.close(true);

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BaseScene } from './BaseScene';
+import { TitleScene } from './TitleScene';
 import { StageSelectScene } from './StageSelectScene';
 import { WardrobeScene } from './WardrobeScene';
 import { RoomScene } from './RoomScene';
@@ -9,21 +9,17 @@ import { ResultsScene } from './ResultsScene';
 import { RyannaScene } from './RyannaScene';
 import { EndingScene } from './EndingScene';
 
+/** Waits (max 2.5s) for the web fonts so Phaser text renders in the right face. */
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
-  create() { this.scene.start('Title'); }
-}
-
-export class TitleScene extends BaseScene {
-  constructor() { super('Title'); }
   create() {
-    this.label('TayThePlayer', 'Enter: stage select   W: wardrobe');
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('StageSelect'));
-    this.input.keyboard?.on('keydown-W', () => this.scene.start('Wardrobe'));
+    const fontsReady = document.fonts
+      ? Promise.all(['40px Bungee', '20px Outfit', 'bold 20px Outfit'].map((f) => document.fonts.load(f)))
+      : Promise.resolve();
+    const timeout = new Promise((r) => setTimeout(r, 2500));
+    Promise.race([fontsReady, timeout]).catch(() => {}).finally(() => this.scene.start('Title'));
   }
 }
-
-
 
 export const scenes = [
   BootScene, TitleScene, StageSelectScene, WardrobeScene, RoomScene,

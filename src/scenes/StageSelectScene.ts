@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import stages from '../data/stages.json';
 import type { StageData } from '../data/types';
 import { loadSave, SaveData } from '../systems/SaveSystem';
-import { colors, fonts, hex } from '../ui/theme';
+import { colors, fonts, glow, hex } from '../ui/theme';
+import { drawCity, vignette } from '../ui/backdrop';
+import { sfx } from '../systems/audio';
 
 export const FINAL_ORDER = 8;
 
@@ -26,21 +28,9 @@ export class StageSelectScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const list = stages as unknown as StageData[];
 
-    // Sky + skyline
-    const g = this.add.graphics();
-    g.fillGradientStyle(colors.navy, colors.navy, colors.deepPurple, colors.deepPurple, 1).fillRect(0, 0, W, H);
-    const rnd = new Phaser.Math.RandomDataGenerator(['tay-city']);
-    for (let x = 0; x < W; x += rnd.between(50, 90)) {
-      const bw = rnd.between(40, 80), bh = rnd.between(90, 260);
-      g.fillStyle(0x0a0820, 1).fillRect(x, H - bh, bw, bh);
-      for (let wy = H - bh + 12; wy < H - 10; wy += 18) {
-        for (let wx = x + 8; wx < x + bw - 8; wx += 14) {
-          if (rnd.frac() < 0.3) g.fillStyle(rnd.pick([colors.gold, colors.magenta, colors.purple]), 0.55).fillRect(wx, wy, 5, 7);
-        }
-      }
-    }
+    drawCity(this, 'tay-city');
 
-    this.add.text(60, 36, 'THE CITY', { fontFamily: fonts.family, fontSize: '40px', fontStyle: 'bold', color: hex(colors.magenta) });
+    glow(this.add.text(60, 30, 'THE CITY', { fontFamily: fonts.display, fontSize: '42px', color: hex(colors.magenta) }));
     this.add.text(W - 60, 44, `$${this.save.cash}`, { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.green) }).setOrigin(1, 0);
     this.add.text(W / 2, H - 24, 'Left/Right: choose   Enter: go   W: wardrobe   Esc: title', {
       fontFamily: fonts.family, fontSize: '15px', color: '#9a8cc9',
@@ -87,6 +77,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.infoTitle = this.add.text(90, 462, '', { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.magenta) });
     this.info = this.add.text(90, 500, '', { fontFamily: fonts.family, fontSize: '17px', color: '#c9b8ff', lineSpacing: 6 });
 
+    vignette(this, 50, 0.5);
     this.sel = Math.min(this.save.unlockedStage, FINAL_ORDER) - 1;
     const kb = this.input.keyboard!;
     kb.on('keydown-LEFT', () => this.move(-1));
@@ -111,6 +102,7 @@ export class StageSelectScene extends Phaser.Scene {
   private move(d: number) {
     if (this.story) return;
     this.sel = Phaser.Math.Clamp(this.sel + d, 0, this.nodes.length - 1);
+    sfx.play('move');
     this.refresh();
   }
 
@@ -146,6 +138,7 @@ export class StageSelectScene extends Phaser.Scene {
       this.cameras.main.shake(120, 0.004);
       return;
     }
+    sfx.play('select');
     if (this.story) return this.start(n);
     if (n.order === FINAL_ORDER) return this.start(n);
     this.showStory(n.stage!.story, `Stage ${n.order}: ${n.stage!.name}`);

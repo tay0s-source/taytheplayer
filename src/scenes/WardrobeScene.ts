@@ -1,14 +1,17 @@
 import Phaser from 'phaser';
+import { sfx } from '../systems/audio';
 import { OUTFITS, STAT_KEYS, Outfit, canBuy, loadout } from '../systems/outfits';
 import { loadSave, writeSave, SaveData } from '../systems/SaveSystem';
 import { makeTayTexture } from '../entities/Tay';
-import { colors, fonts, hex } from '../ui/theme';
+import { colors, fonts, glow, hex } from '../ui/theme';
+import { drawCity, vignette } from '../ui/backdrop';
 
 /** Browse, buy and equip fits and accessories with stage cash. */
 export class WardrobeScene extends Phaser.Scene {
   private save!: SaveData;
   private sel = 0;
   private rows: Phaser.GameObjects.Text[] = [];
+  private tags: Phaser.GameObjects.Text[] = [];
   private cashText!: Phaser.GameObjects.Text;
   private desc!: Phaser.GameObjects.Text;
   private statGfx!: Phaser.GameObjects.Graphics;
@@ -25,7 +28,10 @@ export class WardrobeScene extends Phaser.Scene {
     const f = (size: number, color = '#ffffff', bold = false) =>
       ({ fontFamily: fonts.family, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' });
 
-    this.add.text(60, 40, 'WARDROBE', f(44, hex(colors.magenta), true));
+    drawCity(this, 'wardrobe');
+    this.add.rectangle(W / 2, 360, W - 60, 640, colors.navy, 0.82).setStrokeStyle(1, colors.purple, 0.6);
+    glow(this.add.text(60, 34, 'WARDROBE', { fontFamily: fonts.display, fontSize: '44px', color: hex(colors.magenta) }));
+    vignette(this, 50, 0.45);
     this.cashText = this.add.text(W - 60, 52, '', f(28, hex(colors.green), true)).setOrigin(1, 0);
     this.add.text(W / 2, 690, 'Up/Down: browse   Enter: buy / equip   Esc: back', f(16, '#9a8cc9')).setOrigin(0.5);
 
@@ -34,6 +40,7 @@ export class WardrobeScene extends Phaser.Scene {
     this.preview = this.add.image(230, 330, makeTayTexture(this, this.save.equippedOutfit)).setScale(4.5);
     this.tweens.add({ targets: this.preview, angle: 360, duration: 9000, repeat: -1 });
 
+    this.tags = OUTFITS.map((_o, i) => this.add.text(1180, 130 + i * 44, '', f(20)).setOrigin(1, 0));
     this.rows = OUTFITS.map((_o, i) => this.add.text(460, 130 + i * 44, '', f(22)).setInteractive({ useHandCursor: true })
       .on('pointerover', () => { this.sel = i; this.refresh(); })
       .on('pointerdown', () => { this.sel = i; this.activate(); }));
@@ -66,6 +73,7 @@ export class WardrobeScene extends Phaser.Scene {
 
   private move(d: number) {
     this.sel = (this.sel + d + OUTFITS.length) % OUTFITS.length;
+    sfx.play('move');
     this.refresh();
   }
 
@@ -73,6 +81,7 @@ export class WardrobeScene extends Phaser.Scene {
     const o = this.item;
     const s = this.save;
     const res = canBuy(s.cash, s.ownedOutfits, o);
+    sfx.play(res === 'broke' ? 'oops' : 'select');
     if (res === 'broke') return this.say(`Need $${o.price - s.cash} more. Go charm somebody.`, colors.red);
     if (res === 'ok') {
       s.cash -= o.price;
@@ -98,7 +107,8 @@ export class WardrobeScene extends Phaser.Scene {
     OUTFITS.forEach((o, i) => {
       const tag = this.equipped(o) ? 'EQUIPPED' : s.ownedOutfits.includes(o.id) ? 'owned' : `$${o.price}`;
       const slot = o.slot === 'accessory' ? '  + ' : '';
-      this.rows[i].setText(`${i === this.sel ? '> ' : '  '}${slot}${o.name}`.padEnd(30, ' ') + `   ${tag}`)
+      this.tags[i].setText(tag).setColor(this.equipped(o) ? hex(colors.magenta) : s.ownedOutfits.includes(o.id) ? hex(colors.muted) : hex(colors.green));
+      this.rows[i].setText(`${i === this.sel ? '▸ ' : '  '}${slot}${o.name}`)
         .setColor(i === this.sel ? hex(colors.gold) : this.equipped(o) ? hex(colors.magenta) : '#c9b8ff');
     });
 

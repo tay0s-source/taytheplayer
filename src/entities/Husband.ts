@@ -301,10 +301,28 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   private drawIcon() {
     const want = this.level === 'alert' ? '!' : this.level === 'suspicious' ? '?' : '';
     if (want !== this.icon.text) {
+      this.bark(want, this.icon.text);
       this.icon.setText(want).setColor(hex(want === '!' ? colors.red : colors.yellow));
       if (want) this.scene.tweens.add({ targets: this.icon, scale: { from: 1.8, to: 1 }, duration: 250, ease: 'Back.Out' });
     }
     this.icon.setPosition(this.x, this.y - 44);
+  }
+
+  private static BARKS: Record<string, string[]> = {
+    '?': ['Hm?', "Who's there?", 'Babe? That you?', 'Did the cat get in?'],
+    '!': ['HEY!', 'I see you!', 'Oh, heck no!', 'Get back here!'],
+    calm: ['Must be the wind.', '...Weird.', 'I need more sleep.'],
+  };
+
+  /** Comic speech bubble when his mood changes. */
+  private bark(next: string, prev: string) {
+    const pool = next ? Husband.BARKS[next] : prev ? Husband.BARKS.calm : null;
+    if (!pool) return;
+    const b = this.scene.add.text(this.x, this.y - 74, Phaser.Utils.Array.GetRandom(pool), {
+      fontFamily: fonts.family, fontSize: '15px', fontStyle: 'bold', color: '#1a1020',
+      backgroundColor: '#ffffff', padding: { x: 8, y: 4 },
+    }).setOrigin(0.5).setDepth(21);
+    this.scene.tweens.add({ targets: b, y: b.y - 24, alpha: 0, delay: 900, duration: 600, onComplete: () => b.destroy() });
   }
 
   destroy(fromScene?: boolean) {

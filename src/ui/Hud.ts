@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Level } from '../systems/detection';
+import type { Level, Rect, Vec } from '../systems/detection';
 import { colors, fonts, hex } from './theme';
 
 const LEVEL_COLOR: Record<Level, number> = { calm: colors.green, suspicious: colors.yellow, alert: colors.red };
@@ -38,6 +38,41 @@ export class Hud {
       .fillStyle(0x000000, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 20, 6)
       .fillStyle(LEVEL_COLOR[level], 1).fillRoundedRect(x, y, Math.max(0, Math.min(1, meter / 100)) * w, 14, 4);
     this.levelText.setText(`DETECTION  ${LEVEL_TEXT[level]}`).setColor(hex(LEVEL_COLOR[level]));
+  }
+
+  private mm?: { g: Phaser.GameObjects.Graphics; x: number; y: number; s: number };
+
+  /** Mini-map of the room, top-center: furniture, exits, and live dots. */
+  initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[]) {
+    const s = 0.14, w = room.width * s, h = room.height * s;
+    const x = this.scene.scale.width / 2 - w / 2, y = 12;
+    const bg = this.scene.add.graphics().setDepth(30);
+    bg.fillStyle(colors.navy, 0.85).fillRoundedRect(x - 5, y - 5, w + 10, h + 10, 6)
+      .lineStyle(1, colors.purple, 0.9).strokeRoundedRect(x - 5, y - 5, w + 10, h + 10, 6);
+    bg.fillStyle(0x4a4278, 1);
+    rects.forEach((r) => bg.fillRect(x + r.x * s, y + r.y * s, Math.max(1, r.w * s), Math.max(1, r.h * s)));
+    bg.fillStyle(colors.gold, 1);
+    exits.forEach((e) => bg.fillCircle(x + e.x * s, y + e.y * s, 2.5));
+    this.mm = { g: this.scene.add.graphics().setDepth(31), x, y, s };
+  }
+
+  updateMinimap(dots: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {
+    if (!this.mm) return;
+    const { g, x, y, s } = this.mm;
+    g.clear();
+    for (const d of dots) {
+      if (d.hidden) g.lineStyle(1.5, d.color, 1).strokeCircle(x + d.x * s, y + d.y * s, d.r ?? 3);
+      else g.fillStyle(d.color, 1).fillCircle(x + d.x * s, y + d.y * s, d.r ?? 3);
+    }
+  }
+
+  /** Equipped outfit badge under the charm meter. */
+  setOutfit(textureKey: string, name: string) {
+    const x = this.scene.scale.width - 304, y = 108;
+    this.scene.add.circle(x, y, 18, colors.deepPurple, 0.9).setStrokeStyle(2, colors.purple).setDepth(30);
+    this.scene.add.image(x, y, textureKey).setScale(0.62).setDepth(31);
+    this.scene.add.text(x + 26, y, name, { fontFamily: fonts.family, fontSize: '14px', color: hex(colors.lavender) })
+      .setOrigin(0, 0.5).setDepth(30);
   }
 
   /** Charm meter, top-right. */

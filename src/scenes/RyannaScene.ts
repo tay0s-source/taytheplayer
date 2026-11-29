@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from '../systems/audio';
 import data from '../data/ryanna.json';
 import { RyannaData, clampTrust, isGoodEnding, stealthTrust } from '../systems/trust';
 import { bust, RYANNA_BUST, TAY_BUST } from '../ui/portraits';
@@ -85,6 +86,7 @@ export class RyannaScene extends Phaser.Scene {
         this.st.trust = clampTrust(this.st.trust + c.charm);
         this.drawTrust();
         this.react(c.charm);
+        sfx.play(c.charm > 0 ? 'charm' : c.charm < 0 ? 'oops' : 'select');
       },
       onEnd: (finished) => {
         if (!finished) { this.time.delayedCall(500, () => this.talk()); return; }

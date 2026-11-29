@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from '../systems/audio';
 import stages from '../data/stages.json';
 import dialogue from '../data/dialogue.json';
 import type { Convo, ExitData, StageData, TaskData } from '../data/types';
@@ -9,7 +10,7 @@ import { dist } from '../systems/detection';
 import { CHARM_FULL, cashFor, charmGain, computeStars } from '../systems/charm';
 import { Tay } from '../entities/Tay';
 import { loadSave } from '../systems/SaveSystem';
-import { loadout, noiseMult, Stats } from '../systems/outfits';
+import { getOutfit, loadout, noiseMult, Stats } from '../systems/outfits';
 import { Husband } from '../entities/Husband';
 import { HidingSpot, stars } from '../entities/HidingSpot';
 import { Hud } from '../ui/Hud';
@@ -120,6 +121,7 @@ export class RoomScene extends Phaser.Scene {
       nav, blockers: built.blockers, lights: this.lamps, spots: this.spots, tay: this.tay,
       onCaught: (why) => this.caught(why),
       onArrive: () => {
+        sfx.play('arrive');
         this.hud.flash(`${this.stage.husband.name} is home!`, colors.red);
         this.cameras.main.shake(200, 0.004);
       },
@@ -127,6 +129,8 @@ export class RoomScene extends Phaser.Scene {
     this.physics.add.collider(this.husband, built.solids);
 
     this.hud = new Hud(this);
+    this.hud.initMinimap(room, built.solidRects, room.exits);
+    this.hud.setOutfit(this.tay.texture.key, getOutfit(save.equippedOutfit)?.name ?? 'Classic Fit');
     this.add.text(room.width - 40, room.height - 22,
       'Move: WASD   Run: Shift   Sneak: C/Ctrl   Talk/Hide/Use: E   Esc: title', {
         fontFamily: fonts.family, fontSize: '14px', color: '#c9b8ff',
@@ -196,6 +200,8 @@ export class RoomScene extends Phaser.Scene {
     const g = charmGain(base, this.stats.charm, this.perks);
     const was = this.charmFull;
     this.charm = Phaser.Math.Clamp(this.charm + g, 0, CHARM_FULL);
+    if (g > 0) sfx.play('charm');
+    else if (g < 0) sfx.play('oops');
     if (g > 0) this.hearts(this.woman.x, this.woman.y - 20, Math.min(6, Math.ceil(g / 4)));
     else if (g < 0) this.floatText(this.woman.x, this.woman.y - 30, 'ugh.', colors.red);
     if (!was && this.charmFull) {
@@ -283,6 +289,7 @@ export class RoomScene extends Phaser.Scene {
     this.tay.locked = true;
     this.tay.setPosition(spot.data.x, spot.data.y);
     this.tweens.add({ targets: this.tay, alpha: 0.2, duration: spot.data.enterMs });
+    sfx.play('hide');
     this.time.delayedCall(spot.data.enterMs, () => {
       if (this.over) return;
       const seen = this.husband.canSee(this.tay);
@@ -402,6 +409,7 @@ export class RoomScene extends Phaser.Scene {
       x: Phaser.Math.Clamp(this.tay.x + Math.cos(a) * 280, 50, W - 50),
       y: Phaser.Math.Clamp(this.tay.y + Math.sin(a) * 280, 50, H - 50),
     };
+    sfx.play('throw');
     const shoe = this.add.text(this.tay.x, this.tay.y, '👟', { fontSize: '22px' }).setOrigin(0.5).setDepth(25);
     this.tweens.add({
       targets: shoe, x: p.x, y: p.y, angle: 540, duration: 420, ease: 'Quad.Out',
@@ -414,6 +422,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private win(exit: ExitData) {
+    sfx.play('win');
     this.over = true;
     if (this.stage.reach) {
       // Ryanna's chapter: report how clean it was, then back to her story.
@@ -454,7 +463,9 @@ export class RoomScene extends Phaser.Scene {
 
     // Close-call juice when the level rises.
     if (this.husband.level !== this.prevLevel) {
+      if (this.husband.level === 'suspicious' && this.prevLevel === 'calm') sfx.play('suspicious');
       if (this.husband.level === 'alert') {
+        sfx.play('alert');
         this.cameras.main.shake(150, 0.004);
         this.time.timeScale = 0.5; this.physics.world.timeScale = 2;
         this.time.delayedCall(200, () => { this.time.timeScale = 1; this.physics.world.timeScale = 1; });
@@ -463,6 +474,11 @@ export class RoomScene extends Phaser.Scene {
     }
 
     this.hud.setDetection(this.husband.meter, this.husband.level);
+    this.hud.updateMinimap([
+      { x: this.woman.x, y: this.woman.y, color: colors.magenta },
+      ...(this.husband.state === 'away' ? [] : [{ x: this.husband.x, y: this.husband.y, color: colors.red, r: 3.5 }]),
+      { x: this.tay.x, y: this.tay.y, color: 0xffffff, hidden: this.tay.hidden },
+    ]);
     if (this.stage.reach) this.hud.setCharm((this.registry.get('ryanna')?.trust as number) ?? 0, 'Trust');
     else this.hud.setCharm(this.charm, this.stage.woman.name);
     this.hud.setPrompt(this.promptText());

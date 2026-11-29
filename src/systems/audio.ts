@@ -1,0 +1,106 @@
+// Tiny WebAudio synth: SFX + an ambient lo-fi loop. No asset files needed (swap for real audio later).
+
+export type SfxName =
+  | 'move' | 'select' | 'charm' | 'oops' | 'suspicious' | 'alert' | 'caught'
+  | 'hide' | 'escape' | 'win' | 'throw' | 'arrive';
+
+const MUTE_KEY = 'taytheplayer.muted';
+
+class Audio {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private musicTimer: number | null = null;
+  muted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_KEY) === '1';
+
+  /** Must run after a user gesture (browser autoplay rules). */
+  unlock() {
+    if (typeof window === 'undefined') return;
+    if (!this.ctx) {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      this.ctx = new Ctx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.6;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.musicTimer === null) this.startMusic();
+  }
+
+  toggle() {
+    this.muted = !this.muted;
+    localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0');
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.6;
+  }
+
+  private tone(freq: number, dur: number, wave: OscillatorType = 'sine', vol = 0.15, slideTo?: number, at = 0) {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime + at;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = wave;
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  private noise(dur: number, vol = 0.1, at = 0) {
+    if (!this.ctx || !this.master) return;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    const g = this.ctx.createGain();
+    g.gain.value = vol;
+    src.buffer = buf;
+    src.connect(g).connect(this.master);
+    src.start(this.ctx.currentTime + at);
+  }
+
+  play(name: SfxName) {
+    if (!this.ctx) return;
+    switch (name) {
+      case 'move': this.tone(660, 0.05, 'square', 0.04); break;
+      case 'select': this.tone(520, 0.08, 'triangle', 0.1); this.tone(780, 0.1, 'triangle', 0.1, undefined, 0.06); break;
+      case 'charm': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.09, undefined, i * 0.06)); break;
+      case 'oops': this.tone(330, 0.25, 'sawtooth', 0.06, 160); break;
+      case 'suspicious': this.tone(440, 0.12, 'square', 0.06); this.tone(554, 0.16, 'square', 0.06, undefined, 0.12); break;
+      case 'alert': this.tone(880, 0.09, 'square', 0.1); this.tone(1175, 0.2, 'square', 0.1, undefined, 0.09); break;
+      case 'caught': this.tone(196, 0.5, 'sawtooth', 0.12, 98); this.noise(0.25, 0.08); break;
+      case 'hide': this.noise(0.22, 0.06); this.tone(300, 0.18, 'sine', 0.06, 180); break;
+      case 'escape': [392, 523, 659].forEach((f, i) => this.tone(f, 0.14, 'square', 0.07, undefined, i * 0.07)); break;
+      case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.1, undefined, i * 0.09)); break;
+      case 'throw': this.noise(0.1, 0.05); this.tone(200, 0.12, 'sine', 0.1, 90, 0.35); break;
+      case 'arrive': this.tone(147, 0.35, 'sawtooth', 0.08); this.tone(139, 0.45, 'sawtooth', 0.08, undefined, 0.3); break;
+    }
+  }
+
+  /** Slow neon lo-fi pad: Am7 - Fmaj7 - Cmaj7 - G6, soft bass. */
+  private startMusic() {
+    const chords = [[220, 262, 330, 392], [175, 220, 262, 330], [131, 196, 247, 330], [196, 247, 294, 330]];
+    let i = 0;
+    const bar = () => {
+      const c = chords[i++ % chords.length];
+      c.forEach((f, k) => this.tone(f, 2.3, 'triangle', 0.018, undefined, k * 0.02));
+      this.tone(c[0] / 2, 0.5, 'sine', 0.05);
+      this.tone(c[0] / 2, 0.4, 'sine', 0.035, undefined, 1.2);
+      this.tone(c[2] * 2, 0.18, 'sine', 0.012, undefined, 0.6 + (i % 2) * 0.6);
+    };
+    bar();
+    this.musicTimer = window.setInterval(bar, 2400);
+  }
+}
+
+export const sfx = new Audio();
+
+if (typeof window !== 'undefined') {
+  const go = () => sfx.unlock();
+  window.addEventListener('keydown', go);
+  window.addEventListener('pointerdown', go);
+}

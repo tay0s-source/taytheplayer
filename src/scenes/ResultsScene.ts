@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { sfx } from '../systems/audio';
 import { loadSave, writeSave } from '../systems/SaveSystem';
-import { colors, fonts, hex } from '../ui/theme';
+import { colors, fonts, glow, hex } from '../ui/theme';
+import { drawCity, driftHearts, vignette } from '../ui/backdrop';
 
 export interface ResultsInit {
   stageId: string;
@@ -29,13 +31,18 @@ export class ResultsScene extends Phaser.Scene {
     }
 
     const { width: W } = this.scale;
+    drawCity(this, 'results', { moon: true });
+    driftHearts(this, 300);
+    this.add.rectangle(W / 2, 360, 760, 600, colors.navy, 0.75).setStrokeStyle(2, colors.magenta, 0.6);
+    vignette(this, 50, 0.5);
     const t = (y: number, s: string, size: number, color: string) =>
       this.add.text(W / 2, y, s, { fontFamily: fonts.family, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
 
-    t(120, 'STAGE CLEAR', 60, hex(colors.magenta));
+    glow(this.add.text(W / 2, 120, 'STAGE CLEAR', { fontFamily: fonts.display, fontSize: '64px', color: hex(colors.magenta) }).setOrigin(0.5), colors.magenta, 24);
     t(190, `${r.stageName}  -  ${r.woman} is smitten`, 24, '#c9b8ff');
     const stars = t(290, '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), 90, hex(colors.gold)).setScale(0);
     this.tweens.add({ targets: stars, scale: 1, duration: 600, ease: 'Back.Out', delay: 200 });
+    this.time.delayedCall(200, () => sfx.play('win'));
     t(390, `+ $${r.cash}`, 40, hex(colors.green));
     const m = Math.floor(r.timeSec / 60), s = Math.floor(r.timeSec % 60).toString().padStart(2, '0');
     t(440, `Time ${m}:${s}`, 22, '#ffffff');
