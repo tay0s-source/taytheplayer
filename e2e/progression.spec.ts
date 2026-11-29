@@ -1,0 +1,111 @@
+import { test, expect } from '@playwright/test';
+
+// Walks the real scene flow: Title -> map -> every stage (charm, task, exit, results) -> Ryanna -> good ending.
+// Stealth is skipped (husband held away) so the run is deterministic; systems are unit-tested separately.
+test('play from title through every stage to the Ryanna ending', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.waitForFunction(() => (window as any).__game?.isBooted);
+  await page.evaluate(() => localStorage.clear());
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
+
+  // Title -> StageSelect via the menu
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('StageSelect'));
+
+  for (let n = 1; n <= 7; n++) {
+    const result = await page.evaluate(async (order) => {
+      const g = (window as any).__game;
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f: () => boolean, ms = 8000) => {
+        const t0 = Date.now();
+        while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
+      };
+      // Map: select this stage, open its story card, start it.
+      const map = g.scene.getScene('StageSelect');
+      map.sel = order - 1; map.refresh(); map.go(); await sleep(100); map.go();
+      await until(() => g.scene.isActive('Room'));
+      await sleep(200);
+      const room = g.scene.getScene('Room');
+      room.husband.arriveAt = 1e12; // keep him away for this flow test
+
+      // Charm: play every convo with the best choice, fetch the task item, then small talk to fill.
+      const talkTo = () => { room.tay.setPosition(room.woman.x, room.woman.y + 60); room.talkReadyAt = 0; room.interact(); };
+      for (let c = 0; c < 3; c++) {
+        talkTo();
+        await until(() => g.scene.isActive('Dialogue'));
+        while (g.scene.isActive('Dialogue')) {
+          const d = g.scene.getScene('Dialogue');
+          d.revealed = 999; await sleep(30);
+          const ch = d.node.choices;
+          d.pick(ch.reduce((b: number, x: any, i: number) => (x.charm > ch[b].charm ? i : b), 0));
+          await sleep(40);
+        }
+        if (room.pendingTask) {
+          const t = room.pendingTask;
+          room.tay.setPosition(t.x, t.y); room.interact();
+          talkTo(); // deliver
+        }
+      }
+      let guard = 0;
+      while (!room.charmFull && guard++ < 20) talkTo();
+      const charm = room.charm;
+
+      // Leave through the first exit.
+      const exit = room.stage.room.exits[0];
+      room.tay.setPosition(exit.x, exit.y); room.interact();
+      await until(() => g.scene.isActive('Results'));
+      await sleep(300);
+      g.scene.getScene('Results').input.keyboard.emit('keydown-ENTER');
+      await until(() => g.scene.isActive('StageSelect'));
+      const save = JSON.parse(localStorage.getItem('taytheplayer.save.v1')!);
+      return { charm, unlocked: save.unlockedStage, stars: save.stageStars[`stage${order}`], cash: save.cash };
+    }, n);
+    expect(result.charm, `stage${n} charm`).toBeGreaterThanOrEqual(100);
+    expect(result.unlocked, `stage${n} unlock`).toBe(n + 1);
+    expect(result.stars, `stage${n} stars`).toBe(3);
+  }
+
+  // Ryanna: honest choices, clean stealth run, good ending.
+  const ending = await page.evaluate(async () => {
+    const g = (window as any).__game;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const until = async (f: () => boolean, ms = 10000) => {
+      const t0 = Date.now();
+      while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
+    };
+    const map = g.scene.getScene('StageSelect');
+    map.sel = 7; map.refresh(); map.go();
+    await until(() => g.scene.isActive('Ryanna'));
+    const honest = async () => {
+      await until(() => g.scene.isActive('Dialogue'));
+      while (g.scene.isActive('Dialogue')) {
+        const d = g.scene.getScene('Dialogue');
+        d.revealed = 999; await sleep(30);
+        const ch = d.node.choices;
+        d.pick(ch.reduce((b: number, x: any, i: number) => (x.charm > ch[b].charm ? i : b), 0));
+        await sleep(40);
+      }
+    };
+    await honest(); // Part 1
+    await honest(); // Part 2
+    await sleep(800);
+    g.scene.getScene('Ryanna').input.keyboard.emit('keydown-ENTER'); // Part 3 card
+    await until(() => g.scene.isActive('Room'));
+    await sleep(300);
+    const room = g.scene.getScene('Room');
+    room.husband.arriveAt = 1e12;
+    room.husband.state = 'away';
+    room.tay.setPosition(room.woman.x - 10, room.woman.y + 60); room.interact();
+    await until(() => g.scene.isActive('Ryanna'));
+    await honest(); // Part 4
+    await until(() => g.scene.isActive('Ending'));
+    const save = JSON.parse(localStorage.getItem('taytheplayer.save.v1')!);
+    return { trust: g.registry.get('ryanna').trust, endingSeen: save.endingSeen };
+  });
+  expect(ending.trust).toBeGreaterThanOrEqual(85);
+  expect(ending.endingSeen).toBe(true);
+  expect(errors).toEqual([]);
+});
