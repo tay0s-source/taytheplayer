@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BaseScene, placeholder } from './BaseScene';
+import { RoomScene } from './RoomScene';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -15,10 +16,17 @@ export class TitleScene extends BaseScene {
   }
 }
 
+export class StageSelectScene extends BaseScene {
+  constructor() { super('StageSelect'); }
+  create() {
+    this.label('StageSelect', 'Enter: play test room   Esc: back');
+    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('Room', { stageId: 'stage1' }));
+    this.escToTitle();
+  }
+}
+
 // Replaced by real scenes in later milestones.
-export const StageSelectScene = placeholder('StageSelect');
 export const WardrobeScene = placeholder('Wardrobe');
-export const RoomScene = placeholder('Room');
 export const DialogueScene = placeholder('Dialogue');
 export const EscapeScene = placeholder('Escape');
 export const ResultsScene = placeholder('Results');

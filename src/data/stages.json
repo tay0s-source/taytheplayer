@@ -1,1 +1,23 @@
-[{ "id": "stage1", "name": "Test Apartment", "order": 1 }]
+[
+  {
+    "id": "stage1",
+    "name": "Test Apartment",
+    "order": 1,
+    "room": {
+      "width": 1280,
+      "height": 720,
+      "wall": 28,
+      "floor": "#1a1640",
+      "spawn": { "x": 640, "y": 620 },
+      "furniture": [
+        { "type": "bed", "x": 180, "y": 90, "w": 220, "h": 160 },
+        { "type": "closet", "x": 1080, "y": 40, "w": 160, "h": 70 },
+        { "type": "couch", "x": 560, "y": 330, "w": 200, "h": 70 },
+        { "type": "table", "x": 920, "y": 420, "w": 110, "h": 110 },
+        { "type": "lamp", "x": 470, "y": 60, "w": 36, "h": 36 },
+        { "type": "wall", "x": 420, "y": 28, "w": 24, "h": 260 },
+        { "type": "wall", "x": 860, "y": 28, "w": 24, "h": 200 }
+      ]
+    }
+  }
+]
