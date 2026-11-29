@@ -42,7 +42,7 @@ export interface RoomData {
 }
 
 export interface WomanData { name: string; personality: string; x: number; y: number; color: string }
-export interface TaskData { id: string; label: string; x: number; y: number; charm: number }
+export interface TaskData { id: string; label: string; icon?: string; x: number; y: number; charm: number }
 
 export interface StageData {
   id: string;
@@ -50,6 +50,7 @@ export interface StageData {
   order: number;
   parTime: number;
   distractions: number;
+  story: string;
   room: RoomData;
   husband: HusbandData;
   woman: WomanData;

@@ -6,10 +6,12 @@ import type { Light, Rect } from './detection';
 const FURNITURE_COLOR: Record<string, number> = {
   bed: 0x8a3d8f, closet: 0x5a3a2a, couch: 0x3b4fa0, table: 0x6b4a30,
   lamp: colors.gold, wall: 0x2a2458, basket: 0x9c8a6a, curtain: 0xb0306e,
+  tv: 0x1c1c30, weights: 0x55556a, tub: 0x8fa9c0, board: 0x2fb8a6, easel: 0x8b6b4a, desk: 0x5a4030,
+  plant: 0x2f7a4a, screen: 0x6a5a8a, piano: 0x121218, statue: 0xb8b8c8, bar: 0x4a2a3a,
 };
 
 /** Tall objects block sight; low furniture (bed, couch, table) does not. */
-const BLOCKS_SIGHT = new Set(['wall', 'closet']);
+const BLOCKS_SIGHT = new Set(['wall', 'closet', 'screen', 'board']);
 /** Things Tay can walk past (curtains hang on the wall). */
 const NON_SOLID = new Set(['curtain']);
 

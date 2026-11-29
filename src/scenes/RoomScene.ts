@@ -260,7 +260,7 @@ export class RoomScene extends Phaser.Scene {
 
   private offerTask(task: TaskData) {
     this.pendingTask = task;
-    const icon = this.add.text(task.x, task.y, '🍷', { fontSize: '24px' }).setOrigin(0.5).setDepth(8);
+    const icon = this.add.text(task.x, task.y, task.icon ?? '🍷', { fontSize: '24px' }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: icon, y: task.y - 6, yoyo: true, repeat: -1, duration: 500 });
     this.taskIcons.set(task.id, icon);
   }

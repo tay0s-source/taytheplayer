@@ -1,232 +1,294 @@
 [
   {
-    "id": "stage1",
-    "name": "Test Apartment",
-    "order": 1,
+    "id": "stage1", "name": "The Apartment", "order": 1, "parTime": 150, "distractions": 3,
+    "story": "Tay's phone buzzes. Jasmine: \"Marcus is out bowling. Come through?\" Easy night. Easy money. Easy everything.",
     "room": {
-      "width": 1280,
-      "height": 720,
-      "wall": 28,
-      "floor": "#1a1640",
-      "spawn": {
-        "x": 640,
-        "y": 620
-      },
+      "width": 1280, "height": 720, "wall": 28, "floor": "#1a1640",
+      "spawn": { "x": 640, "y": 620 },
       "furniture": [
-        {
-          "type": "bed",
-          "x": 180,
-          "y": 90,
-          "w": 220,
-          "h": 160
-        },
-        {
-          "type": "closet",
-          "x": 1080,
-          "y": 40,
-          "w": 160,
-          "h": 70
-        },
-        {
-          "type": "couch",
-          "x": 560,
-          "y": 330,
-          "w": 200,
-          "h": 70
-        },
-        {
-          "type": "table",
-          "x": 920,
-          "y": 420,
-          "w": 110,
-          "h": 110
-        },
-        {
-          "type": "lamp",
-          "x": 470,
-          "y": 60,
-          "w": 36,
-          "h": 36
-        },
-        {
-          "type": "lamp",
-          "x": 960,
-          "y": 620,
-          "w": 36,
-          "h": 36
-        },
-        {
-          "type": "basket",
-          "x": 44,
-          "y": 640,
-          "w": 50,
-          "h": 50
-        },
-        {
-          "type": "curtain",
-          "x": 1236,
-          "y": 300,
-          "w": 16,
-          "h": 140
-        },
-        {
-          "type": "wall",
-          "x": 420,
-          "y": 28,
-          "w": 24,
-          "h": 260
-        },
-        {
-          "type": "wall",
-          "x": 860,
-          "y": 28,
-          "w": 24,
-          "h": 200
-        }
+        { "type": "bed", "x": 180, "y": 90, "w": 220, "h": 160 },
+        { "type": "closet", "x": 1080, "y": 40, "w": 160, "h": 70 },
+        { "type": "couch", "x": 560, "y": 330, "w": 200, "h": 70 },
+        { "type": "table", "x": 920, "y": 420, "w": 110, "h": 110 },
+        { "type": "lamp", "x": 470, "y": 60, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 960, "y": 620, "w": 36, "h": 36 },
+        { "type": "basket", "x": 44, "y": 640, "w": 50, "h": 50 },
+        { "type": "curtain", "x": 1236, "y": 300, "w": 16, "h": 140 },
+        { "type": "wall", "x": 420, "y": 28, "w": 24, "h": 260 },
+        { "type": "wall", "x": 860, "y": 28, "w": 24, "h": 200 }
       ],
       "hidingSpots": [
-        {
-          "id": "underbed",
-          "type": "bed",
-          "label": "Under the Bed",
-          "x": 290,
-          "y": 275,
-          "security": 4,
-          "enterMs": 900,
-          "exitMs": 700,
-          "maxUses": 2
-        },
-        {
-          "id": "closet",
-          "type": "closet",
-          "label": "Closet",
-          "x": 1160,
-          "y": 135,
-          "security": 3,
-          "enterMs": 600,
-          "exitMs": 500,
-          "maxUses": 2
-        },
-        {
-          "id": "couch",
-          "type": "couch",
-          "label": "Behind the Couch",
-          "x": 660,
-          "y": 305,
-          "security": 2,
-          "enterMs": 300,
-          "exitMs": 200,
-          "maxUses": 3
-        },
-        {
-          "id": "curtain",
-          "type": "curtain",
-          "label": "Behind the Curtains",
-          "x": 1205,
-          "y": 370,
-          "security": 2,
-          "enterMs": 400,
-          "exitMs": 300,
-          "maxUses": 2
-        },
-        {
-          "id": "basket",
-          "type": "basket",
-          "label": "Laundry Basket",
-          "x": 125,
-          "y": 665,
-          "security": 3,
-          "enterMs": 800,
-          "exitMs": 800,
-          "maxUses": 1
-        }
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 290, "y": 275, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 2 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 1160, "y": 135, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 2 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 660, "y": 305, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 3 },
+        { "id": "curtain", "type": "curtain", "label": "Behind the Curtains", "x": 1205, "y": 370, "security": 2, "enterMs": 400, "exitMs": 300, "maxUses": 2 },
+        { "id": "basket", "type": "basket", "label": "Laundry Basket", "x": 125, "y": 665, "security": 3, "enterMs": 800, "exitMs": 800, "maxUses": 1 }
       ],
-      "creaky": [
-        {
-          "x": 560,
-          "y": 450,
-          "w": 140,
-          "h": 70
-        },
-        {
-          "x": 180,
-          "y": 380,
-          "w": 120,
-          "h": 60
-        }
-      ],
+      "creaky": [{ "x": 560, "y": 450, "w": 140, "h": 70 }, { "x": 180, "y": 380, "w": 120, "h": 60 }],
       "exits": [
-        {
-          "id": "door",
-          "type": "door",
-          "label": "Front Door",
-          "x": 1215,
-          "y": 560
-        },
-        {
-          "id": "window",
-          "type": "window",
-          "label": "Window",
-          "x": 640,
-          "y": 58
-        }
+        { "id": "door", "type": "door", "label": "Front Door", "x": 1215, "y": 560 },
+        { "id": "window", "type": "window", "label": "Window", "x": 640, "y": 58 }
       ]
     },
     "husband": {
-      "name": "Marcus",
-      "personality": "lazy",
-      "speed": 105,
-      "coneRange": 270,
-      "coneAngle": 70,
-      "hearing": 1,
-      "paranoia": 0.4,
-      "checkEvery": 16,
-      "searchMs": 900,
-      "arriveAfter": 8,
-      "spawn": {
-        "x": 1200,
-        "y": 640
-      },
-      "patrol": [
-        {
-          "x": 1000,
-          "y": 300
-        },
-        {
-          "x": 640,
-          "y": 200
-        },
-        {
-          "x": 250,
-          "y": 320
-        },
-        {
-          "x": 300,
-          "y": 600
-        },
-        {
-          "x": 800,
-          "y": 600
-        }
+      "name": "Marcus", "personality": "Lazy. Mostly wants the remote.",
+      "speed": 105, "coneRange": 270, "coneAngle": 70, "hearing": 1, "paranoia": 0.4,
+      "checkEvery": 16, "searchMs": 900, "arriveAfter": 8,
+      "spawn": { "x": 1200, "y": 640 },
+      "patrol": [{ "x": 1000, "y": 300 }, { "x": 640, "y": 200 }, { "x": 250, "y": 320 }, { "x": 300, "y": 600 }, { "x": 800, "y": 600 }]
+    },
+    "woman": { "name": "Jasmine", "personality": "Bubbly", "x": 380, "y": 540, "color": "#e05aa0" },
+    "tasks": [{ "id": "wine", "label": "Wine Glass", "icon": "🍷", "x": 975, "y": 398, "charm": 15 }]
+  },
+  {
+    "id": "stage2", "name": "The Penthouse", "order": 2, "parTime": 160, "distractions": 3,
+    "story": "At the gym juice bar, somebody mentions a woman named Ryanna. \"She doesn't play games,\" they laugh. Tay laughs too. Mostly.",
+    "room": {
+      "width": 1280, "height": 720, "wall": 28, "floor": "#1b1338",
+      "spawn": { "x": 360, "y": 640 },
+      "furniture": [
+        { "type": "bed", "x": 900, "y": 80, "w": 240, "h": 160 },
+        { "type": "closet", "x": 40, "y": 40, "w": 70, "h": 170 },
+        { "type": "couch", "x": 420, "y": 420, "w": 220, "h": 70 },
+        { "type": "tv", "x": 450, "y": 640, "w": 160, "h": 24 },
+        { "type": "weights", "x": 140, "y": 520, "w": 120, "h": 60 },
+        { "type": "tub", "x": 1080, "y": 520, "w": 140, "h": 90 },
+        { "type": "lamp", "x": 300, "y": 60, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 1000, "y": 400, "w": 36, "h": 36 },
+        { "type": "wall", "x": 700, "y": 28, "w": 24, "h": 300 },
+        { "type": "wall", "x": 700, "y": 450, "w": 24, "h": 242 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 1020, "y": 265, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 2 },
+        { "id": "closet", "type": "closet", "label": "Walk-in Closet", "x": 135, "y": 125, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 2 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 530, "y": 397, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 3 },
+        { "id": "tub", "type": "tub", "label": "In the Bathtub", "x": 1055, "y": 565, "security": 4, "enterMs": 700, "exitMs": 900, "maxUses": 1 },
+        { "id": "weights", "type": "weights", "label": "Behind the Weight Rack", "x": 200, "y": 495, "security": 2, "enterMs": 300, "exitMs": 300, "maxUses": 2 }
+      ],
+      "creaky": [{ "x": 780, "y": 300, "w": 120, "h": 60 }],
+      "exits": [
+        { "id": "balcony", "type": "balcony", "label": "Balcony", "x": 1215, "y": 330 },
+        { "id": "door", "type": "door", "label": "Front Door", "x": 60, "y": 640 }
       ]
     },
-    "parTime": 150,
-    "woman": {
-      "name": "Jasmine",
-      "personality": "bubbly",
-      "x": 380,
-      "y": 540,
-      "color": "#e05aa0"
+    "husband": {
+      "name": "Derek", "personality": "Gym bro. Fast, loud, can't hear over his own playlist.",
+      "speed": 135, "coneRange": 250, "coneAngle": 70, "hearing": 0.8, "paranoia": 0.35,
+      "checkEvery": 15, "searchMs": 800, "arriveAfter": 8,
+      "spawn": { "x": 60, "y": 600 },
+      "patrol": [{ "x": 400, "y": 300 }, { "x": 600, "y": 150 }, { "x": 900, "y": 320 }, { "x": 1150, "y": 420 }, { "x": 850, "y": 600 }, { "x": 320, "y": 600 }]
     },
-    "tasks": [
-      {
-        "id": "wine",
-        "label": "Wine Glass",
-        "x": 975,
-        "y": 398,
-        "charm": 15
-      }
-    ],
-    "distractions": 3
+    "woman": { "name": "Bianca", "personality": "Competitive fitness influencer", "x": 560, "y": 250, "color": "#7b5cff" },
+    "tasks": [{ "id": "shake", "label": "Protein Shake", "icon": "🥤", "x": 300, "y": 300, "charm": 15 }]
+  },
+  {
+    "id": "stage3", "name": "The Beach House", "order": 3, "parTime": 170, "distractions": 2,
+    "story": "Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party. He doesn't scroll back. ...He scrolls back.",
+    "room": {
+      "width": 1280, "height": 720, "wall": 28, "floor": "#13263a",
+      "spawn": { "x": 160, "y": 120 },
+      "furniture": [
+        { "type": "bed", "x": 60, "y": 420, "w": 160, "h": 240 },
+        { "type": "closet", "x": 1120, "y": 560, "w": 110, "h": 110 },
+        { "type": "couch", "x": 520, "y": 120, "w": 70, "h": 200 },
+        { "type": "table", "x": 760, "y": 380, "w": 140, "h": 90 },
+        { "type": "board", "x": 1180, "y": 80, "w": 40, "h": 200 },
+        { "type": "basket", "x": 960, "y": 60, "w": 50, "h": 50 },
+        { "type": "curtain", "x": 1236, "y": 320, "w": 16, "h": 140 },
+        { "type": "lamp", "x": 700, "y": 60, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 380, "y": 600, "w": 36, "h": 36 },
+        { "type": "wall", "x": 300, "y": 28, "w": 24, "h": 280 },
+        { "type": "wall", "x": 900, "y": 560, "w": 24, "h": 132 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 245, "y": 540, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 2 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 1175, "y": 535, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 2 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 495, "y": 220, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 2 },
+        { "id": "curtain", "type": "curtain", "label": "Behind the Curtains", "x": 1205, "y": 390, "security": 2, "enterMs": 400, "exitMs": 300, "maxUses": 2 },
+        { "id": "basket", "type": "basket", "label": "Laundry Basket", "x": 985, "y": 135, "security": 3, "enterMs": 800, "exitMs": 800, "maxUses": 1 }
+      ],
+      "creaky": [{ "x": 620, "y": 520, "w": 160, "h": 60 }, { "x": 340, "y": 300, "w": 120, "h": 60 }],
+      "exits": [
+        { "id": "back", "type": "door", "label": "Back Door", "x": 60, "y": 60 },
+        { "id": "deck", "type": "window", "label": "Deck Window", "x": 1010, "y": 665 }
+      ]
+    },
+    "husband": {
+      "name": "Andre", "personality": "Paranoid. Checks every closet twice.",
+      "speed": 115, "coneRange": 280, "coneAngle": 75, "hearing": 1.15, "paranoia": 0.8,
+      "checkEvery": 10, "searchMs": 900, "arriveAfter": 7,
+      "spawn": { "x": 1010, "y": 640 },
+      "patrol": [{ "x": 700, "y": 200 }, { "x": 400, "y": 380 }, { "x": 250, "y": 200 }, { "x": 840, "y": 300 }, { "x": 1050, "y": 450 }]
+    },
+    "woman": { "name": "Keisha", "personality": "Chill surfer, sharp tongue", "x": 720, "y": 250, "color": "#ff8a3d" },
+    "tasks": [{ "id": "sunscreen", "label": "Sunscreen", "icon": "🧴", "x": 1140, "y": 330, "charm": 15 }]
+  },
+  {
+    "id": "stage4", "name": "The Art Loft", "order": 4, "parTime": 180, "distractions": 2,
+    "story": "Sofia paints portraits. \"Who's that?\" Tay asks. \"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\" Huh.",
+    "room": {
+      "width": 1280, "height": 720, "wall": 28, "floor": "#221a33",
+      "spawn": { "x": 200, "y": 620 },
+      "furniture": [
+        { "type": "bed", "x": 1000, "y": 440, "w": 200, "h": 150 },
+        { "type": "closet", "x": 40, "y": 300, "w": 70, "h": 160 },
+        { "type": "couch", "x": 250, "y": 80, "w": 200, "h": 70 },
+        { "type": "easel", "x": 640, "y": 330, "w": 60, "h": 60 },
+        { "type": "desk", "x": 860, "y": 60, "w": 180, "h": 70 },
+        { "type": "plant", "x": 1180, "y": 40, "w": 50, "h": 50 },
+        { "type": "screen", "x": 360, "y": 520, "w": 120, "h": 20 },
+        { "type": "lamp", "x": 300, "y": 250, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 1150, "y": 250, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 640, "y": 600, "w": 36, "h": 36 },
+        { "type": "wall", "x": 560, "y": 28, "w": 24, "h": 220 },
+        { "type": "wall", "x": 560, "y": 470, "w": 24, "h": 222 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 1100, "y": 615, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 1 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 135, "y": 380, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 2 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 350, "y": 175, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 2 },
+        { "id": "screen", "type": "screen", "label": "Behind the Folding Screen", "x": 420, "y": 495, "security": 3, "enterMs": 400, "exitMs": 300, "maxUses": 2 },
+        { "id": "desk", "type": "desk", "label": "Under the Desk", "x": 950, "y": 155, "security": 2, "enterMs": 500, "exitMs": 400, "maxUses": 2 }
+      ],
+      "creaky": [{ "x": 530, "y": 300, "w": 90, "h": 110 }],
+      "exits": [
+        { "id": "fire", "type": "fire escape", "label": "Fire Escape", "x": 1215, "y": 150 },
+        { "id": "skylight", "type": "ladder", "label": "Skylight Ladder", "x": 300, "y": 650 }
+      ]
+    },
+    "husband": {
+      "name": "Victor", "personality": "Amateur detective. Sharp eyes, sharper ears.",
+      "speed": 120, "coneRange": 330, "coneAngle": 80, "hearing": 1.25, "paranoia": 0.6,
+      "checkEvery": 12, "searchMs": 1000, "arriveAfter": 6,
+      "spawn": { "x": 900, "y": 640 },
+      "patrol": [{ "x": 800, "y": 200 }, { "x": 400, "y": 300 }, { "x": 200, "y": 470 }, { "x": 800, "y": 620 }, { "x": 1150, "y": 350 }]
+    },
+    "woman": { "name": "Sofia", "personality": "Dreamy painter", "x": 800, "y": 300, "color": "#3ddcc4" },
+    "tasks": [{ "id": "brush", "label": "Paintbrush", "icon": "🖌️", "x": 670, "y": 415, "charm": 15 }]
+  },
+  {
+    "id": "stage5", "name": "The Mansion Suite", "order": 5, "parTime": 190, "distractions": 2,
+    "story": "Silk sheets, gold faucets, a chandelier the size of a car. And Tay feels... nothing. Funny how the biggest rooms feel the emptiest.",
+    "room": {
+      "width": 1280, "height": 720, "wall": 28, "floor": "#1a1030",
+      "spawn": { "x": 600, "y": 640 },
+      "furniture": [
+        { "type": "bed", "x": 520, "y": 60, "w": 240, "h": 170 },
+        { "type": "closet", "x": 1100, "y": 40, "w": 130, "h": 80 },
+        { "type": "closet", "x": 40, "y": 40, "w": 80, "h": 140 },
+        { "type": "couch", "x": 160, "y": 460, "w": 200, "h": 70 },
+        { "type": "piano", "x": 900, "y": 400, "w": 180, "h": 110 },
+        { "type": "tub", "x": 60, "y": 600, "w": 150, "h": 70 },
+        { "type": "statue", "x": 640, "y": 380, "w": 50, "h": 50 },
+        { "type": "lamp", "x": 300, "y": 250, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 1180, "y": 300, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 700, "y": 600, "w": 36, "h": 36 },
+        { "type": "wall", "x": 420, "y": 300, "w": 24, "h": 392 },
+        { "type": "wall", "x": 820, "y": 28, "w": 24, "h": 240 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 640, "y": 255, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 1 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 1165, "y": 145, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 2 },
+        { "id": "wardrobe", "type": "closet", "label": "Inside the Wardrobe", "x": 145, "y": 110, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 1 },
+        { "id": "tub", "type": "tub", "label": "In the Bathtub", "x": 235, "y": 635, "security": 4, "enterMs": 700, "exitMs": 900, "maxUses": 1 },
+        { "id": "piano", "type": "piano", "label": "Under the Piano", "x": 990, "y": 535, "security": 2, "enterMs": 500, "exitMs": 400, "maxUses": 2 }
+      ],
+      "creaky": [{ "x": 500, "y": 300, "w": 300, "h": 50 }],
+      "exits": [
+        { "id": "chute", "type": "chute", "label": "Laundry Chute", "x": 380, "y": 60 },
+        { "id": "balcony", "type": "balcony", "label": "Balcony", "x": 1215, "y": 600 }
+      ]
+    },
+    "husband": {
+      "name": "Big Ray", "personality": "Head of security. Wide eyes, quick checks.",
+      "speed": 125, "coneRange": 320, "coneAngle": 95, "hearing": 1.1, "paranoia": 0.7,
+      "checkEvery": 9, "searchMs": 700, "arriveAfter": 5,
+      "spawn": { "x": 800, "y": 660 },
+      "patrol": [{ "x": 300, "y": 330 }, { "x": 640, "y": 300 }, { "x": 1000, "y": 200 }, { "x": 1100, "y": 620 }, { "x": 560, "y": 560 }]
+    },
+    "woman": { "name": "Naomi", "personality": "Bored heiress", "x": 980, "y": 300, "color": "#ffd23f" },
+    "tasks": [{ "id": "earring", "label": "Pearl Earring", "icon": "💎", "x": 300, "y": 380, "charm": 15 }]
+  },
+  {
+    "id": "stage6", "name": "The Townhouse", "order": 6, "parTime": 200, "distractions": 1,
+    "story": "Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\" Rude. Accurate.",
+    "room": {
+      "width": 1280, "height": 720, "wall": 28, "floor": "#132033",
+      "spawn": { "x": 560, "y": 660 },
+      "furniture": [
+        { "type": "bed", "x": 980, "y": 60, "w": 180, "h": 220 },
+        { "type": "closet", "x": 40, "y": 560, "w": 160, "h": 110 },
+        { "type": "couch", "x": 400, "y": 200, "w": 70, "h": 220 },
+        { "type": "table", "x": 640, "y": 500, "w": 120, "h": 120 },
+        { "type": "tv", "x": 560, "y": 40, "w": 160, "h": 24 },
+        { "type": "basket", "x": 1180, "y": 620, "w": 50, "h": 50 },
+        { "type": "curtain", "x": 28, "y": 300, "w": 16, "h": 140 },
+        { "type": "lamp", "x": 200, "y": 100, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 1100, "y": 500, "w": 36, "h": 36 },
+        { "type": "wall", "x": 820, "y": 300, "w": 24, "h": 392 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 950, "y": 170, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 1 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 120, "y": 535, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 1 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 375, "y": 310, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 2 },
+        { "id": "basket", "type": "basket", "label": "Laundry Basket", "x": 1155, "y": 645, "security": 3, "enterMs": 800, "exitMs": 800, "maxUses": 1 },
+        { "id": "curtain", "type": "curtain", "label": "Behind the Curtains", "x": 75, "y": 370, "security": 2, "enterMs": 400, "exitMs": 300, "maxUses": 2 }
+      ],
+      "creaky": [{ "x": 540, "y": 300, "w": 200, "h": 60 }, { "x": 880, "y": 420, "w": 120, "h": 60 }],
+      "exits": [
+        { "id": "back", "type": "door", "label": "Back Door", "x": 1215, "y": 400 },
+        { "id": "window", "type": "window", "label": "Window", "x": 300, "y": 60 }
+      ]
+    },
+    "husband": {
+      "name": "Jerome", "personality": "Early bird. Home before you know it.",
+      "speed": 135, "coneRange": 300, "coneAngle": 85, "hearing": 1.2, "paranoia": 0.7,
+      "checkEvery": 9, "searchMs": 800, "arriveAfter": 3,
+      "spawn": { "x": 1215, "y": 330 },
+      "patrol": [{ "x": 900, "y": 380 }, { "x": 700, "y": 200 }, { "x": 250, "y": 250 }, { "x": 250, "y": 480 }, { "x": 560, "y": 600 }]
+    },
+    "woman": { "name": "Imani", "personality": "Witty bookworm", "x": 600, "y": 380, "color": "#c86bff" },
+    "tasks": [{ "id": "tea", "label": "Cup of Tea", "icon": "🍵", "x": 1000, "y": 620, "charm": 15 }]
+  },
+  {
+    "id": "stage7", "name": "The Rooftop Condo", "order": 7, "parTime": 210, "distractions": 1,
+    "story": "Last party of the season. Somebody says Ryanna will be at the gallery Friday. Tay already knows he's going. He just has to get through tonight.",
+    "room": {
+      "width": 1280, "height": 720, "wall": 28, "floor": "#1d0f2e",
+      "spawn": { "x": 420, "y": 640 },
+      "furniture": [
+        { "type": "bed", "x": 160, "y": 60, "w": 200, "h": 180 },
+        { "type": "closet", "x": 1080, "y": 580, "w": 150, "h": 90 },
+        { "type": "couch", "x": 700, "y": 300, "w": 220, "h": 70 },
+        { "type": "tub", "x": 900, "y": 60, "w": 180, "h": 140 },
+        { "type": "bar", "x": 420, "y": 520, "w": 200, "h": 60 },
+        { "type": "plant", "x": 40, "y": 600, "w": 50, "h": 50 },
+        { "type": "lamp", "x": 640, "y": 640, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 1180, "y": 300, "w": 36, "h": 36 },
+        { "type": "wall", "x": 560, "y": 28, "w": 24, "h": 200 },
+        { "type": "wall", "x": 300, "y": 400, "w": 260, "h": 24 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 260, "y": 265, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 1 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 1155, "y": 555, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 1 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 810, "y": 278, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 2 },
+        { "id": "hottub", "type": "tub", "label": "In the Hot Tub", "x": 875, "y": 130, "security": 3, "enterMs": 700, "exitMs": 900, "maxUses": 1 },
+        { "id": "bar", "type": "bar", "label": "Behind the Bar", "x": 520, "y": 605, "security": 2, "enterMs": 300, "exitMs": 300, "maxUses": 2 }
+      ],
+      "creaky": [{ "x": 600, "y": 420, "w": 160, "h": 60 }, { "x": 200, "y": 300, "w": 100, "h": 80 }],
+      "exits": [
+        { "id": "fire", "type": "fire escape", "label": "Fire Escape", "x": 60, "y": 400 },
+        { "id": "ledge", "type": "ledge", "label": "Rooftop Ledge", "x": 1215, "y": 120 }
+      ]
+    },
+    "husband": {
+      "name": "Malik", "personality": "Jealous. Fast, sharp, and always checking.",
+      "speed": 150, "coneRange": 340, "coneAngle": 95, "hearing": 1.4, "paranoia": 0.85,
+      "checkEvery": 7, "searchMs": 700, "arriveAfter": 3,
+      "spawn": { "x": 1000, "y": 640 },
+      "patrol": [{ "x": 640, "y": 180 }, { "x": 300, "y": 330 }, { "x": 150, "y": 500 }, { "x": 700, "y": 600 }, { "x": 1000, "y": 420 }]
+    },
+    "woman": { "name": "Lena", "personality": "Wild DJ", "x": 420, "y": 300, "color": "#ff4d8d" },
+    "tasks": [{ "id": "champagne", "label": "Champagne", "icon": "🍾", "x": 500, "y": 470, "charm": 15 }]
   }
 ]

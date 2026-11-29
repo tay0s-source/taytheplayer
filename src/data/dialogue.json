@@ -8,23 +8,54 @@
           "a": {
             "text": "Tay! You actually came. Marcus is out bowling... allegedly.",
             "choices": [
-              { "text": "Bowling? On a Tuesday? Bold of him.", "charm": 12, "next": "b" },
-              { "text": "I'd never miss a chance to see that smile.", "charm": 18, "next": "b" },
-              { "text": "So... got any snacks?", "charm": 4, "next": "b" }
+              {
+                "text": "Bowling? On a Tuesday? Bold of him.",
+                "charm": 12,
+                "next": "b"
+              },
+              {
+                "text": "I'd never miss a chance to see that smile.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "So... got any snacks?",
+                "charm": 4,
+                "next": "b"
+              }
             ]
           },
           "b": {
             "text": "Ha! Okay, smooth guy. What's your deal, anyway?",
             "choices": [
-              { "text": "Professional charmer. Amateur chef. Expert hider.", "charm": 15, "next": "c" },
-              { "text": "Just a guy who likes good company.", "charm": 12, "next": "c" },
-              { "text": "I'M A LEGEND, BABY!", "charm": 6, "noise": 300, "next": "c" }
+              {
+                "text": "Professional charmer. Amateur chef. Expert hider.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "Just a guy who likes good company.",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "I'M A LEGEND, BABY!",
+                "charm": 6,
+                "noise": 300,
+                "next": "c"
+              }
             ]
           },
           "c": {
             "text": "Be a sweetheart and grab my wine glass off the table?",
             "task": "wine",
-            "choices": [{ "text": "On it.", "charm": 0, "next": null }]
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
           }
         }
       },
@@ -35,16 +66,36 @@
           "a": {
             "text": "You know Marcus never asks about my day?",
             "choices": [
-              { "text": "Then tell me everything. Start with the best part.", "charm": 20, "next": "b" },
-              { "text": "His loss. My gain.", "charm": 14, "next": "b" },
-              { "text": "Cool. Anyway, about me...", "charm": -8, "next": "b" }
+              {
+                "text": "Then tell me everything. Start with the best part.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "His loss. My gain.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "Cool. Anyway, about me...",
+                "charm": -8,
+                "next": "b"
+              }
             ]
           },
           "b": {
             "text": "You're kinda sweet when you're not showing off.",
             "choices": [
-              { "text": "Don't tell anyone. It ruins my brand.", "charm": 15, "next": null },
-              { "text": "I'm always sweet. Like 70% sugar.", "charm": 10, "next": null }
+              {
+                "text": "Don't tell anyone. It ruins my brand.",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "I'm always sweet. Like 70% sugar.",
+                "charm": 10,
+                "next": null
+              }
             ]
           }
         }
@@ -56,9 +107,800 @@
           "a": {
             "text": "So what now, Mr. Smooth?",
             "choices": [
-              { "text": "Now I make you laugh until you snort.", "charm": 20, "noise": 180, "next": null },
-              { "text": "Now we slow dance. Quietly.", "charm": 17, "next": null },
-              { "text": "Now I raid your fridge.", "charm": 5, "next": null }
+              {
+                "text": "Now I make you laugh until you snort.",
+                "charm": 20,
+                "noise": 180,
+                "next": null
+              },
+              {
+                "text": "Now we slow dance. Quietly.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "Now I raid your fridge.",
+                "charm": 5,
+                "next": null
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage2": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Tay! Derek's at leg day. Again. You ever skip leg day?",
+            "choices": [
+              {
+                "text": "Never. But I'd skip it for you.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "Leg day? I thought every day was 'look good' day.",
+                "charm": 12,
+                "next": "b"
+              },
+              {
+                "text": "What's a leg day?",
+                "charm": 4,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "Ha! Okay, but can you keep up with me? I do 5 a.m. runs.",
+            "choices": [
+              {
+                "text": "I'll be there at 5:01. Fashionably late, still in the race.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "I'll bring the coffee, you bring the cardio.",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "Race you to the kitchen RIGHT NOW!",
+                "charm": 6,
+                "next": "c",
+                "noise": 300
+              }
+            ]
+          },
+          "c": {
+            "text": "Prove it. Grab my protein shake off the counter, champ.",
+            "task": "shake",
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Everyone online thinks I'm perfect. It's exhausting.",
+            "choices": [
+              {
+                "text": "Perfect is boring. I like the real you better.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "You're pretty close, though.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "Wait, how many followers do you have?",
+                "charm": -8,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "...You're easier to talk to than I expected.",
+            "choices": [
+              {
+                "text": "I've got a face that says 'tell me secrets.'",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "I've been told I'm a great listener. By me.",
+                "charm": 10,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "So what's your workout routine, smooth guy?",
+            "choices": [
+              {
+                "text": "Mostly jogging away from husbands. Great cardio.",
+                "charm": 20,
+                "next": null,
+                "noise": 180
+              },
+              {
+                "text": "Push-ups. Sit-ups. Heart-ups.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "Lifting snacks to my mouth.",
+                "charm": 5,
+                "next": null
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage3": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Shh! Andre counts the closets when he gets home. Literally counts them.",
+            "choices": [
+              {
+                "text": "Then I'll be the most organized secret he never finds.",
+                "charm": 15,
+                "next": "b"
+              },
+              {
+                "text": "Good thing I'm smooth as a wave.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "How many closets are we talking?",
+                "charm": 4,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "So... you surf?",
+            "choices": [
+              {
+                "text": "Only on good vibes.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "I fall off with style.",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "COWABUNGA!",
+                "charm": 6,
+                "next": "c",
+                "noise": 300
+              }
+            ]
+          },
+          "c": {
+            "text": "Grab my sunscreen by the board? This glow takes work.",
+            "task": "sunscreen",
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Andre checks my phone, my closets, my vibes. It's a lot.",
+            "choices": [
+              {
+                "text": "You deserve someone who trusts you.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "Sounds like a full-time job.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "Speaking of phones, what's your Wi-Fi password?",
+                "charm": -8,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "You're... not what I expected, Tay.",
+            "choices": [
+              {
+                "text": "Good surprise or bad surprise?",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "I contain multitudes. And snacks.",
+                "charm": 10,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Okay, impress me. Ocean pun. Go.",
+            "choices": [
+              {
+                "text": "You're sea-riously cute.",
+                "charm": 20,
+                "next": null,
+                "noise": 180
+              },
+              {
+                "text": "I'm shore you already like me.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "Water you doing later?",
+                "charm": 5,
+                "next": null
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage4": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Careful. Victor dusts the doorknobs for prints. He bought a kit.",
+            "choices": [
+              {
+                "text": "Then I'll leave nothing but good impressions.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "Bold of him to collect evidence of my greatness.",
+                "charm": 12,
+                "next": "b"
+              },
+              {
+                "text": "Does the kit come with a little hat?",
+                "charm": 4,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "Would you sit for a portrait? You've got an interesting face.",
+            "choices": [
+              {
+                "text": "Only if you paint me looking mysterious.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "Interesting good, or interesting 'call a doctor'?",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "PAINT ME LIKE ONE OF YOUR... FRUIT BOWLS!",
+                "charm": 6,
+                "next": "c",
+                "noise": 300
+              }
+            ]
+          },
+          "c": {
+            "text": "Hand me my good brush? It's by the easel.",
+            "task": "brush",
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Nobody looks at my work. They look at the price tag.",
+            "choices": [
+              {
+                "text": "Show me the one you're proudest of. I'll actually look.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "I'd buy one. On layaway. Forever.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "So what's this one worth?",
+                "charm": -8,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "You're a better listener than a liar, Tay.",
+            "choices": [
+              {
+                "text": "Then let me just listen.",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "I'm working on both.",
+                "charm": 10,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Tell me something true.",
+            "choices": [
+              {
+                "text": "When I'm here, I forget to perform. It's nice.",
+                "charm": 20,
+                "next": null
+              },
+              {
+                "text": "Your laugh is my new favorite color.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "I've never actually been to a museum.",
+                "charm": 5,
+                "next": null
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage5": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Ray runs security here. He has cameras watching the cameras.",
+            "choices": [
+              {
+                "text": "Good thing my best side is 'invisible.'",
+                "charm": 15,
+                "next": "b"
+              },
+              {
+                "text": "Then let's give them something boring to watch.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "Can I get a tour of the cameras?",
+                "charm": 4,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "I'm so bored, Tay. Everything here is gold and nothing is fun.",
+            "choices": [
+              {
+                "text": "Then let's do something cheap and ridiculous.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "Gold is overrated. I'm more of a bronze guy.",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "Let's slide down the banister!",
+                "charm": 6,
+                "next": "c",
+                "noise": 300
+              }
+            ]
+          },
+          "c": {
+            "text": "I lost a pearl earring somewhere over there. Find it and you're my hero.",
+            "task": "earring",
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Everyone wants something from me. What do you want?",
+            "choices": [
+              {
+                "text": "Honestly? To make you laugh once tonight. A real one.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "Snacks. But mostly your company.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "How much is this place worth, anyway?",
+                "charm": -8,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "That's... surprisingly sweet.",
+            "choices": [
+              {
+                "text": "Don't spread it around. I have a reputation.",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "I'm full of surprises. Mostly good ones.",
+                "charm": 10,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Okay, make me laugh. You promised.",
+            "choices": [
+              {
+                "text": "*butler voice* \"Madam, your peasant has arrived.\"",
+                "charm": 20,
+                "next": null,
+                "noise": 180
+              },
+              {
+                "text": "Knock knock. Who's there? Hopefully not Ray.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "Money can't buy happiness, but it can buy snacks?",
+                "charm": 5,
+                "next": null
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage6": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Jerome gets home at dawn. Sometimes before. Sometimes NOW.",
+            "choices": [
+              {
+                "text": "Then let's make every minute count.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "I'm fast. In a charming, unhurried way.",
+                "charm": 12,
+                "next": "b"
+              },
+              {
+                "text": "Wait, like right now now?",
+                "charm": 4,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "What are you reading lately?",
+            "choices": [
+              {
+                "text": "Whatever you recommend. I trust your taste.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "Menus, mostly. Very gripping.",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "I READ A WHOLE BOOK ONCE!",
+                "charm": 6,
+                "next": "c",
+                "noise": 300
+              }
+            ]
+          },
+          "c": {
+            "text": "Make me a cup of tea? It's by the kettle. Two sugars.",
+            "task": "tea",
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "You ever feel like a side character in your own life?",
+            "choices": [
+              {
+                "text": "Lately? Yeah. More than I'd admit.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "Not when I'm talking to you.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "Nah. I'm always the main character.",
+                "charm": -8,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "That's the most honest thing you've said all night.",
+            "choices": [
+              {
+                "text": "Don't get used to it. Kidding. Maybe.",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "You bring it out of me.",
+                "charm": 10,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Last question: what's your favorite kind of ending?",
+            "choices": [
+              {
+                "text": "One where the guy finally stops running.",
+                "charm": 20,
+                "next": null
+              },
+              {
+                "text": "Happily ever after. Classic for a reason.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "Credits. Means the snacks are done.",
+                "charm": 5,
+                "next": null
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage7": {
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Malik's got a sixth sense. And a seventh. He's jealous of my playlist.",
+            "choices": [
+              {
+                "text": "Then let's keep the volume low and the vibes high.",
+                "charm": 18,
+                "next": "b"
+              },
+              {
+                "text": "He should be. Your taste is elite.",
+                "charm": 12,
+                "next": "b"
+              },
+              {
+                "text": "Can I request a song?",
+                "charm": 4,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "You dance, Tay?",
+            "choices": [
+              {
+                "text": "Only if you lead.",
+                "charm": 15,
+                "next": "c"
+              },
+              {
+                "text": "I do a mean two-step. Mostly two steps back.",
+                "charm": 12,
+                "next": "c"
+              },
+              {
+                "text": "Watch THIS move!",
+                "charm": 6,
+                "next": "c",
+                "noise": 300
+              }
+            ]
+          },
+          "c": {
+            "text": "Pop the champagne from the bar? Quietly.",
+            "task": "champagne",
+            "choices": [
+              {
+                "text": "On it.",
+                "charm": 0,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Everyone sees the party. Nobody sees after, when I'm alone.",
+            "choices": [
+              {
+                "text": "I see it. It's okay to be tired.",
+                "charm": 20,
+                "next": "b"
+              },
+              {
+                "text": "Then let's make tonight different.",
+                "charm": 14,
+                "next": "b"
+              },
+              {
+                "text": "Wait, there's an after-party?",
+                "charm": -8,
+                "next": "b"
+              }
+            ]
+          },
+          "b": {
+            "text": "You're kind of a softie, huh?",
+            "choices": [
+              {
+                "text": "Shh. Don't tell the playlist.",
+                "charm": 15,
+                "next": null
+              },
+              {
+                "text": "Only on weekends.",
+                "charm": 10,
+                "next": null
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Last song of the night. What should I play?",
+            "choices": [
+              {
+                "text": "Something slow. Something real.",
+                "charm": 20,
+                "next": null
+              },
+              {
+                "text": "Whatever makes you smile like that.",
+                "charm": 17,
+                "next": null
+              },
+              {
+                "text": "Something LOUD!",
+                "charm": 5,
+                "next": null,
+                "noise": 180
+              }
             ]
           }
         }
