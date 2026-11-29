@@ -1,45 +1,74 @@
 import Phaser from 'phaser';
 import { colors } from '../ui/theme';
-
-export interface Furniture { type: string; x: number; y: number; w: number; h: number }
-export interface RoomData {
-  width: number; height: number; wall: number; floor: string;
-  spawn: { x: number; y: number };
-  furniture: Furniture[];
-}
+import type { RoomData } from '../data/types';
+import type { Light, Rect } from './detection';
 
 const FURNITURE_COLOR: Record<string, number> = {
   bed: 0x8a3d8f, closet: 0x5a3a2a, couch: 0x3b4fa0, table: 0x6b4a30,
-  lamp: colors.gold, wall: 0x2a2458,
+  lamp: colors.gold, wall: 0x2a2458, basket: 0x9c8a6a, curtain: 0xb0306e,
 };
 
-/** Draws the room and returns a static group of solid bodies. */
-export function buildRoom(scene: Phaser.Scene, room: RoomData) {
+/** Tall objects block sight; low furniture (bed, couch, table) does not. */
+const BLOCKS_SIGHT = new Set(['wall', 'closet']);
+/** Things Tay can walk past (curtains hang on the wall). */
+const NON_SOLID = new Set(['curtain']);
+
+export interface LampLight extends Light { glow: Phaser.GameObjects.Arc; body: Phaser.GameObjects.Rectangle }
+
+export interface BuiltRoom {
+  solids: Phaser.Physics.Arcade.StaticGroup;
+  solidRects: Rect[];
+  blockers: Rect[];
+  lamps: LampLight[];
+}
+
+/** Draws the room and returns colliders, sight blockers and lamps. */
+export function buildRoom(scene: Phaser.Scene, room: RoomData): BuiltRoom {
   const solids = scene.physics.add.staticGroup();
+  const solidRects: Rect[] = [];
+  const blockers: Rect[] = [];
+  const lamps: LampLight[] = [];
   const { width: W, height: H, wall: t } = room;
 
   scene.add.rectangle(W / 2, H / 2, W, H, Phaser.Display.Color.HexStringToColor(room.floor).color);
+  for (const c of room.creaky) {
+    scene.add.rectangle(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, 0x2a2050).setStrokeStyle(1, 0x5a4a90, 0.6);
+  }
 
-  const rect = (x: number, y: number, w: number, h: number, color: number, label?: string) => {
-    const r = scene.add.rectangle(x + w / 2, y + h / 2, w, h, color).setStrokeStyle(2, 0x000000, 0.35);
-    solids.add(r);
+  const rect = (r: Rect, type: string, label?: string) => {
+    const shape = scene.add.rectangle(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, FURNITURE_COLOR[type] ?? 0x444444)
+      .setStrokeStyle(2, 0x000000, 0.35).setDepth(1);
+    if (!NON_SOLID.has(type)) { solids.add(shape); solidRects.push(r); }
+    if (BLOCKS_SIGHT.has(type)) blockers.push(r);
     if (label) {
-      scene.add.text(x + w / 2, y + h / 2, label, {
-        fontFamily: 'Trebuchet MS, sans-serif', fontSize: '14px', color: '#ffffff',
-      }).setOrigin(0.5).setAlpha(0.7);
+      scene.add.text(r.x + r.w / 2, r.y + r.h / 2, label, {
+        fontFamily: 'Trebuchet MS, sans-serif', fontSize: '13px', color: '#ffffff',
+      }).setOrigin(0.5).setAlpha(0.6).setDepth(1);
     }
-    return r;
+    return shape;
   };
 
-  // Outer walls
-  const wc = FURNITURE_COLOR.wall;
-  rect(0, 0, W, t, wc);
-  rect(0, H - t, W, t, wc);
-  rect(0, 0, t, H, wc);
-  rect(W - t, 0, t, H, wc);
+  rect({ x: 0, y: 0, w: W, h: t }, 'wall');
+  rect({ x: 0, y: H - t, w: W, h: t }, 'wall');
+  rect({ x: 0, y: 0, w: t, h: H }, 'wall');
+  rect({ x: W - t, y: 0, w: t, h: H }, 'wall');
 
   for (const f of room.furniture) {
-    rect(f.x, f.y, f.w, f.h, FURNITURE_COLOR[f.type] ?? 0x444444, f.type === 'wall' ? undefined : f.type);
+    const shape = rect(f, f.type, ['wall', 'lamp', 'curtain'].includes(f.type) ? undefined : f.type);
+    if (f.type === 'lamp') {
+      const x = f.x + f.w / 2, y = f.y + f.h / 2;
+      const glow = scene.add.circle(x, y, 230, colors.gold, 0.1).setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
+      lamps.push({ x, y, radius: 230, on: true, glow, body: shape });
+    }
   }
-  return solids;
+
+  // Night darkness over the floor; lamp glows sit above it.
+  scene.add.rectangle(W / 2, H / 2, W, H, 0x05061a, 0.38).setDepth(5);
+  return { solids, solidRects, blockers, lamps };
+}
+
+export function setLamp(lamp: LampLight, on: boolean) {
+  lamp.on = on;
+  lamp.glow.setVisible(on);
+  lamp.body.setFillStyle(on ? colors.gold : 0x5a5030);
 }

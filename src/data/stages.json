@@ -15,8 +15,42 @@
         { "type": "couch", "x": 560, "y": 330, "w": 200, "h": 70 },
         { "type": "table", "x": 920, "y": 420, "w": 110, "h": 110 },
         { "type": "lamp", "x": 470, "y": 60, "w": 36, "h": 36 },
+        { "type": "lamp", "x": 960, "y": 620, "w": 36, "h": 36 },
+        { "type": "basket", "x": 44, "y": 640, "w": 50, "h": 50 },
+        { "type": "curtain", "x": 1236, "y": 300, "w": 16, "h": 140 },
         { "type": "wall", "x": 420, "y": 28, "w": 24, "h": 260 },
         { "type": "wall", "x": 860, "y": 28, "w": 24, "h": 200 }
+      ],
+      "hidingSpots": [
+        { "id": "underbed", "type": "bed", "label": "Under the Bed", "x": 290, "y": 275, "security": 4, "enterMs": 900, "exitMs": 700, "maxUses": 2 },
+        { "id": "closet", "type": "closet", "label": "Closet", "x": 1160, "y": 135, "security": 3, "enterMs": 600, "exitMs": 500, "maxUses": 2 },
+        { "id": "couch", "type": "couch", "label": "Behind the Couch", "x": 660, "y": 305, "security": 2, "enterMs": 300, "exitMs": 200, "maxUses": 3 },
+        { "id": "curtain", "type": "curtain", "label": "Behind the Curtains", "x": 1205, "y": 370, "security": 2, "enterMs": 400, "exitMs": 300, "maxUses": 2 },
+        { "id": "basket", "type": "basket", "label": "Laundry Basket", "x": 125, "y": 665, "security": 3, "enterMs": 800, "exitMs": 800, "maxUses": 1 }
+      ],
+      "creaky": [
+        { "x": 560, "y": 450, "w": 140, "h": 70 },
+        { "x": 180, "y": 380, "w": 120, "h": 60 }
+      ]
+    },
+    "husband": {
+      "name": "Marcus",
+      "personality": "lazy",
+      "speed": 105,
+      "coneRange": 270,
+      "coneAngle": 70,
+      "hearing": 1,
+      "paranoia": 0.4,
+      "checkEvery": 16,
+      "searchMs": 900,
+      "arriveAfter": 8,
+      "spawn": { "x": 1200, "y": 640 },
+      "patrol": [
+        { "x": 1000, "y": 300 },
+        { "x": 640, "y": 200 },
+        { "x": 250, "y": 320 },
+        { "x": 300, "y": 600 },
+        { "x": 800, "y": 600 }
       ]
     }
   }

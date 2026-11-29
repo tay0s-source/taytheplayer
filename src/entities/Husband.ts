@@ -1,0 +1,269 @@
+import Phaser from 'phaser';
+import type { HusbandData } from '../data/types';
+import {
+  Level, Light, Rect, Vec, CAUGHT_AT, SUSPICIOUS_AT, angleDiff, dist, hasLineOfSight, hears, inCone,
+  levelFor, lightLevel, rayClearFraction, searchChance, sightGain, visibility,
+} from '../systems/detection';
+import type { NavGrid } from '../systems/pathfinding';
+import type { HidingSpot } from './HidingSpot';
+import type { Tay } from './Tay';
+import { colors, fonts, hex } from '../ui/theme';
+
+export interface WorldCtx {
+  nav: NavGrid;
+  blockers: Rect[];
+  lights: Light[];
+  spots: HidingSpot[];
+  tay: Tay;
+  onCaught(reason: 'spotted' | 'found'): void;
+  onArrive(): void;
+}
+
+type State = 'away' | 'patrol' | 'investigate' | 'search' | 'chase' | 'look';
+
+function makeHusbandTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists('husband')) return;
+  const g = scene.add.graphics();
+  g.fillStyle(0x7a2630).fillEllipse(28, 30, 54, 32); // broad shoulders
+  g.fillStyle(0x6b4a3a).fillCircle(28, 28, 13);     // head
+  g.fillStyle(0x222222).fillRect(18, 18, 20, 7);    // cap
+  g.generateTexture('husband', 56, 56);
+  g.destroy();
+}
+
+export class Husband extends Phaser.Physics.Arcade.Sprite {
+  meter = 0;
+  level: Level = 'calm';
+  facing = Math.PI;
+  state: State = 'away';
+  seesTay = false;
+
+  private path: Vec[] = [];
+  private patrolIdx = 0;
+  private waitUntil = 0;
+  private lookBase = Math.PI;
+  private lastKnown: Vec | null = null;
+  private target: Vec | null = null;
+  private queue: HidingSpot[] = [];
+  private current: HidingSpot | null = null;
+  private nextCheck = 0;
+  private repathAt = 0;
+  private lastHeard = 0;
+  private arriveAt: number;
+  private readonly cone: Phaser.GameObjects.Graphics;
+  private readonly icon: Phaser.GameObjects.Text;
+
+  constructor(scene: Phaser.Scene, readonly cfg: HusbandData, private ctx: WorldCtx) {
+    makeHusbandTexture(scene);
+    super(scene, cfg.spawn.x, cfg.spawn.y, 'husband');
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    (this.body as Phaser.Physics.Arcade.Body).setCircle(18, 10, 10);
+    this.setDepth(7).setVisible(false);
+    (this.body as Phaser.Physics.Arcade.Body).enable = false;
+    this.cone = scene.add.graphics().setDepth(6);
+    this.icon = scene.add.text(0, 0, '', {
+      fontFamily: fonts.family, fontSize: '34px', fontStyle: 'bold', color: hex(colors.yellow),
+      stroke: '#000000', strokeThickness: 5,
+    }).setOrigin(0.5).setDepth(20);
+    this.arriveAt = scene.time.now + cfg.arriveAfter * 1000;
+  }
+
+  private get halfAngle() { return Phaser.Math.DegToRad(this.cfg.coneAngle) / 2; }
+
+  /** True if Tay is currently in the cone with clear line of sight. */
+  canSee(p: Vec): boolean {
+    return this.state !== 'away' && inCone(this, this.facing, p, this.cfg.coneRange, this.halfAngle)
+      && hasLineOfSight(this, p, this.ctx.blockers);
+  }
+
+  hearNoise(p: Vec, radius: number) {
+    const now = this.scene.time.now;
+    if (this.state === 'away' || now - this.lastHeard < 400) return;
+    if (!hears(radius, dist(this, p), this.cfg.hearing)) return;
+    this.lastHeard = now;
+    this.meter = Math.min(CAUGHT_AT - 1, this.meter + 6 + radius / 25);
+    if (this.state === 'chase') return;
+    if (this.meter >= SUSPICIOUS_AT) {
+      this.state = 'investigate';
+      this.target = { x: p.x, y: p.y };
+      this.goTo(this.target);
+    } else {
+      // Calm: turn toward the sound and pause.
+      this.lookBase = Math.atan2(p.y - this.y, p.x - this.x);
+      this.path = [];
+      this.waitUntil = now + 900;
+    }
+  }
+
+  /** Saw Tay dive into a spot: go straight there. */
+  noticeHiding(spot: HidingSpot) {
+    this.meter = Math.min(CAUGHT_AT - 1, this.meter + 30);
+    this.queue = [spot];
+    this.current = null;
+    this.waitUntil = 0;
+    this.state = 'search';
+  }
+
+  update(time: number, delta: number) {
+    const dt = delta / 1000;
+    if (this.state === 'away') {
+      if (time >= this.arriveAt) this.arrive(time);
+      return;
+    }
+    this.perceive(dt);
+    this.think(time);
+    this.move(time, dt);
+    this.drawCone();
+    this.drawIcon();
+  }
+
+  private arrive(time: number) {
+    this.state = 'patrol';
+    this.setVisible(true);
+    (this.body as Phaser.Physics.Arcade.Body).enable = true;
+    this.nextCheck = time + this.cfg.checkEvery * 1000;
+    this.goTo(this.cfg.patrol[0]);
+    this.ctx.onArrive();
+  }
+
+  private perceive(dt: number) {
+    const tay = this.ctx.tay;
+    this.seesTay = !tay.hidden && this.canSee(tay);
+    if (this.seesTay) {
+      const stance = tay.moving ? tay.mode : 'idle';
+      const vis = visibility(lightLevel(tay, this.ctx.lights), stance, tay.stealthStat);
+      this.meter += sightGain(dist(this, tay), this.cfg.coneRange, vis) * dt;
+      this.lastKnown = { x: tay.x, y: tay.y };
+    } else {
+      this.meter = Math.max(0, this.meter - (this.state === 'chase' ? 4 : 7) * dt);
+    }
+    this.level = levelFor(this.meter);
+    if (this.meter >= CAUGHT_AT) this.ctx.onCaught('spotted');
+  }
+
+  private think(time: number) {
+    // Sight beats everything once he is suspicious.
+    if (this.seesTay && this.level !== 'calm') {
+      this.state = 'chase';
+      if (time >= this.repathAt) { this.goTo(this.lastKnown!); this.repathAt = time + 300; }
+      return;
+    }
+
+    switch (this.state) {
+      case 'chase':
+        if (!this.path.length) this.searchAround(this.lastKnown ?? this, 1.6, time);
+        break;
+      case 'investigate':
+        if (!this.path.length) this.searchAround(this.target ?? this, 1, time);
+        break;
+      case 'search':
+        this.runSearch(time);
+        break;
+      case 'look':
+        if (time >= this.waitUntil) { this.state = 'patrol'; this.waitUntil = 0; this.goTo(this.cfg.patrol[this.patrolIdx]); }
+        break;
+      case 'patrol':
+        if (time >= this.nextCheck) {
+          this.nextCheck = time + this.cfg.checkEvery * 1000;
+          const pick = Phaser.Utils.Array.Shuffle([...this.ctx.spots])
+            .find((s) => Math.random() < searchChance(s.data.security, this.cfg.paranoia, s.overused));
+          if (pick) { this.queue = [pick]; this.current = null; this.state = 'search'; break; }
+        }
+        if (!this.path.length && time >= this.waitUntil) {
+          if (this.waitUntil === 0) { this.waitUntil = time + 800; this.lookBase = this.facing; }
+          else {
+            this.waitUntil = 0;
+            this.patrolIdx = (this.patrolIdx + 1) % this.cfg.patrol.length;
+            this.goTo(this.cfg.patrol[this.patrolIdx]);
+          }
+        }
+        break;
+    }
+  }
+
+  private searchAround(p: Vec, boost: number, time: number) {
+    this.queue = this.ctx.spots
+      .filter((s) => dist(s.data, p) < 280)
+      .filter((s) => Math.random() < searchChance(s.data.security, this.cfg.paranoia, s.overused) * boost);
+    this.current = null;
+    this.state = 'search';
+    if (!this.queue.length) { this.state = 'look'; this.waitUntil = time + 1500; this.lookBase = this.facing; }
+  }
+
+  private runSearch(time: number) {
+    if (!this.current) {
+      this.current = this.queue.shift() ?? null;
+      if (!this.current) { this.state = 'look'; this.waitUntil = time + 1200; this.lookBase = this.facing; return; }
+      this.waitUntil = 0;
+      this.goTo(this.current.data);
+      return;
+    }
+    if (this.path.length) return;
+    if (this.waitUntil === 0) {
+      this.waitUntil = time + this.cfg.searchMs;
+      this.lookBase = Math.atan2(this.current.data.y - this.y, this.current.data.x - this.x);
+      this.current.flashSearched(this.scene);
+      return;
+    }
+    if (time >= this.waitUntil) {
+      if (this.current.occupied) { this.ctx.onCaught('found'); return; }
+      this.current = null;
+      this.waitUntil = 0;
+    }
+  }
+
+  private goTo(p: Vec) {
+    this.path = this.ctx.nav.findPath(this, p) ?? [];
+  }
+
+  private move(time: number, dt: number) {
+    const mult = this.level === 'alert' ? 1.45 : this.level === 'suspicious' ? 1.15 : 1;
+    const speed = this.cfg.speed * mult;
+    while (this.path.length && dist(this, this.path[0]) < 8) this.path.shift();
+    let desired = this.lookBase;
+    if (this.path.length) {
+      const n = this.path[0];
+      desired = Math.atan2(n.y - this.y, n.x - this.x);
+      this.setVelocity(Math.cos(desired) * speed, Math.sin(desired) * speed);
+      this.lookBase = desired;
+    } else {
+      this.setVelocity(0, 0);
+      desired = this.lookBase + Math.sin(time * 0.0025) * 0.8; // scanning the room
+    }
+    const turn = 5 * dt;
+    const d = angleDiff(this.facing, desired);
+    this.facing += Phaser.Math.Clamp(d, -turn, turn);
+    this.rotation = this.facing + Math.PI / 2;
+  }
+
+  private drawCone() {
+    const g = this.cone.clear();
+    const col = this.level === 'alert' ? colors.red : this.level === 'suspicious' ? colors.yellow : colors.green;
+    const rays = 28;
+    const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(this.x, this.y)];
+    for (let i = 0; i <= rays; i++) {
+      const a = this.facing - this.halfAngle + (2 * this.halfAngle * i) / rays;
+      const end = { x: this.x + Math.cos(a) * this.cfg.coneRange, y: this.y + Math.sin(a) * this.cfg.coneRange };
+      const f = rayClearFraction(this, end, this.ctx.blockers);
+      pts.push(new Phaser.Math.Vector2(this.x + (end.x - this.x) * f, this.y + (end.y - this.y) * f));
+    }
+    g.fillStyle(col, 0.16).fillPoints(pts, true);
+    g.lineStyle(1, col, 0.45).strokePoints(pts, true);
+  }
+
+  private drawIcon() {
+    const want = this.level === 'alert' ? '!' : this.level === 'suspicious' ? '?' : '';
+    if (want !== this.icon.text) {
+      this.icon.setText(want).setColor(hex(want === '!' ? colors.red : colors.yellow));
+      if (want) this.scene.tweens.add({ targets: this.icon, scale: { from: 1.8, to: 1 }, duration: 250, ease: 'Back.Out' });
+    }
+    this.icon.setPosition(this.x, this.y - 44);
+  }
+
+  destroy(fromScene?: boolean) {
+    this.cone.destroy();
+    this.icon.destroy();
+    super.destroy(fromScene);
+  }
+}

@@ -17,6 +17,11 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
   mode: MoveMode = 'walk';
   moving = false;
   speedStat = 5;
+  stealthStat = 5;
+  /** Inside a hiding spot: invisible to sight, cannot move. */
+  hidden = false;
+  /** Busy (entering/exiting a spot, caught): ignores input. */
+  locked = false;
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
 
@@ -35,6 +40,11 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
   }
 
   update() {
+    if (this.locked || this.hidden) {
+      this.setVelocity(0, 0);
+      this.moving = false;
+      return;
+    }
     const pad = this.scene.input.gamepad?.pad1;
     let x = 0, y = 0;
     if (this.cursors.left.isDown || this.keys.A.isDown) x -= 1;
