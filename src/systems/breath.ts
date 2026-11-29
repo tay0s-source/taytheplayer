@@ -1,10 +1,12 @@
 export type BreathPhase = 'ready' | 'hold' | 'release' | 'success' | 'found';
 
-export function breathWindow(security: number, stealth: number) {
+export function breathWindow(security: number, stealth: number, windowScale = 1) {
+  const suspicionMs = 2800 - security * 150 - stealth * 50;
+  const lungMs = 2850 + security * 75 + stealth * 45;
   return {
-    readyMs: 950,
-    suspicionMs: 2800 - security * 150 - stealth * 50,
-    lungMs: 2850 + security * 75 + stealth * 45,
+    readyMs: 950 * windowScale,
+    suspicionMs,
+    lungMs: suspicionMs + (lungMs - suspicionMs) * windowScale,
   };
 }
 

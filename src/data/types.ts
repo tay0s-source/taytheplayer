@@ -1,6 +1,8 @@
 import type { HusbandLook, WomanLook } from '../ui/characterArt';
 import type { RoomTheme } from '../ui/roomArt';
 import type { Rect, Vec } from '../systems/detection';
+import type { Challenge } from '../systems/challenges';
+import type { RoomEvent } from '../systems/events';
 
 export interface Furniture extends Rect { type: string }
 
@@ -64,6 +66,9 @@ export interface StageData {
   parTime: number;
   distractions: number;
   story: string;
+  storyPanels?: string[];
+  events?: RoomEvent[];
+  challenges?: Challenge[];
   /** Final-stage stealth: no charm, just reach the woman / an exit. */
   reach?: boolean;
   room: RoomData;

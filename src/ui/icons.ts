@@ -34,6 +34,19 @@ export function icon(scene: Phaser.Scene, glyph: string, x: number, y: number, t
         path(9, 12, 11, 10); path(13, 14, 15, 12); c.stroke(); break;
       case 'phone':
         box(7, 3, 10, 18); path(10, 18, 14, 18); path(3, 8, 3, 15); path(21, 8, 21, 15); c.stroke(); break;
+      case 'pizza':
+        path(3, 7, 20, 4, 13, 22, 3, 7); path(4, 10, 18, 7); c.stroke();
+        c.beginPath(); c.arc(12, 12, 1.3, 0, Math.PI * 2); c.fill(); break;
+      case 'paw':
+        for (const [x, y] of [[5, 9], [9, 5], [15, 5], [19, 9]]) {
+          c.beginPath(); c.ellipse(x, y, 1.8, 2.6, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.beginPath(); c.ellipse(12, 16, 6, 4, 0, 0, Math.PI * 2); c.fill(); break;
+      case 'lamp':
+        path(7, 4, 17, 4, 21, 14, 3, 14, 7, 4); path(12, 14, 12, 21); path(7, 21, 17, 21); c.stroke(); break;
+      case 'medal':
+        path(6, 2, 10, 10, 14, 10, 18, 2); path(10, 2, 12, 7, 14, 2);
+        c.moveTo(18, 16); c.arc(12, 16, 6, 0, Math.PI * 2); c.stroke(); break;
       case 'bed':
         path(3, 5, 3, 20); path(21, 11, 21, 20); box(3, 10, 18, 7); box(5, 7, 6, 3); c.stroke(); break;
       case 'wardrobe': case 'closet':

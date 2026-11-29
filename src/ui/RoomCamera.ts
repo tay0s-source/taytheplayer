@@ -3,6 +3,7 @@ import type { Tay } from '../entities/Tay';
 import type { Level, Vec } from '../systems/detection';
 import { firstFrame } from './characterArt';
 import { colors } from './theme';
+import { detectionColor } from './detectionPalette';
 
 const FOLLOW_ZOOM = 1.75;
 const WIDE_ZOOM = 1.1;
@@ -93,7 +94,7 @@ export class EdgeIndicator {
 
     const distance = Math.hypot(actor.x - Phaser.Math.Clamp(actor.x, view.left, view.right),
       actor.y - Phaser.Math.Clamp(actor.y, view.top, view.bottom));
-    const base = level === 'alert' ? colors.red : level === 'suspicious' ? colors.yellow : level ? 0x8ff6da : 0xff9bd4;
+    const base = level ? detectionColor(level, level === 'alert' ? colors.red : level === 'suspicious' ? colors.yellow : 0x8ff6da) : 0xff9bd4;
     const fade = Phaser.Math.Clamp(distance / 360, 0, 1);
     const tint = Phaser.Display.Color.IntegerToColor(base).darken(fade * 27).color;
     if (this.tint !== tint) {

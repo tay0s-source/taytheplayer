@@ -2,6 +2,9 @@
 import Phaser from 'phaser';
 import type { WomanData } from '../data/types';
 import { women, type WomanLook } from './characterArt';
+import { darkenSkin, defaultLook, hairColors, lookKey, skinTones, type TayLook } from '../systems/look';
+import { drawTayHair } from './tayHair';
+import { retainTayTexture } from './tayTextures';
 
 export type Expression = 'neutral' | 'smile' | 'hurt';
 export interface BustStyle {
@@ -10,11 +13,15 @@ export interface BustStyle {
   outfit: string;
   accent: string;
   look?: WomanLook;
+  tayLook?: TayLook;
   scale?: number;
   expression?: Expression;
 }
 
-export const TAY_BUST: BustStyle = { skin: '#d9a679', hair: '#2a1a12', outfit: '#2e294d', accent: '#aa6fff' };
+export function tayBust(look: TayLook = defaultLook): BustStyle {
+  return { skin: skinTones[look.skin], hair: hairColors[look.color].base, outfit: '#2e294d', accent: '#aa6fff', tayLook: look };
+}
+export const TAY_BUST = tayBust();
 export const RYANNA_BUST: BustStyle = { skin: '#a26342', hair: '#291622', outfit: '#ffc94a', accent: '#f29d54', look: 'curls' };
 
 export function womanBust(woman: Pick<WomanData, 'color' | 'look'>): BustStyle {
@@ -30,7 +37,8 @@ function shade(color: string, value: number) {
 }
 
 function portraitTexture(scene: Phaser.Scene, s: BustStyle, expression: Expression) {
-  const key = ['bust', s.look ?? 'tay', s.skin, s.hair, s.outfit, s.accent, expression].join('-');
+  const key = ['bust', s.look ?? 'tay', s.tayLook && lookKey(s.tayLook), s.skin, s.hair, s.outfit, s.accent, expression].join('-');
+  if (s.tayLook) retainTayTexture(scene, key, 'bust');
   if (scene.textures.exists(key)) return key;
   const resolution = 2;
   const tex = scene.textures.createCanvas(key, 210 * resolution, 230 * resolution)!;
@@ -143,8 +151,8 @@ function portraitTexture(scene: Phaser.Scene, s: BustStyle, expression: Expressi
         line('#8fe3ec', 2.2, () => { c.moveTo(x, 82); c.lineTo(x, 96); });
       }
     }
-  } else {
-    face('#493027', () => {
+  } else if (!s.tayLook || s.tayLook.hair === 'shortFade') {
+    face(darkenSkin(s.skin, 0.60), () => {
       c.moveTo(56, 86); c.lineTo(52, 64); c.quadraticCurveTo(53, 24, 102, 22);
       c.quadraticCurveTo(142, 21, 153, 60); c.lineTo(149, 81); c.lineTo(139, 57);
       c.quadraticCurveTo(107, 63, 76, 61); c.lineTo(64, 88);
@@ -153,13 +161,26 @@ function portraitTexture(scene: Phaser.Scene, s: BustStyle, expression: Expressi
       c.moveTo(55, 63); c.quadraticCurveTo(58, 25, 103, 24);
       c.quadraticCurveTo(138, 24, 149, 53); c.quadraticCurveTo(109, 60, 75, 55); c.lineTo(62, 68);
     }, false);
-    for (let i = 0; i < 5; i++) line(i === 0 ? '#95644e' : '#674634', 1.85, () => {
+    const hairColor = hairColors[s.tayLook?.color ?? defaultLook.color];
+    for (let i = 0; i < 5; i++) line('ends' in hairColor && i < 2 ? hairColor.ends : shade(s.hair, i === 0 ? 32 : 19), 1.85, () => {
       c.moveTo(61 + i, 46 + i * 3);
       c.bezierCurveTo(89, 18 + i * 5, 107, 45 + i * 2, 134 + i, 40 + i * 3);
     });
-    line('#48303a', 2.65, () => { c.moveTo(73, 113); c.quadraticCurveTo(98, 151, 133, 126); c.lineTo(143, 109); });
+  } else if (s.tayLook.hair === 'bald') {
+    ellipse(99, 54, 17, 4, '#fff1d84d');
+  } else {
+    drawTayHair(c, s.tayLook, s.skin, 104, 52, 4.85, 3.8);
   }
 
+  if (s.tayLook?.beard === 'line' || s.tayLook?.beard === 'full') {
+    line(darkenSkin(s.skin, 0.59), s.tayLook.beard === 'full' ? 9 : 2.65, () => {
+      c.moveTo(73, 113); c.quadraticCurveTo(98, 151, 133, 126); c.lineTo(143, 109);
+    });
+  }
+  if (s.tayLook?.beard === 'full' || s.tayLook?.beard === 'goatee') {
+    ellipse(111, 131, s.tayLook.beard === 'full' ? 13 : 6.5, 5, darkenSkin(s.skin, 0.62));
+    line(darkenSkin(s.skin, 0.59), 2.7, () => { c.moveTo(101, 110); c.quadraticCurveTo(112, 106, 122, 109); });
+  }
   for (const [x, y, side] of [[86, 91, -1], [128, 88, 1]]) {
     line(ink, 3.1, () => {
       c.moveTo(x - 8, y - 11 + (expression === 'hurt' ? -side * 3 : 1));
@@ -172,6 +193,11 @@ function portraitTexture(scene: Phaser.Scene, s: BustStyle, expression: Expressi
       ellipse(x + (s.look ? -1.1 : 1.7), y, 2.9, 3.6, '#332135');
       ellipse(x + (s.look ? -1.8 : 1), y - 1.2, 0.9, 0.9, '#fff8e9');
     }
+  }
+  if (s.tayLook) {
+    const mole = darkenSkin(s.skin, 0.45);
+    ellipse(130, 96.6, 1.05, 0.95, mole);
+    ellipse(130, 99.3, 1.05, 0.95, mole);
   }
   if (s.look === 'glasses') {
     for (const x of [86, 128]) line('#52284c', 3.5, () => c.roundRect(x - 13, 79, 26, 18, 5));

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { breathPhase, breathWindow } from '../systems/breath';
 import { colors, fonts, hex } from './theme';
+import { settings } from '../systems/settings';
 
 export class BreathChallenge {
   private panel: Phaser.GameObjects.Container;
@@ -13,6 +14,7 @@ export class BreathChallenge {
   private holdAt: number | null = null;
   private nextBeat = 0;
   private finish?: (success: boolean) => void;
+  private pressed: number | null = null;
 
   constructor(private scene: Phaser.Scene) {
     const label = (y: number, text: string, size: number) => scene.add.text(0, y, text, {
@@ -21,18 +23,23 @@ export class BreathChallenge {
     this.title = label(-62, '', 26);
     this.bars = scene.add.graphics();
     this.panel = scene.add.container(scene.scale.width / 2, scene.scale.height / 2, [
-      scene.add.rectangle(0, 0, 460, 185, colors.navy, 0.97).setStrokeStyle(2, colors.red),
+      scene.add.rectangle(0, 0, 460, 185, colors.navy, 0.97).setStrokeStyle(2, colors.red)
+        .setInteractive().on('pointerdown', (p: Phaser.Input.Pointer) => { if (this.active) this.pressed = p.id; }),
       this.bars, this.title, label(-24, 'HEARTBEAT · SUSPICION', 14), label(34, 'AIR LEFT', 14),
     ]).setDepth(46).setVisible(false);
     this.keys = scene.input.keyboard!.addKey('SPACE');
+    const release = (p: Phaser.Input.Pointer) => { if (p.id === this.pressed) this.pressed = null; };
+    scene.input.on('pointerup', release).on('pointerupoutside', release);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.off('pointerup', release).off('pointerupoutside', release));
   }
 
   get active() { return !!this.finish; }
 
-  start(security: number, stealth: number, finish: (success: boolean) => void) {
-    this.window = breathWindow(security, stealth);
+  start(security: number, stealth: number, finish: (success: boolean) => void, scale = 1) {
+    this.window = breathWindow(security, stealth, scale);
     this.elapsed = this.nextBeat = 0;
     this.holdAt = null;
+    this.pressed = null;
     this.finish = finish;
     this.panel.setVisible(true);
     this.update(0);
@@ -41,7 +48,7 @@ export class BreathChallenge {
   update(delta: number) {
     if (!this.finish) return;
     this.elapsed += delta;
-    const holding = this.keys.isDown || !!this.scene.input.gamepad?.pad1?.A;
+    const holding = this.pressed !== null || this.keys.isDown || !!this.scene.input.gamepad?.pad1?.A;
     if (holding && this.holdAt === null && this.elapsed < this.window.readyMs) this.holdAt = this.elapsed;
     const held = this.holdAt === null ? null : this.elapsed - this.holdAt;
     const phase = breathPhase(this.window, this.elapsed, held, holding);
@@ -58,10 +65,10 @@ export class BreathChallenge {
       this.nextBeat = this.elapsed + 430 + 290 * (1 - suspicion);
       sfx.play('beat');
     }
-    this.title.setText(phase === 'release' ? 'BREATHE! Release now' : 'Hold SPACE / A');
+    this.title.setText(phase === 'release' ? 'BREATHE! Release now' : 'Touch and hold / SPACE / A');
     this.bars.clear()
       .fillStyle(0x352849).fillRect(-175, -5, 350, 14).fillRect(-175, 52, 350, 14)
-      .fillStyle(colors.red, 0.65 + 0.35 * Math.cos(this.elapsed / 54)).fillRect(-175, -5, 350 * suspicion, 14)
+      .fillStyle(colors.red, settings.reducedMotion ? 0.9 : 0.65 + 0.35 * Math.cos(this.elapsed / 54)).fillRect(-175, -5, 350 * suspicion, 14)
       .fillStyle(colors.green).fillRect(-175, 52, 350 * air, 14);
   }
 }

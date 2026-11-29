@@ -7,6 +7,9 @@
     "parTime": 150,
     "distractions": 3,
     "story": "Tay's phone buzzes. Jasmine: \"Marcus is out bowling. Come through?\" Easy night. Easy money. Easy everything.",
+    "storyPanels": ["Tay's phone buzzes.", "Jasmine: \"Marcus is out bowling. Come through?\"", "Easy night. Easy money. Easy everything."],
+    "events": ["pizza", "pet", "flicker"],
+    "challenges": ["neverHide", "noEscapes", "cuddleUnseen"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -247,6 +250,9 @@
     "parTime": 160,
     "distractions": 3,
     "story": "At the gym juice bar, somebody mentions a woman named Ryanna. \"She doesn't play games,\" they laugh. Tay laughs too. Mostly.",
+    "storyPanels": ["At the gym juice bar, somebody mentions a woman named Ryanna.", "\"She doesn't play games,\" they laugh.", "Tay laughs too. Mostly."],
+    "events": ["speaker", "pizza", "neighbor"],
+    "challenges": ["underPar", "dancePerfect", "noThrows"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -484,6 +490,9 @@
     "parTime": 170,
     "distractions": 2,
     "story": "Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party. He doesn't scroll back. ...He scrolls back.",
+    "storyPanels": ["Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party.", "He doesn't scroll back.", "...He scrolls back."],
+    "events": ["pet", "neighbor", "speaker"],
+    "challenges": ["noThrows", "cuddleUnseen"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -730,6 +739,9 @@
     "parTime": 180,
     "distractions": 2,
     "story": "Sofia paints portraits. \"Who's that?\" Tay asks. \"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\" Huh.",
+    "storyPanels": ["Sofia paints portraits. \"Who's that?\" Tay asks.", "\"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\"", "Huh."],
+    "events": ["neighbor", "flicker", "speaker"],
+    "challenges": ["neverHide", "underPar", "noEscapes"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -977,6 +989,9 @@
     "parTime": 190,
     "distractions": 2,
     "story": "Silk sheets, gold faucets, a chandelier the size of a car. And Tay feels... nothing. Funny how the biggest rooms feel the emptiest.",
+    "storyPanels": ["Silk sheets, gold faucets, a chandelier the size of a car.", "And Tay feels... nothing. Funny how the biggest rooms feel the emptiest."],
+    "events": ["pizza", "flicker", "pet"],
+    "challenges": ["noEscapes", "dancePerfect"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1224,6 +1239,9 @@
     "parTime": 200,
     "distractions": 1,
     "story": "Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\" Rude. Accurate.",
+    "storyPanels": ["Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\"", "Rude. Accurate."],
+    "events": ["pet", "speaker", "neighbor"],
+    "challenges": ["noThrows", "underPar", "cuddleUnseen"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1463,6 +1481,9 @@
     "parTime": 210,
     "distractions": 1,
     "story": "Last party of the season. Somebody says Ryanna will be at the gallery Friday. Tay already knows he's going. He just has to get through tonight.",
+    "storyPanels": ["Last party of the season. Somebody says Ryanna will be at the gallery Friday.", "Tay already knows he's going.", "He just has to get through tonight."],
+    "events": ["flicker", "speaker", "pizza"],
+    "challenges": ["neverHide", "noEscapes", "dancePerfect"],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1703,6 +1724,9 @@
     "distractions": 2,
     "reach": true,
     "story": "",
+    "storyPanels": ["Friday. Tay makes it to the gallery before he can talk himself out of it.", "Across the room, Ryanna looks up from a painting.", "\"Tay, right?\" For once, he hasn't planned what to say."],
+    "events": ["flicker", "speaker", "neighbor"],
+    "challenges": ["noThrows", "noEscapes", "underPar"],
     "room": {
       "width": 1280,
       "height": 720,

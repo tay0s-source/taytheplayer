@@ -11,7 +11,11 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
   await page.evaluate(() => localStorage.clear());
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
 
-  // Title -> StageSelect via the menu
+  // New-game setup offers Normal and lets Tay keep his default look.
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('NewGame'));
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Barber'));
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('StageSelect'));
 
@@ -23,9 +27,11 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
         const t0 = Date.now();
         while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
       };
-      // Map: select this stage, open its story card, start it.
+      // Map: select the stage and skip its comic.
       const map = g.scene.getScene('StageSelect');
-      map.sel = order - 1; map.refresh(); map.go(); await sleep(100); map.go();
+      map.sel = order - 1; map.refresh(); map.go();
+      await until(() => g.scene.isActive('Cutscene'));
+      g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ESC');
       await until(() => g.scene.isActive('Room'));
       await sleep(200);
       const room = g.scene.getScene('Room');
@@ -60,12 +66,15 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
       await sleep(300);
       g.scene.getScene('Results').input.keyboard.emit('keydown-ENTER');
       await until(() => g.scene.isActive('StageSelect'));
-      const save = JSON.parse(localStorage.getItem('taytheplayer.save.v1')!);
-      return { charm, unlocked: save.unlockedStage, stars: save.stageStars[`stage${order}`], cash: save.cash };
+      const save = JSON.parse(localStorage.getItem('taytheplayer.save.slot.1')!);
+      return { charm, unlocked: save.unlockedStage, stars: save.stageStars[`stage${order}`], cash: save.cash,
+        resultMode: save.gallery.results[`stage${order}`].mode, medals: save.medals[`stage${order}`] };
     }, n);
     expect(result.charm, `stage${n} charm`).toBeGreaterThanOrEqual(100);
     expect(result.unlocked, `stage${n} unlock`).toBe(n + 1);
     expect(result.stars, `stage${n} stars`).toBe(3);
+    expect(result.resultMode).toBe('Normal');
+    expect(result.medals.length).toBeGreaterThan(0);
   }
 
   // Ryanna: honest choices, clean stealth run, good ending.
@@ -78,6 +87,8 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     };
     const map = g.scene.getScene('StageSelect');
     map.sel = 7; map.refresh(); map.go();
+    await until(() => g.scene.isActive('Cutscene'));
+    g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ESC');
     await until(() => g.scene.isActive('Ryanna'));
     const honest = async () => {
       await until(() => g.scene.isActive('Dialogue'));
@@ -102,10 +113,13 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     await until(() => g.scene.isActive('Ryanna'));
     await honest(); // Part 4
     await until(() => g.scene.isActive('Ending'));
-    const save = JSON.parse(localStorage.getItem('taytheplayer.save.v1')!);
-    return { trust: g.registry.get('ryanna').trust, endingSeen: save.endingSeen };
+    const save = JSON.parse(localStorage.getItem('taytheplayer.save.slot.1')!);
+    return { trust: g.registry.get('ryanna').trust, endingSeen: save.endingSeen, achievements: save.achievements,
+      gallery: { ryanna: Object.keys(save.gallery.ryanna), good: save.gallery.endings.good } };
   });
   expect(ending.trust).toBeGreaterThanOrEqual(85);
   expect(ending.endingSeen).toBe(true);
+  expect(ending.achievements).toEqual(expect.arrayContaining(['ghost', 'smoothOperator', 'reformed']));
+  expect(ending.gallery).toEqual({ ryanna: ['0', '1', '2', '3'], good: ending.trust });
   expect(errors).toEqual([]);
 });

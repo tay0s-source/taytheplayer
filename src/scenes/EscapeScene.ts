@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { settings } from '../systems/settings';
+import { shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import bluffs from '../data/bluffs.json';
 import type { ExitData } from '../data/types';
@@ -25,6 +25,7 @@ export interface EscapeInit {
   distractions: number;
   route: ExitData;
   routeDistance: number;
+  odds?: number;
   onResult(r: EscapeResult): void;
 }
 
@@ -48,15 +49,17 @@ export class EscapeScene extends Phaser.Scene {
   private mash = 0;
   private phaseEnd = 0;
   private dive = { pos: 0, dir: 1, start: 0, width: 0.2 };
+  private tap?: ReturnType<typeof menuCard>;
 
   constructor() { super('Escape'); }
 
   create(data: EscapeInit) {
     this.cfg = data && 'onResult' in data ? data : DEFAULT_INIT;
+    this.tap = undefined;
     this.phase = 'menu';
     this.sel = 0;
     const { width: W, height: H } = this.scale;
-    this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55);
+    this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55).setInteractive();
     this.optionCards = [];
     const lines = this.add.graphics();
     for (let i = 0; i < 43; i++) {
@@ -91,7 +94,7 @@ export class EscapeScene extends Phaser.Scene {
       else if (b.index === 0) this.press();
     });
 
-    if (settings.shake) this.cameras.main.shake(250, 0.01);
+    if (shakeEnabled()) this.cameras.main.shake(250, 0.01);
     sfx.play('caught');
     this.showMenu();
   }
@@ -125,7 +128,7 @@ export class EscapeScene extends Phaser.Scene {
 
   /** Space / E / A: mash, dive timing, or confirm in menus. */
   private press() {
-    if (this.phase === 'mash') this.mash += mashFill(this.cfg.escapeStat);
+    if (this.phase === 'mash') this.mash += mashFill(this.cfg.escapeStat) * (this.cfg.odds ?? 1);
     else if (this.phase === 'dive') this.resolveDive();
     else this.confirm();
   }
@@ -153,7 +156,8 @@ export class EscapeScene extends Phaser.Scene {
     this.mash = 25;
     this.phaseEnd = this.time.now + MASH_TIME_MS;
     this.title.setText('BREAK FREE!');
-    this.sub.setText('Mash SPACE (or A)!');
+    this.sub.setText('Tap quickly, or mash SPACE or A.');
+    this.tapAction('Tap to break free');
   }
 
   // ---- Bluff ----
@@ -163,24 +167,31 @@ export class EscapeScene extends Phaser.Scene {
     this.sub.setText(`${this.cfg.husbandName} is waiting for an explanation...`);
     const lines = availableBluffs(bluffs as BluffLine[], this.cfg.perks);
     this.setOptions(lines.map((l) => {
-      const p = bluffChance(this.cfg.charmStat, this.cfg.escapeStat, this.cfg.paranoia, l.bonus);
+      const p = Math.min(0.99, bluffChance(this.cfg.charmStat, this.cfg.escapeStat, this.cfg.paranoia, l.bonus) * (this.cfg.odds ?? 1));
       return { label: `${l.text}  [${Math.round(p * 100)}%]`, run: () => this.resolve(Math.random() < p, 'bluff', 'He did not buy it.') };
     }));
   }
 
   // ---- Distraction ----
   private distract() {
-    this.resolve(Math.random() < DISTRACT_CHANCE, 'distract', 'The alarm was on silent. Oops.');
+    this.resolve(Math.random() < Math.min(0.99, DISTRACT_CHANCE * (this.cfg.odds ?? 1)), 'distract', 'The alarm was on silent. Oops.');
   }
 
   // ---- Dive for a route ----
   private startDive() {
     this.setOptions([]);
     this.phase = 'dive';
-    this.dive = { pos: 0, dir: 1, start: Math.random() * 0.6 + 0.2, width: diveWindow(this.cfg.escapeStat, this.cfg.routeDistance) };
+    this.dive = { pos: 0, dir: 1, start: Math.random() * 0.6 + 0.2,
+      width: diveWindow(this.cfg.escapeStat, this.cfg.routeDistance) * (this.cfg.odds ?? 1) };
     this.dive.start = Math.min(this.dive.start, 1 - this.dive.width);
     this.title.setText(`DIVE FOR THE ${this.cfg.route.label.toUpperCase()}!`);
-    this.sub.setText('Press SPACE when the marker hits the gold zone.');
+    this.sub.setText('Tap or press SPACE when the marker hits the gold zone.');
+    this.tapAction('Dive now');
+  }
+
+  private tapAction(label: string) {
+    this.tap = menuCard(this, this.scale.width / 2, this.scale.height / 2 + 139, 350, 62, { label });
+    this.tap.group.on('pointerdown', () => this.press());
   }
 
   private resolveDive() {
@@ -190,6 +201,8 @@ export class EscapeScene extends Phaser.Scene {
 
   private resolve(ok: boolean, kind: 'free' | 'bluff' | 'distract' | 'route', failWhy: string) {
     this.phase = 'result';
+    this.tap?.group.destroy();
+    this.tap = undefined;
     this.setOptions([]);
     this.gfx.clear();
     const result: EscapeResult = !ok ? { kind: 'fail', why: failWhy }
@@ -200,7 +213,7 @@ export class EscapeScene extends Phaser.Scene {
     };
     this.title.setText(ok ? 'ESCAPED!' : 'BUSTED!').setColor(hex(ok ? colors.green : colors.red));
     this.sub.setText(ok ? msg[kind] : failWhy);
-    if (settings.shake) this.cameras.main.shake(ok ? 120 : 400, ok ? 0.004 : 0.012);
+    if (shakeEnabled()) this.cameras.main.shake(ok ? 120 : 400, ok ? 0.004 : 0.012);
     sfx.play(ok ? 'escape' : 'caught');
     this.time.delayedCall(1300, () => {
       this.cfg.onResult(result);

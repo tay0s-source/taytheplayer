@@ -7,7 +7,7 @@ import { glass } from '../ui/menuArt';
 export interface DanceInit {
   maxCharm: number;
   onStomp(): void;
-  onEnd(charm: number): void;
+  onEnd(charm: number, perfect: boolean): void;
 }
 
 const LANES = ['←', '↓', '↑', '→'];
@@ -36,7 +36,8 @@ export class DanceScene extends Phaser.Scene {
     glass(this, x, 380, 420, 401, colors.magenta, 18, true).setAlpha(0.95);
     LANES.forEach((_, i) => {
       this.add.rectangle(this.laneX(i), 402, 61, 262, i % 2 ? 0x2a1742 : 0x211b3e, 0.87)
-        .setStrokeStyle(1, 0x685692, 0.72);
+        .setStrokeStyle(1, 0x685692, 0.72).setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => this.hit(i));
       glass(this, this.laneX(i), HIT_Y, 56, 42, colors.magenta, 11);
     });
     this.add.text(x, 206, 'SLOW DANCE', { fontFamily: fonts.display, fontSize: '22px', color: '#ffe1ed' }).setOrigin(0.5);
@@ -100,7 +101,7 @@ export class DanceScene extends Phaser.Scene {
     }
     if (this.elapsed > this.beat(PATTERN.length - 1) + 680) {
       this.done = true;
-      this.data_?.onEnd(danceCharm(this.grades, this.data_.maxCharm));
+      this.data_?.onEnd(danceCharm(this.grades, this.data_.maxCharm), this.grades.every((grade) => grade === 'Perfect'));
       this.scene.stop();
     }
   }

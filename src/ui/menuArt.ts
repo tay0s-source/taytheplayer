@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { colors, fonts, hex } from './theme';
+import { settings } from '../systems/settings';
 
 export function glass(scene: Phaser.Scene, x: number, y: number, w: number, h: number,
   accent: number = colors.magenta, radius = 15, selected = false) {
@@ -41,6 +42,7 @@ export function menuCard(scene: Phaser.Scene, x: number, y: number, w: number, h
   let scale: Phaser.Tweens.Tween | undefined;
   const animate = (value: number) => {
     scale?.stop();
+    if (settings.reducedMotion) { group.setScale(1); return; }
     scale = scene.tweens.add({ targets: group, scale: value, duration: 120, ease: 'Quad.Out' });
   };
   group.on('pointerdown', () => animate(0.97));

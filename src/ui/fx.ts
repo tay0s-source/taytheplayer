@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Level, Vec } from '../systems/detection';
-import { settings } from '../systems/settings';
+import { shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import { colors, fonts, hex } from './theme';
 import { softLight } from './lighting';
@@ -93,7 +93,7 @@ export class RoomFx {
   }
 
   punch(scale: number, duration: number) {
-    if (!settings.shake) return;
+    if (!shakeEnabled()) return;
     this.zoom?.stop();
     const from = this.zoomScale;
     this.zoom = this.scene.tweens.addCounter({

@@ -8,6 +8,7 @@ import { softLight } from '../ui/lighting';
 import { sparkle } from '../ui/fx';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, vignette } from '../ui/backdrop';
+import { sceneButton } from '../ui/sceneButton';
 
 /** Browse, buy and equip fits and accessories with stage cash. */
 export class WardrobeScene extends Phaser.Scene {
@@ -38,14 +39,17 @@ export class WardrobeScene extends Phaser.Scene {
     glass(this, 235, 365, 380, 602, colors.magenta, 18);
     glass(this, 838, 365, 785, 602, colors.purple, 18);
     glow(this.add.text(52, 38, 'WARDROBE', { fontFamily: fonts.display, fontSize: '38px', color: hex(colors.magenta) }));
+    sceneButton(this, 595, 73, 195, 'Barber & Style', () => this.scene.start('Barber'), 44);
+    sceneButton(this, 777, 73, 139, 'Back', () => this.scene.start('Title'), 44);
     vignette(this, 50, 0.45);
     this.cashText = this.add.text(W - 73, 84, '', f(28, hex(colors.gold), true)).setOrigin(1, 0);
-    this.add.text(W / 2, 690, 'Up/Down: browse   Enter: buy / equip   Esc: back', f(16, '#9a8cc9')).setOrigin(0.5);
+    this.add.text(W / 2, 690, 'Up/Down: browse   Enter: buy / equip   Tab / Y: Barber & Style   Esc: back', f(16, '#9a8cc9')).setOrigin(0.5);
 
     this.add.image(235, 277, softLight(this, 0x9749f7)).setDisplaySize(380, 370).setAlpha(0.48);
     this.add.ellipse(235, 448, 235, 56, 0x0f0b21, 0.74).setStrokeStyle(1, colors.magenta, 0.73);
     this.add.ellipse(235, 442, 187, 38, 0x33204c).setStrokeStyle(1, colors.purple, 0.76);
-    this.preview = this.add.sprite(235, 322, makeTayArt(this, this.save.equippedOutfit, this.save.equippedAccessory, 160), firstFrame).setScale(1.87);
+    this.preview = this.add.sprite(235, 322, makeTayArt(this, this.save.equippedOutfit, this.save.equippedAccessory, 96, this.save.look), firstFrame)
+      .setDisplaySize(299, 299);
     this.rows = OUTFITS.map((outfit, i) => {
       const row = menuCard(this, 837, 149 + i * 57, 700, 46, { left: true, fontSize: 21, accent: colors.gold });
       row.group.on('pointerover', () => { this.sel = i; this.refresh(); })
@@ -72,11 +76,15 @@ export class WardrobeScene extends Phaser.Scene {
     kb.on('keydown-DOWN', () => this.move(1));
     kb.on('keydown-S', () => this.move(1));
     kb.on('keydown-ENTER', () => this.activate());
+    kb.addCapture('TAB');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeCapture('TAB'));
+    kb.on('keydown-TAB', () => this.scene.start('Barber'));
     kb.on('keydown-ESC', () => this.scene.start('Title'));
     this.input.gamepad?.on('down', (_p: unknown, b: Phaser.Input.Gamepad.Button) => {
       if (b.index === 12) this.move(-1);
       else if (b.index === 13) this.move(1);
       else if (b.index === 0) this.activate();
+      else if (b.index === 3) this.scene.start('Barber');
       else if (b.index === 1) this.scene.start('Title');
     });
     this.refresh();
@@ -139,7 +147,7 @@ export class WardrobeScene extends Phaser.Scene {
     const fit = o.slot === 'fit' ? o.id : s.equippedOutfit;
     const acc = o.slot === 'accessory' ? o.id : s.equippedAccessory;
     this.previewAccessory = acc;
-    const key = makeTayArt(this, fit, acc, 160);
+    const key = makeTayArt(this, fit, acc, 96, s.look);
     if (this.preview.texture.key !== key) this.preview.setTexture(key, firstFrame);
     animateCharacter(this.preview, 'walk', 0.25);
     const now = loadout(s.equippedOutfit, s.equippedAccessory).stats;

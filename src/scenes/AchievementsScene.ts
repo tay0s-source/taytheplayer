@@ -1,0 +1,37 @@
+import Phaser from 'phaser';
+import { achievements, type Achievement } from '../systems/challenges';
+import { loadSave } from '../systems/SaveSystem';
+import { drawCity } from '../ui/backdrop';
+import { icon } from '../ui/icons';
+import { glass } from '../ui/menuArt';
+import { sceneButton } from '../ui/sceneButton';
+import { colors, fonts, hex } from '../ui/theme';
+
+export class AchievementsScene extends Phaser.Scene {
+  constructor() { super('Achievements'); }
+
+  create() {
+    const { width: W } = this.scale;
+    const save = loadSave();
+    drawCity(this, 'achievements', { moon: true });
+    glass(this, W / 2, 354, 916, 484, colors.magenta, 19);
+    this.add.text(W / 2, 153, 'ACHIEVEMENTS', {
+      fontFamily: fonts.display, fontSize: '43px', color: '#ffe3d5',
+    }).setOrigin(0.5);
+    (Object.keys(achievements) as Achievement[]).forEach((id, i) => {
+      const { title, detail } = achievements[id];
+      const earned = save.achievements.includes(id);
+      const y = 235 + i * 105;
+      icon(this, 'medal', 242, y + 18, earned ? colors.gold : colors.muted, 43);
+      this.add.text(287, y, title, { fontFamily: fonts.family, fontSize: '27px', color: '#fff2e7' });
+      this.add.text(287, y + 36, detail, { fontFamily: fonts.family, fontSize: '19px', color: '#d9c6ef' });
+      this.add.text(1022, y + 11, earned ? 'UNLOCKED' : 'LOCKED', {
+        fontFamily: fonts.family, fontSize: '18px', color: hex(earned ? colors.gold : colors.lavender),
+      }).setOrigin(1, 0);
+    });
+    const back = () => this.scene.start('Title');
+    sceneButton(this, W / 2, 634, 205, 'Title  ·  Esc', back);
+    this.input.keyboard?.on('keydown-ESC', back).on('keydown-ENTER', back);
+    this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => { if (b.index <= 1) back(); });
+  }
+}

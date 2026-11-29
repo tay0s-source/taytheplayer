@@ -5,10 +5,11 @@ import { glass, menuCard } from './menuArt';
 
 interface Item { label: () => string; choose: (direction: number) => void; enterOnly?: boolean }
 
-export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], back: () => void, message?: string) {
+export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], back: () => void, message?: string, initial = 0) {
   const { width, height } = scene.scale;
   const x = width / 2, y = height / 2;
-  const panelHeight = message ? 304 : 352 + Math.max(0, items.length - 4) * 54;
+  const stride = items.length > 8 ? 49 : 54;
+  const panelHeight = Math.max(message ? 304 : 352, (message ? 170 : 120) + (items.length - 1) * stride + 53);
   const top = y - panelHeight / 2;
   scene.add.rectangle(x, y, width, height, 0x050518, 0.56).setInteractive();
   glass(scene, x, y, 520, panelHeight, colors.magenta, 18, true);
@@ -17,9 +18,9 @@ export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], b
   if (message) {
     scene.add.text(x, top + 116, message, { fontFamily: fonts.family, fontSize: '20px', color: '#f4e9ff' }).setOrigin(0.5);
   }
-  let selected = 0;
+  let selected = initial;
   const rows = items.map((_, i) => {
-    const row = menuCard(scene, x, top + (message ? 170 : 120) + i * 54, 408, 43, { fontSize: 21, accent: colors.gold });
+    const row = menuCard(scene, x, top + (message ? 170 : 120) + i * stride, 408, 43, { fontSize: 21, accent: colors.gold });
     row.group.on('pointerover', () => { selected = i; paint(); })
       .on('pointerdown', () => { selected = i; choose(1); });
     return row;

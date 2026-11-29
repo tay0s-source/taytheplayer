@@ -1,0 +1,46 @@
+export const challenges = {
+  neverHide: { title: 'Never hide', cash: 30 },
+  noThrows: { title: 'No throws', cash: 25 },
+  underPar: { title: 'Under par', cash: 30 },
+  noEscapes: { title: 'No escapes', cash: 30 },
+  dancePerfect: { title: 'Dance perfect', cash: 55 },
+  cuddleUnseen: { title: 'Cuddle unseen', cash: 45 },
+} as const;
+
+export type Challenge = keyof typeof challenges;
+export interface AttemptStats {
+  hides: number;
+  throws: number;
+  timeSec: number;
+  parSec: number;
+  escapes: number;
+  dancePerfect: boolean;
+  cuddleCompleted: boolean;
+  cuddleSeen: boolean;
+}
+
+export function completedChallenges(ids: readonly Challenge[], s: AttemptStats): Challenge[] {
+  const met: Record<Challenge, boolean> = {
+    neverHide: s.hides === 0, noThrows: s.throws === 0, underPar: s.timeSec < s.parSec,
+    noEscapes: s.escapes === 0, dancePerfect: s.dancePerfect,
+    cuddleUnseen: s.cuddleCompleted && !s.cuddleSeen,
+  };
+  return [...new Set(ids)].filter((id) => met[id]);
+}
+
+export const achievements = {
+  smoothOperator: { title: 'Smooth Operator', detail: 'Earn 3 stars on every room stage in one difficulty.' },
+  ghost: { title: 'Ghost', detail: 'Finish a stage without reaching Suspicious.' },
+  reformed: { title: 'Heartbreaker… reformed', detail: 'Reach the good ending with Ryanna.' },
+} as const;
+
+export type Achievement = keyof typeof achievements;
+
+export function earnedAchievements(stageIds: readonly string[], starTables: readonly Record<string, number>[],
+  ghost: boolean, goodEnding: boolean): Achievement[] {
+  const earned: Achievement[] = [];
+  if (stageIds.length && starTables.some((stars) => stageIds.every((id) => stars[id] === 3))) earned.push('smoothOperator');
+  if (ghost) earned.push('ghost');
+  if (goodEnding) earned.push('reformed');
+  return earned;
+}

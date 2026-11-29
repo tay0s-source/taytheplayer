@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { drawCity, titleWall, vignette } from '../ui/backdrop';
-import { bust, TAY_BUST } from '../ui/portraits';
+import { bust, tayBust } from '../ui/portraits';
 import { glass, menuCard } from '../ui/menuArt';
-import { loadSave } from '../systems/SaveSystem';
+import { activeSlot, loadSave } from '../systems/SaveSystem';
 import { sfx } from '../systems/audio';
 import { colors, fonts, glow, hex, type } from '../ui/theme';
+import { settings } from '../systems/settings';
 
 export class TitleScene extends Phaser.Scene {
   private items: { label: string; run: () => void; card?: ReturnType<typeof menuCard> }[] = [];
@@ -17,8 +18,8 @@ export class TitleScene extends Phaser.Scene {
     const save = loadSave();
     drawCity(this, 'title', { moon: true, moonX: 1150, moonY: 96 });
     const ledge = titleWall(this);
-    const tay = bust(this, 240, H - 374, { ...TAY_BUST, scale: 2.28, expression: 'smile' }).setAngle(-9);
-    this.tweens.add({ targets: tay, y: tay.y - 4, angle: -8, yoyo: true, repeat: -1, duration: 2200, ease: 'Sine.InOut' });
+    const tay = bust(this, 240, H - 374, { ...tayBust(save.look), scale: 2.28, expression: 'smile' }).setAngle(-9);
+    if (!settings.reducedMotion) this.tweens.add({ targets: tay, y: tay.y - 4, angle: -8, yoyo: true, repeat: -1, duration: 2200, ease: 'Sine.InOut' });
     ledge.forEach((part) => this.add.existing(part));
 
     // Animated neon logo
@@ -32,24 +33,28 @@ export class TitleScene extends Phaser.Scene {
     words.forEach((w) => { w.setX(cx); cx += w.width + gap; });
     words[1].setY(8);
     const logo = this.add.container(W * 0.65, 165, words).setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: logo, scale: 0.83, alpha: 1, duration: 900, ease: 'Back.Out' });
-    this.tweens.add({ targets: logo, y: 165, yoyo: true, repeat: -1, duration: 2400, ease: 'Sine.InOut', delay: 900 });
-    // Neon flicker
-    this.time.addEvent({
-      delay: 2600, loop: true, callback: () => {
-        this.tweens.add({ targets: logo, alpha: 0.45, duration: 50, yoyo: true, repeat: Phaser.Math.Between(1, 3) });
-      },
-    });
+    if (settings.reducedMotion) logo.setScale(0.83).setAlpha(1);
+    else {
+      this.tweens.add({ targets: logo, scale: 0.83, alpha: 1, duration: 900, ease: 'Back.Out' });
+      this.time.addEvent({
+        delay: 2600, loop: true, callback: () => {
+          if (!settings.reducedMotion) this.tweens.add({ targets: logo, alpha: 0.59, duration: 65, yoyo: true });
+        },
+      });
+    }
     glow(this.add.text(W * 0.65, 246, 'a stealth-comedy of charm & close calls', {
       fontFamily: fonts.family, fontSize: `${type.lg}px`, color: hex(colors.gold),
     }).setOrigin(0.5), colors.gold, 10);
 
     this.items = [
-      { label: save.unlockedStage > 1 ? 'CONTINUE' : 'PLAY', run: () => this.scene.start('StageSelect') },
+      { label: save.started ? 'CONTINUE' : 'PLAY', run: () => this.scene.start(save.started ? 'StageSelect' : 'NewGame') },
       { label: 'WARDROBE', run: () => this.scene.start('Wardrobe') },
+      { label: 'SAVE SLOTS', run: () => this.scene.start('SaveSlots') },
+      { label: 'ACHIEVEMENTS', run: () => this.scene.start('Achievements') },
+      { label: 'GALLERY', run: () => this.scene.start('Gallery') },
       { label: 'SOUND: ' + (sfx.muted ? 'OFF' : 'ON'), run: () => {
         sfx.toggle();
-        this.items[2].label = 'SOUND: ' + (sfx.muted ? 'OFF' : 'ON');
+        this.items[5].label = 'SOUND: ' + (sfx.muted ? 'OFF' : 'ON');
         this.paint();
       } },
       { label: 'SETTINGS', run: () => {
@@ -57,20 +62,23 @@ export class TitleScene extends Phaser.Scene {
         this.scene.launch('Settings', { parent: 'Title' });
       } },
     ];
-    glass(this, W * 0.65, 429, 376, 260, colors.magenta, 19).setAlpha(0.9);
+    glass(this, W * 0.65, 438, 564, 297, colors.magenta, 19).setAlpha(0.9);
     this.items.forEach((it, i) => {
-      it.card = menuCard(this, W * 0.65, 343 + i * 57, 312, 44, {
+      const column = (i - 1) % 2;
+      const x = i === 0 ? W * 0.65 : W * 0.65 + (column === 0 ? -130 : 130);
+      const y = i === 0 ? 333 : 397 + Math.floor((i - 1) / 2) * 62;
+      it.card = menuCard(this, x, y, i === 0 ? 506 : 245, 51, {
         label: it.label, display: true, fontSize: 21, accent: colors.gold,
       });
       it.card.group.on('pointerover', () => { this.sel = i; this.paint(); })
         .on('pointerup', () => { this.sel = i; this.choose(); });
     });
     if (save.endingSeen) {
-      this.add.text(W * 0.65, 565, '♥ You found Ryanna. Replay any stage for 3 stars.', {
+      this.add.text(W * 0.65, 611, '♥ You found Ryanna. Replay any stage for 3 stars.', {
         fontFamily: fonts.family, fontSize: `${type.sm}px`, color: hex(colors.magenta),
       }).setOrigin(0.5);
     }
-    this.add.text(W * 0.65, H - 57, 'Arrows / Enter   ·   W: wardrobe   ·   M: sound   ·   Gamepad supported', {
+    this.add.text(W * 0.65, H - 52, `Slot ${activeSlot()}   ·   Arrows / Enter   ·   M: sound`, {
       fontFamily: fonts.family, fontSize: '15px', color: '#dec9ed',
     }).setOrigin(0.5);
     vignette(this, 50, 0.55);
@@ -84,13 +92,15 @@ export class TitleScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     kb.on('keydown-UP', () => this.move(-1));
     kb.on('keydown-DOWN', () => this.move(1));
+    kb.on('keydown-LEFT', () => this.move(-1));
+    kb.on('keydown-RIGHT', () => this.move(1));
     kb.on('keydown-ENTER', () => this.choose());
     kb.on('keydown-SPACE', () => this.choose());
     kb.on('keydown-W', () => this.scene.start('Wardrobe'));
-    kb.on('keydown-M', () => { this.sel = 2; this.choose(); });
+    kb.on('keydown-M', () => { this.sel = 5; this.choose(); });
     this.input.gamepad?.on('down', (_p: unknown, b: Phaser.Input.Gamepad.Button) => {
-      if (b.index === 12) this.move(-1);
-      else if (b.index === 13) this.move(1);
+      if (b.index === 12 || b.index === 14) this.move(-1);
+      else if (b.index === 13 || b.index === 15) this.move(1);
       else if (b.index === 0) this.choose();
     });
     this.sel = 0;

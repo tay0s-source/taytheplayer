@@ -5,14 +5,15 @@ import { writeFile } from 'node:fs/promises';
 test('capture every scene', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
-  await page.waitForFunction(() => (window as any).__game?.isBooted);
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     localStorage.setItem('taytheplayer.save.v1', JSON.stringify({
       cash: 820, unlockedStage: 5, stageStars: { stage1: 3, stage2: 2, stage3: 3, stage4: 1 },
       ownedOutfits: ['classic', 'suit'], equippedOutfit: 'suit', equippedAccessory: '',
+      medals: { stage1: ['neverHide', 'noEscapes'] }, achievements: ['ghost'],
     }));
   });
+  await page.goto('/');
+  await page.waitForFunction(() => (window as any).__game?.isBooted);
   await page.waitForTimeout(2600); // Boot fonts + title intro
 
   const shot = async (name: string) => {
@@ -48,7 +49,8 @@ test('capture every scene', async ({ page }) => {
   await shot('05-dialogue');
   await run(`g.scene.stop('Dialogue'); const r = g.scene.getScene('Room'); r.talking = false; r.caught('spotted');`, 1200);
   await shot('06-escape');
-  await run(startOnly('Results', `{ stageId: 'x', stageName: 'The Beach House', order: 3, woman: 'Keisha', stars: 2, cash: 225, timeSec: 131, notes: ['Left through the Deck Window', 'Andre went on alert (-1 star)'] }`), 1200);
+  await run(startOnly('Results', `{ stageId: 'stage3', stageName: 'The Beach House', order: 3, woman: 'Keisha', mode: 'Hard',
+    stars: 2, cash: 250, timeSec: 131, completed: ['noThrows'], challengeCash: 25, notes: ['Left through the Deck Window', 'Andre went on alert (-1 star)'] }`), 1200);
   await shot('07-results');
   await run(`${startOnly('Ryanna', '{ fresh: true }')}`, 2800);
   await run(`const d = g.scene.getScene('Dialogue'); if (d) d.revealed = 999;`, 300);
@@ -99,5 +101,16 @@ test('capture every scene', async ({ page }) => {
     const room = (window as any).__game.scene.getScene('Room');
     return { charm: room.charm, prompt: room.promptText(), exposed: room.tay.cuddling, locked: room.tay.locked };
   })).toEqual({ charm: 88, prompt: 'E: Hide - Under the Bed  ★★★★☆', exposed: false, locked: false });
+
+  await run(startOnly('Cutscene', "{ stageId: 'stage1' }"), 760);
+  await run("g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ENTER');", 760);
+  await run("g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ENTER');", 760);
+  await shot('16-cutscene');
+  await run(startOnly('Achievements')); await shot('17-achievements');
+  await run(startOnly('Gallery')); await shot('18-gallery');
+  await run(startOnly('SaveSlots')); await shot('19-save-slots');
+  await run(startOnly('Barber'));
+  await run("const barber = g.scene.getScene('Barber'); barber.input.keyboard.emit('keydown-DOWN'); barber.input.keyboard.emit('keydown-LEFT');");
+  await shot('20-barber-and-style');
   await page.evaluate(() => localStorage.clear());
 });

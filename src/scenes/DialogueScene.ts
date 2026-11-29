@@ -2,8 +2,11 @@ import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import type { Choice, Convo } from '../data/types';
 import { colors, fonts, hex } from '../ui/theme';
-import { bust, RYANNA_BUST, TAY_BUST, type BustStyle } from '../ui/portraits';
+import { bust, RYANNA_BUST, tayBust, type BustStyle } from '../ui/portraits';
 import { glass, menuCard } from '../ui/menuArt';
+import { settings } from '../systems/settings';
+import { loadSave } from '../systems/SaveSystem';
+import { sceneButton } from '../ui/sceneButton';
 
 export interface DialogueInit {
   speaker: string;
@@ -31,6 +34,7 @@ export class DialogueScene extends Phaser.Scene {
   private tay!: ReturnType<typeof bust>;
   private panelY = 0;
   private nextBlip = 0;
+  private doneButton!: Phaser.GameObjects.Container;
 
   constructor() { super('Dialogue'); }
 
@@ -44,23 +48,27 @@ export class DialogueScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     this.cards = [];
     this.nextBlip = 0;
-    const top = this.panelY = this.init_.top ? 18 : H - 226;
-    glass(this, W / 2, top + 105, W - 64, 210, colors.magenta, 16, true).setAlpha(0.98);
-    glass(this, 116, top + 102, 140, 180, colors.purple);
-    glass(this, W - 116, top + 102, 140, 180, colors.gold);
-    this.tay = bust(this, 116, top + 80, { ...(this.init_.tay ?? TAY_BUST), scale: 0.65 }).setAlpha(0.46);
-    this.her = bust(this, W - 116, top + 80, { ...(this.init_.portrait ?? RYANNA_BUST), scale: 0.65 }, true);
-    this.add.text(116, top + 181, 'TAY', { fontFamily: fonts.display, fontSize: '14px', color: '#c2aadb' }).setOrigin(0.5);
+    const top = this.panelY = this.init_.top ? 101 : H - 321;
+    glass(this, W / 2, top + 138, W - 64, 276, colors.magenta, 16, true).setAlpha(0.98);
+    glass(this, 116, top + 114, 140, 195, colors.purple);
+    glass(this, W - 116, top + 114, 140, 195, colors.gold);
+    this.tay = bust(this, 116, top + 98, { ...(this.init_.tay ?? tayBust(loadSave().look)), scale: 0.68 }).setAlpha(0.46);
+    this.her = bust(this, W - 116, top + 98, { ...(this.init_.portrait ?? RYANNA_BUST), scale: 0.68 }, true);
+    this.add.text(116, top + 191, 'TAY', { fontFamily: fonts.display, fontSize: '15px', color: '#d7c1ed' }).setOrigin(0.5);
     const name = this.add.text(213, top + 15, this.init_.speaker.toUpperCase(), {
       fontFamily: fonts.display, fontSize: '18px', color: '#ffd291',
     });
     this.add.rectangle(213, top + 40, Math.max(42, name.width), 2, colors.magenta).setOrigin(0);
-    this.add.text(W - 213, top + 18, `Up / Down + Enter   ·   1–3   ·   ${this.init_.leaveHint ?? 'Esc: walk away'}`, {
+    this.add.text(W - 213, top + 18, 'Up / Down + Enter   ·   1–3', {
       fontFamily: fonts.family, fontSize: '15px', color: '#d5c3f0',
     }).setOrigin(1, 0);
     this.body_ = this.add.text(213, top + 49, '', {
-      fontFamily: fonts.family, fontSize: '24px', color: '#fff3ec', wordWrap: { width: W - 426 },
+      fontFamily: fonts.family, fontSize: settings.largeText ? '29px' : '24px', color: '#fff3ec', wordWrap: { width: W - 426 },
     });
+    this.add.zone(W / 2, top + 89, W - 426, 91).setInteractive()
+      .on('pointerup', () => { if (this.revealed < this.node.text.length) this.revealed = this.node.text.length; });
+    sceneButton(this, 116, top + 241, 140, this.init_.leaveHint === 'Gallery' ? 'Gallery' : 'Leave', () => this.close(false), 47);
+    this.doneButton = sceneButton(this, W / 2, top + 176, 230, 'Continue', () => this.confirm()).group.setVisible(false);
 
     const kb = this.input.keyboard!;
     kb.on('keydown-UP', () => this.move(-1));
@@ -95,8 +103,8 @@ export class DialogueScene extends Phaser.Scene {
     if (this.node.task) this.task = this.node.task;
     this.cards.forEach((card) => card.group.destroy());
     this.cards = this.node.choices.map((choice, i) => {
-      const card = menuCard(this, this.scale.width / 2, this.panelY + 107 + i * 35, this.scale.width - 426, 30, {
-        label: (i + 1) + '   ' + choice.text, left: true, radius: 15, fontSize: 17, accent: colors.gold,
+      const card = menuCard(this, this.scale.width / 2, this.panelY + 145 + i * 48, this.scale.width - 426, 44, {
+        label: (i + 1) + '   ' + choice.text, left: true, radius: 12, fontSize: settings.largeText ? 22 : 18, accent: colors.gold,
       });
       card.group.setVisible(false)
         .on('pointerover', () => { this.sel = i; this.paint(); })
@@ -104,6 +112,7 @@ export class DialogueScene extends Phaser.Scene {
       return card;
     });
     this.paint();
+    this.doneButton.setVisible(false);
   }
 
   private paint() {
@@ -155,5 +164,6 @@ export class DialogueScene extends Phaser.Scene {
     this.body_.setText(text.slice(0, Math.floor(this.revealed)));
     const done = this.revealed >= text.length;
     this.cards.forEach((card) => card.group.setVisible(done));
+    this.doneButton.setVisible(done && !this.cards.length);
   }
 }

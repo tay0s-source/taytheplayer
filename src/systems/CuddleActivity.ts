@@ -5,17 +5,19 @@ import { animateCharacter, firstFrame } from '../ui/characterArt';
 import { icon } from '../ui/icons';
 import { softLight } from '../ui/lighting';
 import type { RoomCamera } from '../ui/RoomCamera';
-import { colors, fonts } from '../ui/theme';
+import { colors } from '../ui/theme';
 import { sfx } from './audio';
 import { dist, type Rect, type Vec } from './detection';
 import type { NavGrid } from './pathfinding';
 import { BED_CREAK_RADIUS, canCuddle, cuddleTiming } from './romance';
+import { cutawayCard } from '../ui/cutawayCard';
 
 interface Beats {
   talk(): void;
   kiss(at: Vec): void;
   creak(at: Vec, radius: number): void;
   complete(): void;
+  cutaway(): void;
 }
 
 export class CuddleActivity {
@@ -31,6 +33,7 @@ export class CuddleActivity {
   private bedMs = 0;
   private kissMs = 0;
   private creaks = 0;
+  private shown = false;
 
   constructor(scene: Phaser.Scene, camera: RoomCamera, private nav: NavGrid, private bed: Rect, private access: Vec,
     private tay: Tay, private woman: Phaser.GameObjects.Sprite, readonly data: PillowTalk, private beats: Beats) {
@@ -40,15 +43,7 @@ export class CuddleActivity {
       .setDisplaySize(bed.w * 1.3, bed.h * 1.22).setDepth(5.2).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.hearts = Array.from({ length: 4 }, (_, i) => icon(scene, 'heart', 0, 0, i % 2 ? 0xffa5cb : colors.magenta, 14 + i * 2)
       .setDepth(24).setVisible(false));
-    this.cutaway = camera.ui(() => {
-      const { width, height } = scene.scale;
-      const black = scene.add.rectangle(0, 0, width, height, 0x000000);
-      const heart = icon(scene, 'heart', 0, -49, 0xffa5cb, 29);
-      const line = scene.add.text(0, 0, data.cutaway, {
-        fontFamily: fonts.family, fontSize: '29px', color: '#ffe8f3', align: 'center', wordWrap: { width: width * 0.66 },
-      }).setOrigin(0.5);
-      return scene.add.container(width / 2, height / 2, [black, heart, line]).setDepth(50).setVisible(false);
-    });
+    this.cutaway = camera.ui(() => cutawayCard(scene, data.cutaway).setVisible(false));
   }
 
   get active() { return this.phase !== 'idle'; }
@@ -137,6 +132,10 @@ export class CuddleActivity {
         .setAlpha(Math.sin(lift * Math.PI) * 0.95).setVisible(true);
     });
     this.cutaway.setVisible(timing.cutawayAlpha > 0).setAlpha(timing.cutawayAlpha);
+    if (timing.cutawayAlpha > 0 && !this.shown) {
+      this.shown = true;
+      this.beats.cutaway();
+    }
     if (timing.finished) {
       this.beats.complete();
       this.end();

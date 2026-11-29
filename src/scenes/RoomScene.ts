@@ -6,17 +6,17 @@ import type { Convo, ExitData, PillowTalk, StageData, TaskData } from '../data/t
 import { buildRoom, setLamp, LampLight } from '../systems/RoomBuilder';
 import { NavGrid } from '../systems/pathfinding';
 import { NOISE_RADIUS } from '../systems/movement';
-import { dist } from '../systems/detection';
+import { dist, SUSPICIOUS_AT } from '../systems/detection';
 import { CHARM_FULL, cashFor, charmGain, computeStars } from '../systems/charm';
 import { Tay } from '../entities/Tay';
-import { loadSave } from '../systems/SaveSystem';
+import { loadSave, recordAchievements, recordMedals, writeSave } from '../systems/SaveSystem';
 import { getOutfit, loadout, noiseMult, Stats } from '../systems/outfits';
 import { Husband } from '../entities/Husband';
 import { HidingSpot, stars } from '../entities/HidingSpot';
 import { Hud } from '../ui/Hud';
 import { RoomFx, floatLabel } from '../ui/fx';
 import { icon } from '../ui/icons';
-import { TAY_BUST, womanBust, type BustStyle } from '../ui/portraits';
+import { tayBust, womanBust, type BustStyle } from '../ui/portraits';
 import { NightLighting } from '../ui/lighting';
 import { animateCharacter, firstFrame, makeWomanArt } from '../ui/characterArt';
 import { colors, fonts, hex } from '../ui/theme';
@@ -28,10 +28,17 @@ import { BreathChallenge } from '../ui/BreathChallenge';
 import { TutorialToast } from '../ui/TutorialToast';
 import { PhoneEvent } from '../systems/PhoneEvent';
 import { styleCash, stylePoints, type StyleEvent } from '../systems/style';
-import { settings } from '../systems/settings';
+import { keyLabel, settings, shakeEnabled } from '../systems/settings';
 import { CuddleActivity } from '../systems/CuddleActivity';
 import { CUDDLE_CHARM_REQUIRED, cuddleCharm, pillowTalkConvo } from '../systems/romance';
 import { EdgeIndicator, RoomCamera } from '../ui/RoomCamera';
+import { difficulty, distractionCount, type Difficulty } from '../systems/difficulty';
+import { challenges, completedChallenges } from '../systems/challenges';
+import { RoomEvents } from '../systems/RoomEvents';
+import { roomEvents } from '../systems/events';
+import { TouchControls } from '../ui/TouchControls';
+import { bindingFromEvent } from '../ui/playerKeys';
+import { stageIds } from '../systems/campaign';
 
 const REACH = 55;
 const TALK_REACH = 80;
@@ -82,20 +89,34 @@ export class RoomScene extends Phaser.Scene {
   private style = 0;
   private conePass = false;
   private conePassAlert = false;
+  private mode!: Difficulty;
+  private randomEvents!: RoomEvents;
+  private touch!: TouchControls;
+  private touchDetected = false;
+  private suspicious = false;
+  private hides = 0;
+  private throws = 0;
+  private dancePerfect = false;
+  private cuddleCompleted = false;
+  private cuddleSeen = false;
 
   constructor() { super('Room'); }
 
   get charmFull() { return this.charm >= CHARM_FULL; }
 
-  create(data: { stageId?: string }) {
+  create(data: { stageId?: string; seed?: number }) {
+    this.time.timeScale = 1;
     const list = stages as unknown as StageData[];
     this.stage = list.find((s) => s.id === (data?.stageId ?? 'stage1')) ?? list[0];
     const room = this.stage.room;
+    this.mode = settings.difficulty;
     Object.assign(this, {
       over: false, inSpot: null, prevLevel: 'calm', charm: 0, convoIdx: 0, talking: false, talkReadyAt: 0,
       pendingTask: null, carrying: null, alerted: false, startTime: this.time.now, exitMarkers: [],
-      escapes: 0, distractionsLeft: this.stage.distractions ?? 0, elapsed: 0, style: 0,
+      escapes: 0, distractionsLeft: distractionCount(this.stage.distractions ?? 0, this.mode), elapsed: 0, style: 0,
       conePass: false, conePassAlert: false, dancing: false, lastStep: 0, lastBump: 0, lastHusbandStep: 0,
+      suspicious: false, hides: 0, throws: 0, dancePerfect: false, cuddleCompleted: false, cuddleSeen: false,
+      touchDetected: this.sys.game.device.input.touch,
     });
     this.taskIcons = new Map();
     const script = (dialogue as Record<string, { convos: Convo[]; pillowTalk: PillowTalk }>)[this.stage.id];
@@ -129,13 +150,14 @@ export class RoomScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(7);
 
     const save = loadSave();
-    const [outfit = TAY_BUST.outfit, accent = TAY_BUST.accent] = getOutfit(save.equippedOutfit)?.colors ?? [];
-    this.tayBust = { ...TAY_BUST, outfit, accent };
+    this.tayBust = tayBust(save.look);
+    const [outfit = this.tayBust.outfit, accent = this.tayBust.accent] = getOutfit(save.equippedOutfit)?.colors ?? [];
+    this.tayBust = { ...this.tayBust, outfit, accent };
     const lo = loadout(save.equippedOutfit, save.equippedAccessory);
     this.stats = lo.stats;
     this.perks = lo.perks;
     this.phone = new PhoneEvent(this.perks.includes('vibrate'));
-    this.tay = new Tay(this, room.spawn.x, room.spawn.y, save.equippedOutfit, save.equippedAccessory).setDepth(7);
+    this.tay = new Tay(this, room.spawn.x, room.spawn.y, save.equippedOutfit, save.equippedAccessory, save.look).setDepth(7);
     this.tay.speedStat = this.stats.speed;
     this.tay.stealthStat = this.stats.stealth;
     this.physics.add.collider(this.tay, this.woman);
@@ -143,7 +165,7 @@ export class RoomScene extends Phaser.Scene {
       if (this.tay.mode === 'run' && this.time.now - this.lastBump > 600) {
         this.lastBump = this.time.now;
         this.emitNoise(this.tay, 220); // bumped furniture
-        if (settings.shake) this.cameras.main.shake(80, 0.002);
+        if (shakeEnabled()) this.cameras.main.shake(80, 0.002);
       }
     });
 
@@ -154,13 +176,13 @@ export class RoomScene extends Phaser.Scene {
       onSearchOccupied: (spot) => this.checkBreath(spot),
       onArrive: () => {
         sfx.play('arrive');
-        this.roomCamera.peek();
+        if (!settings.reducedMotion) this.roomCamera.peek();
         this.hud.flash(`${this.stage.husband.name} is home!`, colors.red);
-        if (settings.shake) this.cameras.main.shake(200, 0.004);
+        if (shakeEnabled()) this.cameras.main.shake(200, 0.004);
         this.tutorial?.show('arrival');
         if (this.distractionsLeft) this.tutorial?.show('throw');
       },
-    });
+    }, this.mode);
     this.physics.add.collider(this.husband, built.solids);
 
     this.lighting.update(this.tay, this.husband);
@@ -169,9 +191,22 @@ export class RoomScene extends Phaser.Scene {
       this.hud.initMinimap(room, built.solidRects, room.exits);
       this.hud.setOutfit(this.tay.texture.key, getOutfit(save.equippedOutfit)?.name ?? 'Classic Fit');
       this.breath = new BreathChallenge(this);
+      this.touch = new TouchControls(this, {
+        use: () => this.interact(), throw: () => this.throwDistraction(),
+        phone: () => this.phone.silence(), pause: () => this.openPause(),
+      });
       this.tutorial = this.stage.id === 'stage1' ? new TutorialToast(this) : undefined;
       return { husband: new EdgeIndicator(this, this.husband.texture.key), woman: new EdgeIndicator(this, this.woman.texture.key) };
     });
+    this.tay.touch = this.touch;
+    const arrival = this.stage.husband.arriveAfter * difficulty[this.mode].arriveDelay;
+    this.randomEvents = new RoomEvents(this, this.stage, nav, this.husband, this.tay, this.woman, this.lamps,
+      (kind) => {
+        if (kind === 'pizza' || kind === 'neighbor') sfx.play('knock');
+        this.roomCamera.ui(() => this.hud.event(roomEvents[kind].title, roomEvents[kind].icon));
+      },
+      (point, radius) => { sfx.play('bark'); this.floatText(point.x, point.y - 20, 'Woof!', colors.gold); this.emitNoise(point, radius); },
+      data?.seed ?? Phaser.Math.Between(0, 0x7fffffff), arrival);
     this.roomCamera.follow(this.tay, (view) => {
       const husband = indicators.husband.update(view, this.husband, !this.husband.offMap, this.husband.level);
       indicators.woman.update(view, this.woman, true, undefined, husband);
@@ -188,7 +223,15 @@ export class RoomScene extends Phaser.Scene {
         talk: () => this.pillowTalk(),
         kiss: (at) => this.effects.heartBurst(at, 8),
         creak: (at, radius) => this.emitNoise(at, radius),
+        cutaway: () => {
+          const current = loadSave();
+          if (!current.gallery.cuddles.includes(this.stage.id)) {
+            current.gallery.cuddles.push(this.stage.id);
+            writeSave(current);
+          }
+        },
         complete: () => {
+          this.cuddleCompleted = true;
           this.applyCharm(cuddleCharm(this.stats.charm, this.perks));
           this.womanName.setVisible(true);
         },
@@ -198,19 +241,25 @@ export class RoomScene extends Phaser.Scene {
       this.lightExits();
       this.hud.flash(`Get to ${w.name}. Don't let ${this.stage.husband.name} start anything.`, colors.gold, 2600);
     } else {
-      this.hud.flash(`Charm ${w.name}. ${this.stage.husband.name} gets home in ${this.stage.husband.arriveAfter}s`, colors.gold, 2400);
+      this.hud.flash(`Charm ${w.name}. ${this.stage.husband.name} gets home in ${Math.round(arrival * 10) / 10}s`, colors.gold, 2400);
     }
 
     const kb = this.input.keyboard!;
-    kb.on('keydown-E', (event: KeyboardEvent) => { if (!event?.repeat) this.interact(); });
-    kb.on('keydown-Q', () => this.throwDistraction());
-    kb.on('keydown-P', () => this.phone.silence());
-    kb.on('keydown-ESC', (event: KeyboardEvent) => {
-      if (!event.repeat && (this.cuddle?.active || !this.talking)) {
+    kb.on('keydown', (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      const key = bindingFromEvent(event);
+      const bindings = settings.bindings;
+      if (key === bindings.use) this.interact();
+      if (key === bindings.throw) this.throwDistraction();
+      if (key === bindings.phone) this.phone.silence();
+      if (key === bindings.pause && (this.cuddle?.active || !this.talking)) {
         event.stopPropagation();
         if (this.cuddle?.active) this.leaveCuddle();
         else this.openPause();
       }
+    });
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.wasTouch) this.touchDetected = true;
     });
     this.input.gamepad?.on('down', (_p: unknown, btn: Phaser.Input.Gamepad.Button) => {
       if (btn.index === 0 && !this.talking) this.interact();
@@ -242,7 +291,7 @@ export class RoomScene extends Phaser.Scene {
     return best;
   }
 
-  private nearWoman() { return dist(this.tay, this.woman) < TALK_REACH; }
+  private nearWoman() { return !this.randomEvents.neighbor && dist(this.tay, this.woman) < TALK_REACH; }
   private nearTask() {
     const t = this.pendingTask;
     return t && !this.carrying && dist(this.tay, t) < REACH ? t : null;
@@ -268,7 +317,7 @@ export class RoomScene extends Phaser.Scene {
     }
     const exit = this.nearExit();
     if (exit) return this.win(exit);
-    if (this.cuddle?.canInvite(this.charm, this.husband.state === 'chase') && this.cuddle.start()) {
+    if (!this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase') && this.cuddle.start()) {
       this.womanName.setVisible(false);
       this.tweens.killTweensOf(this.blush);
       this.blush.setAlpha(0);
@@ -277,7 +326,7 @@ export class RoomScene extends Phaser.Scene {
     const spot = this.nearest(this.spots.map((s) => ({ x: s.data.x, y: s.data.y, s })));
     if (spot) return this.enterSpot(spot.s);
     const lamp = this.nearest(this.lamps);
-    if (lamp) {
+    if (lamp && !this.randomEvents.lightsOut) {
       setLamp(lamp, !lamp.on);
       this.emitNoise(lamp, 90); // the click
     }
@@ -318,6 +367,7 @@ export class RoomScene extends Phaser.Scene {
   private emitNoise(origin: { x: number; y: number }, radius: number, urgent = false) {
     this.effects.noise(origin, radius);
     this.husband.hearNoise(origin, radius, urgent);
+    this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
   }
 
   private floatText(x: number, y: number, text: string, color: number) {
@@ -333,7 +383,7 @@ export class RoomScene extends Phaser.Scene {
       portrait: { ...womanBust(this.stage.woman), expression: 'smile' },
       tay: this.tayBust,
       top: this.tay.y > view.centerY,
-      leaveHint: 'E / Esc: hop off',
+      leaveHint: 'Walk away: hop off',
       convo: pillowTalkConvo(cuddle.data),
       onChoice: () => {},
       onEnd: (finished) => {
@@ -409,10 +459,11 @@ export class RoomScene extends Phaser.Scene {
     const init: DanceInit = {
       maxCharm,
       onStomp: () => this.emitNoise(this.tay, 115),
-      onEnd: (charm) => {
+      onEnd: (charm, perfect) => {
         this.dancing = false;
         this.tay.locked = false;
         this.addCharm(charm);
+        this.dancePerfect ||= perfect;
       },
     };
     this.scene.launch('Dance', init);
@@ -428,6 +479,7 @@ export class RoomScene extends Phaser.Scene {
   // ---------- Hiding ----------
 
   private enterSpot(spot: HidingSpot) {
+    this.hides++;
     this.tay.locked = true;
     this.tay.setPosition(spot.data.x, spot.data.y);
     this.tweens.add({ targets: this.tay, alpha: 0.2, duration: spot.data.enterMs });
@@ -453,7 +505,7 @@ export class RoomScene extends Phaser.Scene {
       this.husband.finishSpotCheck(success);
       if (success) this.awardStyle('breath');
       else this.caught('found');
-    });
+    }, difficulty[this.mode].breathWindow);
   }
 
   private awardStyle(event: StyleEvent) {
@@ -501,6 +553,9 @@ export class RoomScene extends Phaser.Scene {
   private caught(why: 'spotted' | 'found') {
     if (this.over) return;
     this.over = true;
+    this.touch.update(this.touchDetected, false);
+    this.suspicious = true;
+    this.cuddleSeen ||= this.tay.cuddling;
     this.leaveCuddle();
     this.stopActivities();
     this.conePass = this.conePassAlert = false;
@@ -509,8 +564,8 @@ export class RoomScene extends Phaser.Scene {
     this.tay.anims.pause();
     this.husband.anims.pause();
     this.woman.anims.pause();
-    this.cameras.main.flash(150, 255, 247, 242);
-    if (settings.shake) this.cameras.main.shake(300, 0.01);
+    if (!settings.reducedMotion) this.cameras.main.flash(150, 255, 247, 242);
+    if (shakeEnabled()) this.cameras.main.shake(300, 0.01);
     this.hud.flash(why === 'found' ? 'FOUND YOU!' : 'CAUGHT!', colors.red, 900);
 
     let route = this.stage.room.exits[0], rd = Infinity;
@@ -518,7 +573,7 @@ export class RoomScene extends Phaser.Scene {
     const init: EscapeInit = {
       husbandName: this.stage.husband.name, paranoia: this.stage.husband.paranoia,
       charmStat: this.stats.charm, escapeStat: this.stats.escape, perks: this.perks, distractions: this.distractionsLeft,
-      route, routeDistance: rd,
+      route, routeDistance: rd, odds: difficulty[this.mode].escapeOdds,
       onResult: (r) => { this.scene.resume(); this.afterEscape(r); },
     };
     this.time.delayedCall(150, () => { this.scene.launch('Escape', init); this.scene.pause(); });
@@ -588,6 +643,7 @@ export class RoomScene extends Phaser.Scene {
   private throwDistraction() {
     if (this.over || this.talking || this.tay.locked || this.tay.hidden || this.distractionsLeft <= 0) return;
     this.distractionsLeft--;
+    this.throws++;
     this.cheapTricks++;
     const a = this.tay.facing;
     const { width: W, height: H } = this.stage.room;
@@ -602,7 +658,10 @@ export class RoomScene extends Phaser.Scene {
       onComplete: () => {
         this.floatText(p.x, p.y - 10, 'THUD!', colors.gold);
         this.effects.noise(p, 450);
-        if (dist(this.husband, p) <= 450 * this.stage.husband.hearing) this.husband.distractTo(p);
+        if (dist(this.husband, p) <= 450 * this.stage.husband.hearing * difficulty[this.mode].hearing) {
+          this.husband.distractTo(p);
+          this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
+        }
         this.tweens.add({ targets: shoe, alpha: 0, delay: 1500, duration: 400, onComplete: () => shoe.destroy() });
       },
     });
@@ -611,15 +670,26 @@ export class RoomScene extends Phaser.Scene {
   private win(exit: ExitData) {
     sfx.play('win');
     this.over = true;
+    const timeSec = this.elapsed / 1000;
+    const completed = completedChallenges(this.stage.challenges ?? [], {
+      hides: this.hides, throws: this.throws, timeSec, parSec: this.stage.parTime, escapes: this.escapes,
+      dancePerfect: this.dancePerfect, cuddleCompleted: this.cuddleCompleted, cuddleSeen: this.cuddleSeen,
+    });
+    const challengeCash = completed.reduce((sum, id) => sum + challenges[id].cash, 0);
     if (this.stage.reach) {
       // Ryanna's chapter: report how clean it was, then back to her story.
+      const save = loadSave();
+      recordMedals(save, this.stage.id, completed);
+      save.cash += challengeCash;
+      const unlocked = recordAchievements(save, stageIds, !this.suspicious);
+      writeSave(save);
+      const summary = `${this.mode}   ·   ${(this.stage.challenges ?? []).map((id) => `${completed.includes(id) ? '✓' : '○'} ${challenges[id].title}`).join('   ·   ')}   ·   + $${challengeCash}`;
       this.cameras.main.fadeOut(400, 11, 15, 42);
       this.time.delayedCall(420, () => this.scene.start('Ryanna', {
-        fromStealth: { bluffs: this.bluffs, distractions: this.cheapTricks },
+        fromStealth: { bluffs: this.bluffs, distractions: this.cheapTricks, summary, unlocked },
       }));
       return;
     }
-    const timeSec = this.elapsed / 1000;
     const s = computeStars({ alerted: this.alerted, timeSec, parSec: this.stage.parTime, escapes: this.escapes });
     const notes = [`Left through the ${exit.label}`];
     if (this.escapes) notes.push(`Escaped ${this.escapes}x (-${this.escapes} star${this.escapes > 1 ? 's' : ''})`);
@@ -627,7 +697,8 @@ export class RoomScene extends Phaser.Scene {
     if (timeSec > this.stage.parTime) notes.push('Slower than par (-1 star)');
     const init: ResultsInit = {
       stageId: this.stage.id, stageName: this.stage.name, order: this.stage.order, woman: this.stage.woman.name,
-      stars: s, cash: cashFor(s, this.stage.order) + styleCash(this.style), style: this.style, timeSec, notes,
+      stars: s, cash: cashFor(s, this.stage.order) + styleCash(this.style) + challengeCash, style: this.style, timeSec, notes,
+      mode: this.mode, completed, challengeCash, ghost: !this.suspicious,
     };
     this.cameras.main.fadeOut(400, 11, 15, 42);
     this.time.delayedCall(420, () => this.scene.start('Results', init));
@@ -637,18 +708,23 @@ export class RoomScene extends Phaser.Scene {
     if (this.over) return;
     this.elapsed += delta;
     const time = this.startTime + this.elapsed;
+    this.touch.update(this.touchDetected, !this.talking && !this.dancing && !this.breath.active);
     if (!this.cuddle?.active) this.tay.update();
     this.husband.update(time, delta);
+    this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
+    this.cuddleSeen ||= this.tay.cuddling && this.husband.seesTay;
     this.breath.update(delta);
     if (this.over) return;
+    this.randomEvents.update(this.elapsed, delta, this.talking || this.dancing || this.breath.active || !!this.cuddle?.active);
     this.cuddle?.update(delta);
+    this.womanName.setPosition(this.woman.x, this.woman.y - 36);
     this.roomCamera.update(delta, this.tay, this.husband, this.effects.zoomScale);
     this.trackConePass();
     this.lighting.update(this.tay, this.husband, this.husband.flashlightOutline);
     this.effects.mood(this.husband.level, time);
     this.spots.forEach((spot) => spot.showRating(dist(spot.data, this.tay) < REACH));
     const husbandBody = this.husband.body as Phaser.Physics.Arcade.Body;
-    if (settings.shake && !this.husband.offMap && husbandBody.velocity.lengthSq() > 0
+    if (shakeEnabled() && !this.husband.offMap && husbandBody.velocity.lengthSq() > 0
       && dist(this.husband, this.tay) < 115 && time - this.lastHusbandStep > 410) {
       this.lastHusbandStep = time;
       this.cameras.main.shake(65, 0.0009);
@@ -687,17 +763,21 @@ export class RoomScene extends Phaser.Scene {
       if (this.husband.level === 'alert') {
         sfx.play('alert');
         this.effects.punch(1.032, 100);
-        if (settings.shake) this.cameras.main.shake(150, 0.004);
-        this.time.timeScale = 0.5; this.physics.world.timeScale = 2;
-        this.time.delayedCall(200, () => { this.time.timeScale = 1; this.physics.world.timeScale = 1; });
+        if (shakeEnabled()) this.cameras.main.shake(150, 0.004);
+        if (!settings.reducedMotion) {
+          this.time.timeScale = 0.5; this.physics.world.timeScale = 2;
+          this.time.delayedCall(200, () => { this.time.timeScale = 1; this.physics.world.timeScale = 1; });
+        }
       }
       this.prevLevel = this.husband.level;
     }
 
+    this.hud.updatePreferences(this.touch.visible);
     this.hud.setDetection(this.husband.meter, this.husband.level);
     if (this.stage.reach) this.hud.setCharm((this.registry.get('ryanna')?.trust as number) ?? 0, 'Trust');
     else this.hud.setCharm(this.charm, this.stage.woman.name);
-    this.hud.setPrompt(this.promptText());
+    this.hud.setPrompt(this.promptText().replace(/\bE(?=[: /])/g, keyLabel(settings.bindings.use))
+      .replace(' / Esc', ' / ' + keyLabel(settings.bindings.pause)));
     const secs = Math.floor(this.elapsed / 1000);
     const state = this.husband.state === 'away' ? 'not home yet' : this.husband.state;
     const husbandStatus = this.husband.routineStatus ?? `${this.stage.husband.name}: ${state}`;
@@ -720,10 +800,10 @@ export class RoomScene extends Phaser.Scene {
     if (task) return `E: Pick up ${task.label}`;
     const exit = this.nearExit();
     if (exit) return `E: Leave via ${exit.label}`;
-    if (this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) return 'E: Invite her to cuddle';
+    if (!this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) return 'E: Invite her to cuddle';
     const s = this.nearest(this.spots.map((sp) => ({ x: sp.data.x, y: sp.data.y, sp })));
     if (s) return `E: Hide - ${s.sp.data.label}  ${stars(s.sp.data.security)}${s.sp.overused ? '  (he may check here)' : ''}`;
     const lamp = this.nearest(this.lamps);
-    return lamp ? `E: Turn lamp ${lamp.on ? 'off' : 'on'}` : '';
+    return lamp && !this.randomEvents.lightsOut ? `E: Turn lamp ${lamp.on ? 'off' : 'on'}` : '';
   }
 }

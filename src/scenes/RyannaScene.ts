@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
-import { settings } from '../systems/settings';
+import { settings, shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import data from '../data/ryanna.json';
 import { RyannaData, clampTrust, isGoodEnding, stealthTrust } from '../systems/trust';
-import { bust, RYANNA_BUST, TAY_BUST } from '../ui/portraits';
+import { bust, RYANNA_BUST, tayBust } from '../ui/portraits';
 import { colors, fonts, hex } from '../ui/theme';
 import { glass } from '../ui/menuArt';
 import { softLight } from '../ui/lighting';
 import { drawCity, gradientFill } from '../ui/backdrop';
 import type { DialogueInit } from './DialogueScene';
+import { loadSave, writeSave } from '../systems/SaveSystem';
+import { sceneButton } from '../ui/sceneButton';
+import { achievementToast } from '../ui/achievementToast';
+import type { Achievement } from '../systems/challenges';
 
 const D = data as unknown as RyannaData;
 
@@ -20,12 +24,25 @@ export class RyannaScene extends Phaser.Scene {
   private bar!: Phaser.GameObjects.Graphics;
   private trustText!: Phaser.GameObjects.Text;
   private her!: ReturnType<typeof bust>;
+  private replay = false;
 
   constructor() { super('Ryanna'); }
 
-  create(init: { fresh?: boolean; fromStealth?: { bluffs: number; distractions: number } }) {
+  create(init: { fresh?: boolean; replayPart?: number; fromStealth?: {
+    bluffs: number; distractions: number; summary?: string; unlocked?: Achievement[];
+  } }) {
+    const save = loadSave();
+    this.replay = init?.replayPart !== undefined;
     let st = this.registry.get('ryanna') as RyannaState | undefined;
-    if (init?.fresh || !st) st = { part: 0, trust: D.startTrust };
+    if (this.replay) {
+      const part = init.replayPart!;
+      if (save.gallery.ryanna[part] === undefined || !D.parts[part]) {
+        this.scene.start('Gallery', { tab: 2 });
+        return;
+      }
+      st = { part, trust: save.gallery.ryanna[part] };
+    } else if (init?.fresh || !st) st = { part: 0, trust: D.startTrust };
+    if (!st) return;
     this.st = st;
     let stealthNote = '';
     if (init?.fromStealth) {
@@ -33,12 +50,17 @@ export class RyannaScene extends Phaser.Scene {
       st.trust = clampTrust(st.trust + d);
       st.part = D.parts.findIndex((p) => p.type === 'stealth') + 1;
       stealthNote = d > 0 ? 'You kept it clean. Trust +' + d : `She heard about the lies and tricks. Trust ${d}`;
+      if (init.fromStealth.summary) stealthNote += '\n' + init.fromStealth.summary;
     }
-    this.registry.set('ryanna', st);
+    if (!this.replay) this.registry.set('ryanna', st);
 
     if (st.part >= D.parts.length) {
       this.scene.start('Ending', { good: isGoodEnding(D, st.trust), trust: st.trust });
       return;
+    }
+    if (!this.replay && save.gallery.ryanna[st.part] === undefined) {
+      save.gallery.ryanna[st.part] = st.trust;
+      writeSave(save);
     }
     const part = D.parts[st.part];
     this.drawBackdrop(part.scene ?? 'party');
@@ -46,13 +68,13 @@ export class RyannaScene extends Phaser.Scene {
     glass(this, this.scale.width / 2, 42, 472, 65, colors.gold, 14).setDepth(29);
     this.bar = this.add.graphics().setDepth(30);
     this.trustText = this.add.text(this.scale.width / 2, 26, '', {
-      fontFamily: fonts.family, fontSize: '18px', fontStyle: 'bold', color: hex(colors.gold),
+      fontFamily: fonts.family, fontSize: settings.largeText ? '22px' : '18px', fontStyle: 'bold', color: hex(colors.gold),
     }).setOrigin(0.5).setDepth(30);
     this.drawTrust();
 
-    bust(this, 380, 295, { ...TAY_BUST, scale: 1.35 });
+    bust(this, 380, 295, { ...tayBust(save.look), scale: 1.35 });
     this.her = bust(this, 900, 295, { ...RYANNA_BUST, scale: 1.35 }, true);
-    this.tweens.add({ targets: this.her, y: 289, yoyo: true, repeat: -1, duration: 1600, ease: 'Sine.InOut' });
+    if (!settings.reducedMotion) this.tweens.add({ targets: this.her, y: 289, yoyo: true, repeat: -1, duration: 1600, ease: 'Sine.InOut' });
 
     const { width: W, height: H } = this.scale;
     const card = this.add.container(0, 0).setDepth(40);
@@ -66,21 +88,32 @@ export class RyannaScene extends Phaser.Scene {
       fontFamily: fonts.family, fontSize: '20px', color: '#ffffff', align: 'center', wordWrap: { width: 760 },
     }).setOrigin(0.5));
 
+    let begun = false;
     const begin = () => {
+      if (begun) return;
+      begun = true;
       this.tweens.add({ targets: card, alpha: 0, duration: 400, onComplete: () => card.destroy() });
-      if (part.type === 'stealth') this.scene.start('Room', { stageId: part.stageId });
+      if (part.type === 'stealth') {
+        if (this.replay) this.scene.start('Gallery', { tab: 2 });
+        else this.scene.start('Room', { stageId: part.stageId });
+      }
       else this.talk();
     };
     if (part.type === 'stealth') {
-      card.add(this.add.text(W / 2, H / 2 + 140, 'Enter: go', {
-        fontFamily: fonts.family, fontSize: '18px', color: hex(colors.gold),
-      }).setOrigin(0.5));
+      card.add(sceneButton(this, W / 2, H / 2 + 130, 236, this.replay ? 'Gallery  ·  Enter' : 'Go  ·  Enter', begin).group);
       this.input.keyboard?.once('keydown-ENTER', begin);
-      this.input.gamepad?.once('down', begin);
+      this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => { if (b.index === 0) begin(); });
     } else {
       this.time.delayedCall(stealthNote ? 2600 : 1600, begin);
     }
-    this.input.keyboard?.on('keydown-ESC', () => { if (!this.scene.isActive('Dialogue')) this.scene.start('StageSelect'); });
+    if (init?.fromStealth?.unlocked) achievementToast(this, init.fromStealth.unlocked);
+    const back = () => {
+      if (this.scene.isActive('Dialogue')) return;
+      this.scene.start(this.replay ? 'Gallery' : 'StageSelect', this.replay ? { tab: 2 } : undefined);
+    };
+    this.input.keyboard?.on('keydown-ESC', back);
+    sceneButton(this, W - 117, H - 51, 189, this.replay ? 'Gallery' : 'City map', back).group.setDepth(41);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { if (this.scene.isActive('Dialogue')) this.scene.stop('Dialogue'); });
   }
 
   private talk() {
@@ -88,6 +121,8 @@ export class RyannaScene extends Phaser.Scene {
     const init: DialogueInit = {
       speaker: 'Ryanna',
       portrait: RYANNA_BUST,
+      tay: tayBust(loadSave().look),
+      leaveHint: this.replay ? 'Gallery' : 'Walk away',
       convo: part.convo!,
       onChoice: (c) => {
         this.st.trust = clampTrust(this.st.trust + c.charm);
@@ -96,6 +131,7 @@ export class RyannaScene extends Phaser.Scene {
         sfx.play(c.charm > 0 ? 'charm' : c.charm < 0 ? 'oops' : 'select');
       },
       onEnd: (finished) => {
+        if (this.replay) { this.scene.start('Gallery', { tab: 2 }); return; }
         if (!finished) { this.time.delayedCall(500, () => this.talk()); return; }
         this.st.part++;
         this.registry.set('ryanna', this.st);
@@ -120,8 +156,8 @@ export class RyannaScene extends Phaser.Scene {
     } else if (delta < 0) {
       const t = this.add.text(x, y, delta <= -10 ? '💔' : '...', { fontSize: '40px' }).setOrigin(0.5).setDepth(25);
       this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 1200, onComplete: () => t.destroy() });
-      if (settings.shake) this.cameras.main.shake(150, 0.004);
-      this.tweens.add({ targets: this.her, x: x + 30, duration: 200, yoyo: true });
+      if (shakeEnabled()) this.cameras.main.shake(150, 0.004);
+      if (!settings.reducedMotion) this.tweens.add({ targets: this.her, x: x + 30, duration: 200, yoyo: true });
     }
   }
 

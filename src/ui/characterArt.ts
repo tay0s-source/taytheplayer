@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import type { WomanData } from '../data/types';
 import { getOutfit } from '../systems/outfits';
+import { darkenSkin, defaultLook, hairColors, lookKey, skinTones, type TayLook } from '../systems/look';
+import { drawTayHair } from './tayHair';
+import { retainTayTexture } from './tayTextures';
 
 export type Gait = 'idle' | 'walk' | 'run' | 'sneak';
 type Facing = 'front' | 'side' | 'back';
-type Character = { look: string; jacket: string; accent: string; skin: string; hair: string; accessory?: string };
+type Character = { look: string; jacket: string; accent: string; skin: string; hair: string; accessory?: string; tayLook?: TayLook };
 
 export const women = {
   ponytail: ['#ac684d', '#24141f'], bun: ['#e0a580', '#433028'], braids: ['#935139', '#25151c'],
@@ -142,6 +145,7 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
   const hx = way * (3 + lean * 0.5);
   const hy = -13 - (gait === 'run' ? 0.5 : 0);
   const hair = s.look === 'ninja' || s.look === 'hoodie' ? tone(s.jacket, -8) : s.hair;
+  const hairStyle = s.look !== 'ninja' && s.look !== 'hoodie' ? s.tayLook : undefined;
   const wide = broad || s.look === 'curls' || s.look === 'hoodie' ? 11.8 : 10;
   if (s.look === 'ponytail') ellipse(hx - 8 - way * 3, hy + 1, 5, 10, hair, ink);
   if (s.look === 'bun' || s.look === 'updo') ellipse(hx - 4, hy - 10, 6.5, 5, hair, ink);
@@ -150,7 +154,8 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
     for (let i = 0; i < 4; i++) ellipse(hx + side * (8 + i * 0.7), hy + 2 + i * 3, 2.5, 2.4, tone(hair, i % 2 ? 25 : 9));
     ellipse(hx + side * 10, hy + 14, 1.8, 1.4, gold);
   }
-  ellipse(hx, hy - 2, wide, 11, hair, ink);
+  if (hairStyle) ellipse(hx, hy - 0.7, wide, 10.2, skinShade, ink);
+  else ellipse(hx, hy - 2, wide, 11, hair, ink);
   if (s.look === 'curls') for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
     ellipse(hx + Math.cos(a) * 11, hy - 3 + Math.sin(a) * 9, 4, 4, tone(hair, i % 3 * 9), ink);
@@ -162,12 +167,11 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
     ellipse(hx + way * 2.5 - 0.3, hy + 0.4, 7.6, 7.3, s.skin);
     ellipse(hx + way * 2 - 2.5, hy - 3, 4.5, 2.5, tone(s.skin, 18));
   }
-  if (back || !['ninja', 'hoodie'].includes(s.look)) {
+  if (hairStyle) {
+    drawTayHair(c, hairStyle, s.skin, hx, hy - 5, 0.96, hairStyle.hair === 'highCurly' ? 0.63 : 0.83, back);
+  } else if (back || !['ninja', 'hoodie'].includes(s.look)) {
     ellipse(hx - 0.5, hy - 6, wide - 0.7, 6, hair);
     line(tone(hair, 42), 1.05, hx - wide + 2, hy - 6, hx - 3, hy - 10, hx + 4, hy - 10);
-  }
-  if (tay && !['ninja', 'delivery'].includes(s.look)) {
-    for (let i = 0; i < 3; i++) line('#674334', 0.75, hx - 6, hy - 7 + i * 1.6, hx - 1, hy - 9 + i * 1.6, hx + 4, hy - 8 + i * 1.6);
   }
   if (['security', 'delivery', 'detective', 'beret'].includes(s.look)) {
     const hat = s.look === 'beret' ? '#a72b6e' : s.look === 'detective' ? '#58405a' : tone(s.jacket, 23);
@@ -190,10 +194,20 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
     for (const offset of way ? [-1, 5] : [-4, 4]) rect(eyeX + offset - 2.5, hy - 1.6, 5, 4, 1, '#d7c2ff35', '#44224b');
     line('#44224b', 1, eyeX - 1.5, hy + 0.1, eyeX + 1.5, hy + 0.1);
   }
-  if (s.look === 'ninja') rect(hx - 7 + way * 2, hy + 2, 15, 7, 3, s.jacket, ink);
+  if (s.look === 'ninja') rect(hx - 7 + way * 2, hy + 4.4, 15, 5, 2, s.jacket, ink);
   else {
-    if (tay) line('#754936', 1.4, hx - 5, hy + 5, hx - 2, hy + 8, hx + 3, hy + 8, hx + 6, hy + 5);
+    const beard = s.tayLook?.beard;
+    const facial = darkenSkin(s.skin, 0.53);
+    if (beard === 'line' || beard === 'full') line(facial, beard === 'full' ? 3.2 : 1.4,
+      hx - 5 + way, hy + 5, hx - 2 + way, hy + 8, hx + 3 + way, hy + 8, hx + 6 + way, hy + 5);
+    if (beard === 'goatee' || beard === 'full') ellipse(eyeX + 0.7, hy + 6.7, 2, 1.4, facial);
     line(feminine ? '#81334e' : '#734839', 1.05, eyeX - 1.6, hy + 4.5, eyeX + 1, hy + 5, eyeX + 2.5, hy + 4);
+  }
+  if (s.tayLook) {
+    const mole = darkenSkin(s.skin, 0.45);
+    const x = eyeX + 4.2;
+    ellipse(x, hy + 2.35, 0.58, 0.56, mole);
+    ellipse(x, hy + 3.75, 0.58, 0.56, mole);
   }
   if (feminine) {
     if (blush) {
@@ -219,6 +233,9 @@ function makeCharacter(scene: Phaser.Scene, key: string, style: Character, size:
       const names = motion.steps.map((step, i) => {
         const name = `${face}-${gait}-${i}`;
         ctx.save();
+        ctx.beginPath();
+        ctx.rect(size * col, size * row, size, size);
+        ctx.clip();
         ctx.translate(size * (col + 0.5), size * (row + 0.5));
         ctx.scale(size / 56, size / 56);
         draw(ctx, style, face, gait as Gait, step, i);
@@ -245,11 +262,17 @@ function makeCharacter(scene: Phaser.Scene, key: string, style: Character, size:
 }
 
 export const firstFrame = 'front-idle-0';
-export function makeTayArt(scene: Phaser.Scene, fit = 'classic', accessory = '', size = 48) {
+export function makeTayArt(scene: Phaser.Scene, fit = 'classic', accessory = '', size = 48, look: TayLook = defaultLook) {
   const [jacket = '#2b2b3a', accent = '#7b2cff'] = getOutfit(fit)?.colors ?? [];
-  return makeCharacter(scene, `tay-${fit}-${accessory}-${size}`, {
-    look: fit, jacket, accent, skin: '#d9a679', hair: '#2a1a12', accessory,
+  const key = makeCharacter(scene, `tay-${fit}-${accessory}-${size}-${lookKey(look)}`, {
+    look: fit, jacket, accent, skin: skinTones[look.skin], hair: hairColors[look.color].base, accessory, tayLook: look,
   }, size);
+  retainTayTexture(scene, key, 'sprite', (oldest) => {
+    for (const face of ['front', 'side', 'back']) {
+      for (const gait of Object.keys(motions)) scene.anims.remove(`${oldest}:${face}-${gait}`);
+    }
+  });
+  return key;
 }
 
 export function makeHusbandArt(scene: Phaser.Scene, look: HusbandLook = 'tank') {

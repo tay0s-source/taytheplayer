@@ -20,22 +20,32 @@ npm run e2e        # smoke, full progression, and screenshots/ of every scene
 
 ## Controls
 
-| Action | Keyboard | Gamepad |
-| --- | --- | --- |
-| Move | WASD / arrows | Left stick |
-| Run (loud) | Shift | R2 / B |
-| Sneak (quiet, slow) | C / Ctrl | L2 / X |
-| Talk, cuddle, hide, pick up, lamp, exit | E | A |
-| Hop off the bed | E / Esc | B |
-| Hold for a wider tactical view | Tab | Right stick click (R3) |
-| Throw a distraction | Q | Y |
-| Dialogue / menus | Up/Down + Enter, or 1-3 | D-pad + A |
-| Escape QTE | Space | A |
-| Hold breath / release | Space | A |
-| Pause | Esc | Start |
-| Silence phone | P | Left bumper (LB) |
-| Dance | Arrow keys | D-pad |
-| Sound on/off | M (title) | — |
+These are the default bindings. **Settings → Key bindings** shows the current keys
+and lets you change movement, Run, Sneak, Use, Throw, Phone, and Pause. Selecting
+a key already assigned to another action swaps the two bindings.
+
+| Action | Keyboard | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Move | WASD / arrows | Left stick | Left joystick |
+| Run (loud) | Shift | R2 / B | Run toggle |
+| Sneak (quiet, slow) | C / Ctrl | L2 / X | Sneak toggle |
+| Talk, cuddle, hide, pick up, lamp, exit | E | A | Use |
+| Hop off the bed | E / Esc | B | Use or Leave in dialogue |
+| Hold for a wider tactical view | Tab | Right stick click (R3) | |
+| Throw a distraction | Q | Y | Throw |
+| Dialogue / menus | Up/Down + Enter, or 1–3 | D-pad + A | Tap a choice |
+| Escape QTE | Space | A | Tap the escape action |
+| Hold breath / release | Space | A | Touch and hold the breath card, then release |
+| Pause | Esc | Start | Pause |
+| Silence phone | P | Left bumper (LB) | Phone |
+| Dance | Arrow keys | D-pad | Tap the matching lane |
+| Comic panels | Enter / Esc to skip | A / B to skip | Next panel / Skip |
+| Barber & Style | Tab from Wardrobe, arrows to change, R to randomize | Y from Wardrobe, D-pad to change, Y to randomize | Tap the tab, arrows, or swatches |
+| Sound on/off | M (title) | | Sound (title) |
+
+Touch controls appear on touch devices and can be enabled on any device in Settings.
+Settings also offers the blue, orange, and purple detection palette with dashed
+cone edges, large dialogue and HUD text, and reduced motion.
 
 ## How a stage works
 
@@ -53,6 +63,8 @@ npm run e2e        # smoke, full progression, and screenshots/ of every scene
 
 Spend cash in the **Wardrobe**: outfits change charm, stealth, speed, escape, and perks
 (cologne, silent sneakers, the delivery-guy bluff).
+The free **Barber & Style** tab customizes Tay's skin tone, hair, color, and facial
+hair with live portrait and walking previews. The first Play offers the same setup.
 
 The camera follows Tay up close. The mini-map outlines the current view, and edge arrows
 point to people off screen. The husband’s arrow turns yellow or red as detection rises.
@@ -63,9 +75,22 @@ replies and share a kiss for a charm bonus that scales with your outfit and colo
 The bed creaks, and being spotted on it raises detection quickly. Hop off with E / Esc
 or B if you need to hide.
 
-**Reset progress** is available under Settings from the title or pause menu. Confirming
-erases stage progress, stars, cash, outfits, and the ending flag, then returns to the title.
-Audio and screen-shake preferences carry over.
+## Progress and replay
+
+- Choose **Easy**, **Normal**, or **Hard** on the first Play or in Settings. A change
+  takes effect on the next attempt. The City and Results show the difficulty, and
+  the City shows best stars for that mode.
+- Each stage opens with an animated comic. After the first 20 seconds of an attempt,
+  pizza delivery, a wandering dog, a nosy neighbor, a power flicker, or a speakerphone
+  call can shake up the room. A toast announces each event.
+- Stage challenges earn bonus cash and a medal on the City map. Check the City for
+  available challenges, Results for completed ones, and **Achievements** on the title
+  screen for campaign goals.
+- **Gallery** replays unlocked cuddle cards, results, Ryanna chapters, and endings.
+- **Save Slots** switches or erases any of the three slots. Existing saves migrate to
+  Slot 1, with their stars under Normal. **Continue** highlights the last played or
+  newly unlocked stage. **Reset progress** erases the active slot after confirmation.
+  Settings are shared across slots.
 
 **Ryanna** (stage 8) is about trust, not hiding. Lies, cheap lines and tricks cost trust.
 Reach 85% for the good ending.
@@ -74,8 +99,8 @@ Reach 85% for the good ending.
 
 ```
 src/
-  scenes/    Boot, Title, StageSelect, Wardrobe, Room, Dialogue, Escape, Results, Ryanna, Ending
-  systems/   detection, pathfinding, movement, charm, romance, escape, outfits, trust, save, audio
+  scenes/    title and setup, city map, cutscenes, room and overlays, results, gallery and achievements
+  systems/   difficulty, events, challenges, look, save slots, movement, detection, romance, audio
   entities/  Tay, Husband (AI state machine), HidingSpot
   data/      stages.json, dialogue.json, outfits.json, bluffs.json, ryanna.json
   ui/        theme tokens, HUD, backdrops, portraits
@@ -83,6 +108,6 @@ tests/       unit tests (detection math, outfit stats, charm, escape, trust, sta
 e2e/         Playwright: smoke, full progression, scene screenshots
 ```
 
-New stages are data only: add an entry to `stages.json` and its dialogue to
-`dialogue.json`. `tests/stages.test.ts` checks that every room has a bed, a closet,
-2+ exits and rated hiding spots, that every point can be reached, and that difficulty rises.
+New stages are data only. Add an entry with `storyPanels`, `events`, and `challenges`
+in `stages.json` and its dialogue in `dialogue.json`. `tests/stages.test.ts` checks
+room layout, reachability, rated hiding spots, exit counts, and the difficulty curve.

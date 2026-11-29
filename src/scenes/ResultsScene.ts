@@ -1,23 +1,20 @@
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
-import { loadSave, writeSave } from '../systems/SaveSystem';
+import { loadSave, recordAchievements, recordMedals, starsFor, writeSave, type StageResult } from '../systems/SaveSystem';
 import { colors, fonts, glow, hex } from '../ui/theme';
 import { drawCity, driftHearts, vignette } from '../ui/backdrop';
 import { glass, menuCard } from '../ui/menuArt';
 import { icon } from '../ui/icons';
 import { softLight } from '../ui/lighting';
 import { styleCash } from '../systems/style';
+import { stages, stageIds } from '../systems/campaign';
+import { challenges, type Achievement } from '../systems/challenges';
+import { settings } from '../systems/settings';
+import { achievementToast } from '../ui/achievementToast';
 
-export interface ResultsInit {
-  stageId: string;
-  stageName: string;
-  order: number;
-  woman: string;
-  stars: number;
-  cash: number;
-  style?: number;
-  timeSec: number;
-  notes: string[];
+export interface ResultsInit extends StageResult {
+  replay?: boolean;
+  ghost?: boolean;
 }
 
 export class ResultsScene extends Phaser.Scene {
@@ -27,46 +24,59 @@ export class ResultsScene extends Phaser.Scene {
     const r: ResultsInit = data?.stageId ? data : {
       stageId: 'stage1', stageName: 'Test', order: 1, woman: '...', stars: 0, cash: 0, timeSec: 0, notes: [],
     };
-    if (data?.stageId) {
+    const mode = r.mode ?? settings.difficulty;
+    let unlocked: Achievement[] = [];
+    if (data?.stageId && !data.replay) {
       const save = loadSave();
+      const { ghost, replay: _replay, ...result } = r;
       save.cash += r.cash;
-      save.stageStars[r.stageId] = Math.max(save.stageStars[r.stageId] ?? 0, r.stars);
+      const best = starsFor(save, mode);
+      best[r.stageId] = Math.max(best[r.stageId] ?? 0, r.stars);
+      save.started = true;
+      save.lastStage = r.order >= save.unlockedStage ? r.order + 1 : r.order;
       save.unlockedStage = Math.max(save.unlockedStage, r.order + 1);
+      recordMedals(save, r.stageId, r.completed ?? []);
+      save.gallery.results[r.stageId] = { ...result, mode };
+      unlocked = recordAchievements(save, stageIds, ghost);
       writeSave(save);
     }
 
     const { width: W } = this.scale;
     drawCity(this, 'results', { moon: true });
-    driftHearts(this, 300);
+    if (!settings.reducedMotion) driftHearts(this, 300);
     glass(this, W / 2, 360, 760, 600, colors.magenta, 22, true);
     vignette(this, 50, 0.5);
     const t = (y: number, s: string, size: number, color: string) =>
       this.add.text(W / 2, y, s, { fontFamily: fonts.family, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
 
     glow(this.add.text(W / 2, 120, 'STAGE CLEAR', { fontFamily: fonts.display, fontSize: '64px', color: hex(colors.magenta) }).setOrigin(0.5), colors.magenta, 24);
-    t(190, `${r.stageName}  -  ${r.woman} is smitten`, 24, '#c9b8ff');
+    t(190, `${r.stageName}  ·  ${r.woman} is smitten  ·  ${mode}`, 24, '#c9b8ff');
     for (let i = 0; i < 3; i++) {
       const x = W / 2 + (i - 1) * 116, y = i === 1 ? 272 : 291;
       const earned = i < r.stars;
       if (earned) this.add.image(x, y, softLight(this, 0xfd9d46)).setDisplaySize(148, 130).setAlpha(0.42);
       const star = icon(this, 'star', x, y, earned ? colors.gold : 0x66577c, 95);
       const scale = star.scaleX;
-      this.tweens.add({ targets: star.setScale(scale * 1.75).setAlpha(0), scale, alpha: 1, duration: 295, ease: 'Back.Out', delay: 170 + i * 140 });
+      if (!settings.reducedMotion) this.tweens.add({ targets: star.setScale(scale * 1.75).setAlpha(0), scale, alpha: 1, duration: 295, ease: 'Back.Out', delay: 170 + i * 140 });
     }
     this.time.delayedCall(200, () => sfx.play('win'));
-    const cash = t(374, '+ $0', 40, '#9ef3bd');
-    this.tweens.addCounter({ from: 0, to: r.cash, delay: 270, duration: 750, ease: 'Cubic.Out',
+    const cash = t(360, '+ $' + (settings.reducedMotion ? r.cash : 0), 40, '#9ef3bd');
+    if (!settings.reducedMotion) this.tweens.addCounter({ from: 0, to: r.cash, delay: 270, duration: 750, ease: 'Cubic.Out',
       onUpdate: (tween) => cash.setText('+ $' + Math.round(tween.getValue() ?? 0)) });
     const style = r.style ?? 0;
-    t(421, `STYLE ${style}  ·  + $${styleCash(style)} included`, 17, hex(colors.gold));
+    t(407, `STYLE ${style}  ·  + $${styleCash(style)} included`, 17, hex(colors.gold));
     const m = Math.floor(r.timeSec / 60), s = Math.floor(r.timeSec % 60).toString().padStart(2, '0');
-    t(451, `Time ${m}:${s}`, 22, '#ffffff');
-    t(500, r.notes.join('\n'), 18, '#9a8cc9');
-    const next = menuCard(this, W / 2, 614, 252, 44, { label: 'Continue  ·  Enter', accent: colors.gold });
+    t(438, `Time ${m}:${s}`, 22, '#ffffff');
+    t(491, r.notes.join('\n'), 18, '#c0aedc');
+    const goals = stages.find((stage) => stage.id === r.stageId)?.challenges ?? [];
+    const checks = goals.map((id) => `${r.completed?.includes(id) ? '✓' : '○'} ${challenges[id].title}`);
+    if (checks.length) t(556, `${checks.join('   ·   ')}  ·  + $${r.challengeCash ?? 0}`, 17, hex(colors.gold));
+    achievementToast(this, unlocked);
+    const go = () => this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1 } : undefined);
+    const next = menuCard(this, W / 2, 614, 252, 44, { label: r.replay ? 'Gallery  ·  Enter' : 'Continue  ·  Enter', accent: colors.gold });
     next.group.on('pointerover', () => next.select(true)).on('pointerout', () => next.select(false))
-      .on('pointerup', () => this.scene.start('StageSelect'));
-
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('StageSelect'));
-    this.input.gamepad?.on('down', () => this.scene.start('StageSelect'));
+      .on('pointerup', go);
+    this.input.keyboard?.on('keydown-ENTER', go).on('keydown-ESC', go);
+    this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => { if (b.index <= 1) go(); });
   }
 }

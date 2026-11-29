@@ -1,15 +1,14 @@
 import { test, expect } from '@playwright/test';
 
-const keys = ['Title', 'StageSelect', 'Wardrobe', 'Room', 'Dialogue', 'Escape', 'Results', 'Ryanna', 'Ending', 'Dance', 'Pause', 'Settings'];
+const keys = ['Title', 'StageSelect', 'Wardrobe', 'Room', 'Dialogue', 'Escape', 'Results', 'Ryanna', 'Ending',
+  'Dance', 'Pause', 'Settings', 'Cutscene', 'Achievements', 'Gallery', 'SaveSlots', 'NewGame', 'Barber'];
 
 test('every scene starts without errors', async ({ page }) => {
   const errors: string[] = [];
-  await page.route('https://fonts.googleapis.com/**', (route) =>
-    route.fulfill({ contentType: 'text/css', body: '' }));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/');
-  await page.waitForFunction(() => (window as any).__game?.isBooted);
+  await page.waitForFunction(() => (window as any).__game?.scene.isActive('Title'));
   for (const key of keys) {
     const active = await page.evaluate(async (k) => {
       const g = (window as any).__game;
@@ -47,7 +46,7 @@ test('reset progress defaults to Cancel and returns from a paused stage to Title
   await openReset();
   await page.keyboard.press('Enter');
   await visibleText('Settings', 'SETTINGS');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taytheplayer.save.v1')!).endingSeen)).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taytheplayer.save.slot.1')!).endingSeen)).toBe(true);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Title'));
 
@@ -70,7 +69,7 @@ test('reset progress defaults to Cancel and returns from a paused stage to Title
   expect(await page.evaluate(() => {
     const game = (window as any).__game;
     return {
-      save: localStorage.getItem('taytheplayer.save.v1'), settings: localStorage.getItem('taytheplayer.settings'),
+      save: localStorage.getItem('taytheplayer.save.slot.1'), settings: localStorage.getItem('taytheplayer.settings'),
       muted: localStorage.getItem('taytheplayer.muted'), ryanna: game.registry.has('ryanna'),
       stageOpen: game.scene.isActive('Room') || game.scene.isPaused('Room'),
     };
@@ -127,7 +126,7 @@ test('pause preserves the room, settings persist, and restart resets the stage',
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taytheplayer.settings')!)))
-    .toEqual({ music: 0.9, sfx: 0.9, shake: false });
+    .toMatchObject({ music: 0.9, sfx: 0.9, shake: false, difficulty: 'Normal' });
   expect(await page.evaluate(() => (window as any).__game.scene.getScene('Room').elapsed)).toBe(time);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Pause'));
@@ -147,4 +146,172 @@ test('pause preserves the room, settings persist, and restart resets the stage',
     return { stage: room.stage.id, charm: room.charm };
   })).toEqual({ stage: 'stage2', charm: 0 });
   expect(errors).toEqual([]);
+});
+
+test('title opens the new screens, switches slots, and replays gallery moments without changing the save', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('taytheplayer.save.slot.1', JSON.stringify({
+      started: true, unlockedStage: 3, lastStage: 2, achievements: ['ghost'],
+      gallery: { cuddles: ['stage1'], endings: { good: 95, quiet: 64 } },
+    }));
+  });
+  await page.goto('/');
+  const active = (key: string) => page.waitForFunction((name) => (window as any).__game?.scene.isActive(name), key);
+  const press = (key: string) => page.keyboard.press(key);
+  await active('Title');
+  await press('Enter');
+  await active('StageSelect');
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('StageSelect').sel)).toBe(1);
+  await press('Enter');
+  await active('Cutscene');
+  await press('Escape');
+  await active('Room');
+  await page.evaluate(() => {
+    const scenes = (window as any).__game.scene;
+    scenes.stop('Room');
+    scenes.start('Title');
+  });
+  await active('Title');
+  for (let i = 0; i < 3; i++) await press('ArrowDown');
+  await press('Enter');
+  await active('Achievements');
+  await press('Escape');
+  await active('Title');
+  for (let i = 0; i < 4; i++) await press('ArrowDown');
+  await press('Enter');
+  await active('Gallery');
+  const before = await page.evaluate(() => localStorage.getItem('taytheplayer.save.slot.1'));
+  await press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) => c.depth === 50));
+  await press('Escape');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) => c.text === 'GALLERY'));
+  await press('ArrowLeft');
+  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('Gallery').children.list
+    .some((c: any) => c.list?.some((child: any) => child.text === 'The Honest Ending   ·   Replay')))).toBe(true);
+  await press('Enter');
+  await active('Ending');
+  await press('Escape');
+  await active('Gallery');
+  await press('ArrowDown');
+  await press('Enter');
+  await active('Ending');
+  await press('Escape');
+  await active('Gallery');
+  expect(await page.evaluate(() => localStorage.getItem('taytheplayer.save.slot.1'))).toBe(before);
+  await press('Escape');
+  await active('Title');
+  await press('ArrowDown');
+  await press('ArrowDown');
+  await press('Enter');
+  await active('SaveSlots');
+  await press('ArrowDown');
+  await press('Enter');
+  expect(await page.evaluate(() => localStorage.getItem('taytheplayer.activeSlot'))).toBe('2');
+  await press('Escape');
+  await active('Title');
+  await press('Enter');
+  await active('NewGame');
+});
+
+test.describe('touch gameplay', () => {
+  test.use({ hasTouch: true, viewport: { width: 1280, height: 720 } });
+
+  test('joystick, room actions, settings, and minigames accept touch input', async ({ page, context }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/');
+    const active = (key: string) => page.waitForFunction((name) => (window as any).__game?.scene.isActive(name), key);
+    const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
+    const touch = await context.newCDPSession(page);
+    const startTouch = (x: number, y: number) => touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart', touchPoints: [{ x, y }],
+    });
+    const endTouch = () => touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await active('Title');
+    await page.evaluate(() => {
+      const scenes = (window as any).__game.scene;
+      scenes.stop('Title');
+      scenes.start('Room', { stageId: 'stage1', seed: 0 });
+    });
+    await active('Room');
+    await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').touch.visible);
+
+    await tap(1208, 516);
+    await startTouch(170, 560);
+    await page.waitForFunction(() => {
+      const room = (window as any).__game.scene.getScene('Room');
+      return room.tay.moving && room.tay.mode === 'run';
+    });
+    await endTouch();
+    await page.waitForFunction(() => !(window as any).__game.scene.getScene('Room').tay.moving);
+
+    await tap(980, 516);
+    await active('Pause');
+    await tap(640, 412);
+    await active('Settings');
+    await tap(640, 492); // large text
+    const settingsTitle = (title: string) => page.waitForFunction((text) => (window as any).__game.scene.getScene('Settings')
+      .children.list.some((child: any) => child.text === text), title);
+    await tap(640, 590); // key bindings
+    await settingsTitle('KEY BINDINGS');
+    await tap(640, 443); // Use
+    await settingsTitle('USE');
+    await tap(400, 341); // R
+    await settingsTitle('KEY BINDINGS');
+    await tap(640, 639); // back from key bindings
+    await settingsTitle('SETTINGS');
+    await tap(640, 639); // back
+    await active('Pause');
+    await tap(640, 304);
+    await active('Room');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taytheplayer.settings')!)))
+      .toMatchObject({ largeText: true, bindings: { use: 'R' } });
+
+    await page.evaluate(() => {
+      const room = (window as any).__game.scene.getScene('Room');
+      room.husband.arriveAt = 1e12;
+      room.tay.body.reset(room.woman.x, room.woman.y + 60);
+    });
+    await tap(1208, 600);
+    await active('Dialogue');
+    const top = await page.evaluate(() => (window as any).__game.scene.getScene('Dialogue').panelY);
+    await tap(640, top + 78);
+    await tap(640, top + 145);
+    await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('Room').charm)).toBeGreaterThan(0);
+    await tap(116, top + 241);
+    await page.waitForFunction(() => !(window as any).__game.scene.isActive('Dialogue'));
+
+    await page.evaluate(() => { (window as any).__game.scene.getScene('Room').talkReadyAt = 0; });
+    await page.keyboard.press('KeyR');
+    await active('Dialogue');
+    const nextTop = await page.evaluate(() => (window as any).__game.scene.getScene('Dialogue').panelY);
+    await tap(116, nextTop + 241);
+    await page.waitForFunction(() => !(window as any).__game.scene.isActive('Dialogue'));
+
+    await page.evaluate(() => {
+      const room = (window as any).__game.scene.getScene('Room');
+      room.breath.start(3, 5, (success: boolean) => room.registry.set('touchBreathPassed', success));
+    });
+    await startTouch(640, 360);
+    await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').breath.title.text === 'BREATHE! Release now');
+    await endTouch();
+    await page.waitForFunction(() => (window as any).__game.registry.get('touchBreathPassed') === true);
+
+    await page.evaluate(() => (window as any).__game.scene.getScene('Room').startDance(20));
+    await active('Dance');
+    await page.evaluate(() => { (window as any).__game.scene.getScene('Dance').elapsed = 1070; });
+    await tap(529, 525);
+    await page.waitForFunction(() => {
+      const grade = (window as any).__game.scene.getScene('Dance').grades[0];
+      return grade === 'Perfect' || grade === 'Good';
+    });
+
+    await page.evaluate(() => (window as any).__game.scene.getScene('Room').caught('spotted'));
+    await active('Escape');
+    await tap(640, 318);
+    await page.waitForFunction(() => (window as any).__game.scene.getScene('Escape').phase === 'mash');
+    for (let i = 0; i < 12; i++) await tap(640, 499);
+    await page.waitForFunction(() => (window as any).__game.scene.getScene('Escape').phase === 'result');
+    expect(errors).toEqual([]);
+  });
 });

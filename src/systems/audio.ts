@@ -3,7 +3,7 @@ import { saveSetting, settings, volume } from './settings';
 
 export type SfxName =
   | 'move' | 'select' | 'charm' | 'oops' | 'suspicious' | 'alert' | 'caught'
-  | 'blip' | 'heartbeat' | 'hide' | 'escape' | 'win' | 'throw' | 'arrive' | 'buzz' | 'ring' | 'beat' | 'kiss' | 'creak';
+  | 'blip' | 'heartbeat' | 'hide' | 'escape' | 'win' | 'throw' | 'arrive' | 'buzz' | 'ring' | 'beat' | 'kiss' | 'creak' | 'bark' | 'knock';
 
 const MUTE_KEY = 'taytheplayer.muted';
 
@@ -105,6 +105,10 @@ class Audio {
       case 'beat': this.tone(125, 0.11, 'sine', 0.14, 55); break;
       case 'kiss': [698, 880, 1047].forEach((f, i) => this.tone(f, 0.38, 'sine', 0.075, undefined, i * 0.09)); break;
       case 'creak': this.tone(143, 0.19, 'triangle', 0.045, 93); break;
+      case 'bark': this.tone(225, 0.16, 'sawtooth', 0.08, 105); this.noise(0.11, 0.06); break;
+      case 'knock':
+        [0, 0.17].forEach((at) => { this.tone(132, 0.09, 'triangle', 0.13, 65, at); this.noise(0.04, 0.04, at); });
+        break;
     }
   }
 

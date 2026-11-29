@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { overlayMenu } from '../ui/OverlayMenu';
+import { settings } from '../systems/settings';
+import { bindingFromEvent } from '../ui/playerKeys';
 
 export class PauseScene extends Phaser.Scene {
   constructor() { super('Pause'); }
@@ -25,5 +27,8 @@ export class PauseScene extends Phaser.Scene {
       } },
       { label: () => 'Quit to map', choose: () => leave('StageSelect') },
     ], resume);
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (!event.repeat && bindingFromEvent(event) === settings.bindings.pause) resume();
+    });
   }
 }

@@ -5,6 +5,8 @@ import { colors, fonts, hex } from './theme';
 import { firstFrame } from './characterArt';
 import { glass } from './menuArt';
 import { icon } from './icons';
+import { keyLabel, settings, shakeEnabled } from '../systems/settings';
+import { detectionColor } from './detectionPalette';
 
 const levelColor: Record<Level, number> = { calm: 0x77e6b0, suspicious: colors.gold, alert: colors.red };
 const meterWidth = 256;
@@ -60,14 +62,26 @@ export class Hud {
   private readonly phone: Phaser.GameObjects.Container;
   private readonly timer: Phaser.GameObjects.Text;
   private readonly throws: Phaser.GameObjects.Text;
+  private readonly controls: Phaser.GameObjects.Text;
+  private readonly phoneLabel: Phaser.GameObjects.Text;
+  private readonly eventText: Phaser.GameObjects.Text;
+  private readonly eventToast: Phaser.GameObjects.Container;
+  private eventIcon?: Phaser.GameObjects.Image;
+  private labels: { text: Phaser.GameObjects.Text; size: number }[] = [];
+  private bindings?: typeof settings.bindings;
+  private largeText?: boolean;
+  private colorblind?: boolean;
   private previousMeter = 0;
   private previousLevel?: Level;
 
   constructor(private scene: Phaser.Scene) {
     const { width: W, height: H } = scene.scale;
     const style = { fontFamily: fonts.family, fontSize: '16px', color: '#f4e9ff' };
-    const label = (x: number, y: number, text: string, color = '#f4e9ff') =>
-      scene.add.text(x, y, text, { ...style, color }).setOrigin(0, 0.5).setDepth(31);
+    const label = (x: number, y: number, text: string, color = '#f4e9ff') => {
+      const node = scene.add.text(x, y, text, { ...style, color }).setOrigin(0, 0.5).setDepth(31);
+      this.labels.push({ text: node, size: 16 });
+      return node;
+    };
     glass(scene, 165, 48, 284, 80, colors.purple).setDepth(30);
     glass(scene, W - 165, 48, 284, 80, colors.magenta).setDepth(30);
     icon(scene, 'eye', 48, 27, 0xd2b6ff, 21).setDepth(31);
@@ -86,12 +100,13 @@ export class Hud {
     icon(scene, 'shoe', 130, H - 23, colors.gold, 20).setDepth(31);
     this.throws = label(147, H - 23, '', hex(colors.gold));
     this.status = label(221, H - 23, '');
-    label(W - 38, H - 23, 'WASD Move   Shift Run   C Sneak   E Use   Esc Pause', '#dbc7f4').setOrigin(1, 0.5);
+    this.controls = label(W - 38, H - 23, '', '#dbc7f4').setOrigin(1, 0.5);
 
     const call = glass(scene, 0, 0, 248, 41, colors.gold, 12, true);
     const callIcon = icon(scene, 'phone', -103, 0, colors.gold, 24);
-    const callLabel = scene.add.text(-82, 0, 'Phone · P / LB to silence', { ...style, color: hex(colors.gold) }).setOrigin(0, 0.5);
-    this.phone = scene.add.container(W - 148, 139, [call, callIcon, callLabel]).setDepth(43).setVisible(false);
+    this.phoneLabel = scene.add.text(-82, 0, '', { ...style, color: hex(colors.gold) }).setOrigin(0, 0.5);
+    this.labels.push({ text: this.phoneLabel, size: 16 });
+    this.phone = scene.add.container(W - 148, 139, [call, callIcon, this.phoneLabel]).setDepth(43).setVisible(false);
 
     this.prompt = scene.add.text(W / 2, H - 67, '', {
       ...style, fontSize: '18px', color: '#ffe3a0', backgroundColor: '#1c1434ef', padding: { x: 12, y: 6 },
@@ -99,15 +114,37 @@ export class Hud {
     this.banner = scene.add.text(W / 2, 136, '', {
       fontFamily: fonts.display, fontSize: '26px', color: hex(colors.magenta), stroke: '#160e2f', strokeThickness: 6,
     }).setOrigin(0.5).setDepth(40).setAlpha(0);
+    this.eventText = scene.add.text(19, 0, '', { ...style, fontSize: '21px', color: '#fff1d8' }).setOrigin(0.5);
+    this.labels.push({ text: this.prompt, size: 18 }, { text: this.banner, size: 26 }, { text: this.eventText, size: 21 });
+    this.eventToast = scene.add.container(W / 2, 192, [
+      glass(scene, 0, 0, 460, 51, colors.gold, 12, true), this.eventText,
+    ]).setDepth(41).setAlpha(0);
+    this.updatePreferences(false);
+  }
+
+  updatePreferences(touch: boolean) {
+    this.controls.setVisible(!touch);
+    if (this.bindings !== settings.bindings) {
+      this.bindings = settings.bindings;
+      const b = this.bindings;
+      this.controls.setText(`${[b.up, b.left, b.down, b.right].map(keyLabel).join(' ')} Move   ${keyLabel(b.run)} Run   ${keyLabel(b.sneak)} Sneak   ${keyLabel(b.use)} Use   ${keyLabel(b.pause)} Pause`);
+      this.phoneLabel.setText(`Phone · ${keyLabel(b.phone)} / LB to silence`);
+    }
+    if (this.largeText !== settings.largeText) {
+      this.largeText = settings.largeText;
+      this.labels.forEach(({ text, size }) => text.setFontSize(this.largeText ? Math.round(size * 1.2) : size));
+    }
   }
 
   setDetection(value: number, level: Level) {
-    this.detection.set(value, levelColor[level]);
-    this.detection.group.x = 37 + (value > this.previousMeter ? Math.sin(this.scene.time.now * 0.061) * 2.5 : 0);
+    const color = detectionColor(level, levelColor[level]);
+    this.detection.set(value, color);
+    this.detection.group.x = 37 + (shakeEnabled() && value > this.previousMeter ? Math.sin(this.scene.time.now * 0.061) * 2.5 : 0);
     this.previousMeter = value;
-    if (this.previousLevel !== level) {
+    if (this.previousLevel !== level || this.colorblind !== settings.colorblind) {
       this.previousLevel = level;
-      this.levelText.setText(level.toUpperCase()).setColor(hex(levelColor[level]));
+      this.colorblind = settings.colorblind;
+      this.levelText.setText(level.toUpperCase()).setColor(hex(color));
     }
   }
 
@@ -144,8 +181,9 @@ export class Hud {
   setOutfit(key: string, name: string) {
     const x = this.scene.scale.width - 286, y = 69;
     this.scene.add.image(x, y, key, firstFrame).setDisplaySize(25, 25).setDepth(31);
-    this.scene.add.text(x + 16, y, name, { fontFamily: fonts.family, fontSize: '14px', color: '#e4d4fb' })
+    const text = this.scene.add.text(x + 16, y, name, { fontFamily: fonts.family, fontSize: settings.largeText ? '17px' : '14px', color: '#e4d4fb' })
       .setOrigin(0, 0.5).setDepth(31);
+    this.labels.push({ text, size: 14 });
   }
 
   setCharm(value: number, name: string) {
@@ -155,7 +193,8 @@ export class Hud {
 
   setPrompt(text: string) { this.prompt.setText(text).setVisible(!!text); }
   setStatus(time: string, text: string, remaining: number) {
-    this.timer.setText(time); this.status.setText(text); this.throws.setText('Q  ' + remaining);
+    this.timer.setText(time); this.status.setText(text);
+    this.throws.setText(keyLabel(settings.bindings.throw) + '  ' + remaining);
   }
 
   setStyle(score: number) { this.style.setText('STYLE  ' + score); }
@@ -163,9 +202,18 @@ export class Hud {
 
   flash(text: string, color: number = colors.magenta, hold = 1400) {
     this.scene.tweens.killTweensOf(this.banner);
-    this.banner.setText(text).setColor(hex(color)).setAlpha(1).setScale(1.15);
-    this.scene.tweens.add({ targets: this.banner, scale: 1, duration: 240, ease: 'Back.Out' });
+    this.banner.setText(text).setColor(hex(color)).setAlpha(1).setScale(settings.reducedMotion ? 1 : 1.15);
+    if (!settings.reducedMotion) this.scene.tweens.add({ targets: this.banner, scale: 1, duration: 240, ease: 'Back.Out' });
     this.scene.tweens.add({ targets: this.banner, alpha: 0, delay: hold, duration: 400 });
   }
 
+  event(message: string, glyph: string) {
+    this.scene.tweens.killTweensOf(this.eventToast);
+    this.eventIcon?.destroy();
+    this.eventIcon = icon(this.scene, glyph, -197, 0, colors.gold, 25);
+    this.eventToast.add(this.eventIcon);
+    this.eventText.setText(message);
+    this.eventToast.setAlpha(1);
+    this.scene.tweens.add({ targets: this.eventToast, alpha: 0, delay: 2700, duration: 300 });
+  }
 }
