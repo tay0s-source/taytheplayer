@@ -64,5 +64,35 @@
     "from": "Ryanna",
     "text": "If we meet, leave the pickup lines at home. I like the honest version of you.",
     "after": 7
+  },
+  {
+    "id": "valentina",
+    "from": "Valentina",
+    "text": "The mirrors might sell you out. They are not on payroll.",
+    "stage": "stage8"
+  },
+  {
+    "id": "simone",
+    "from": "Simone",
+    "text": "If you need cover, stick near the stove. Dinner has the louder smell.",
+    "stage": "stage9"
+  },
+  {
+    "id": "aaliyah",
+    "from": "Aaliyah",
+    "text": "If the alarm goes off, a shut door beats a dark corner.",
+    "stage": "stage10"
+  },
+  {
+    "id": "mei",
+    "from": "Mei",
+    "text": "The webcam turns with ACTION. Pull the plug when he’s away.",
+    "stage": "stage11"
+  },
+  {
+    "id": "destiny",
+    "from": "Destiny",
+    "text": "Steve says he has a concession speech. It’s written on a napkin.",
+    "stage": "stage12"
   }
 ]

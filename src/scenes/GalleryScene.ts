@@ -12,7 +12,7 @@ import { colors, fonts } from '../ui/theme';
 import { ownKey } from '../ui/playerKeys';
 import { returnTo } from '../ui/menuParent';
 
-const tabs = ['Cuddle cards', 'Results', 'Ryanna', 'Endings', 'Photos'];
+const tabs = ['Cuddle cards', 'Results', 'Ryanna', 'Endings', 'Photos', 'His side'];
 type Moment = { label: string; play?: () => void };
 
 export class GalleryScene extends Phaser.Scene {
@@ -41,7 +41,7 @@ export class GalleryScene extends Phaser.Scene {
     this.add.text(W / 2, 114, 'GALLERY', { fontFamily: fonts.display, fontSize: '44px', color: '#ffe5d6' }).setOrigin(0.5);
     const changeTab = (next: number) => this.scene.restart({ tab: (next + tabs.length) % tabs.length, parent });
     tabs.forEach((label, i) => {
-      const button = menuCard(this, 268 + i * 186, 183, 173, 53, { label, accent: colors.gold });
+      const button = menuCard(this, 253 + i * 155, 183, 146, 53, { label, accent: colors.gold });
       button.select(i === tab);
       button.group.on('pointerup', () => { if (i !== tab) changeTab(i); });
     });
@@ -104,11 +104,23 @@ export class GalleryScene extends Phaser.Scene {
         label: 'First Light', play: endings.rooftop !== undefined
           ? () => this.scene.start('Rooftop', { replay: true, parent }) : undefined,
       }],
+      [],
+      roomStages.map((stage) => {
+        const run = save.replays[stage.id];
+        return { label: stage.name, play: run ? () => {
+          this.scene.pause();
+          this.scene.launch('Replay', { stageId: stage.id, run, parent: 'Gallery' });
+          this.scene.bringToTop('Replay');
+        } : undefined };
+      }),
     ];
-    const moments = lists[tab];
+    const moments = lists[tab] ?? lists[0];
     let selected = Math.max(0, moments.findIndex((m) => !!m.play));
+    const twoColumns = moments.length > 7;
     const rows = moments.map(({ label, play }, i) => {
-      const row = menuCard(this, W / 2, 248 + i * 52, 809, 45, {
+      const x = twoColumns ? 428 + Math.floor(i / 6) * 426 : W / 2;
+      const y = 248 + (twoColumns ? i % 6 : i) * 52;
+      const row = menuCard(this, x, y, twoColumns ? 400 : 809, 45, {
         label: `${label}   ·   ${play ? 'Replay' : 'Locked'}`, left: true, fontSize: 20, accent: colors.gold,
       });
       if (!play) row.group.setAlpha(0.72);

@@ -83,7 +83,7 @@ test('every stage room loads and the husband arrives', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__game?.isBooted);
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 12; i++) {
     const state = await page.evaluate(async (id) => {
       const g = (window as any).__game;
       g.scene.getScenes(true).forEach((s: any) => g.scene.stop(s.scene.key));
@@ -187,7 +187,10 @@ test('title opens the new screens, switches slots, and replays gallery moments w
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) => c.depth === 50));
   await press('Escape');
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) => c.text === 'GALLERY'));
-  await press('ArrowLeft'); // Photos now sits between the first tab and Endings when wrapping left.
+  await press('ArrowLeft'); // His side of the story
+  await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) =>
+    c.list?.some((child: any) => child.text === 'His side')))).toBe(true);
+  await press('ArrowLeft'); // Photos
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list.some((c: any) =>
     c.text === 'Saved Photo Mode snapshots appear here.'));
   await press('ArrowLeft');
@@ -314,7 +317,12 @@ test.describe('touch gameplay', () => {
       return grade === 'Perfect' || grade === 'Good';
     });
 
-    await page.evaluate(() => (window as any).__game.scene.getScene('Room').caught('spotted'));
+    await page.evaluate(() => {
+      const room = (window as any).__game.scene.getScene('Room');
+      room.husband.arrive(room.time.now);
+      room.caught('spotted');
+      room.chase.elapsed = 12001;
+    });
     await active('Escape');
     await tap(640, 318);
     await page.waitForFunction(() => (window as any).__game.scene.getScene('Escape').phase === 'mash');

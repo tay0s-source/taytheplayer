@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
@@ -28,7 +29,7 @@ test('warning cues fire in order and a stall delays the remaining cues and arriv
   const original = (await clock()).at;
   await advance(45);
   await expect.poll(clock).toMatchObject({ chip: 'He’s coming · 45s', notice: 'Leaving work 🚗', away: true });
-  await page.locator('canvas').screenshot({ path: 'screenshots/33-warning.png' });
+  await writeFile('screenshots/33-warning.png', await page.locator('canvas').screenshot());
   await page.keyboard.press('KeyG');
   await page.keyboard.press('Digit3');
   await expect.poll(clock).toMatchObject({ at: original + 38_000, notice: expect.stringContaining('oat milk') });

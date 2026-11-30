@@ -29,6 +29,10 @@ export interface WorldCtx {
   tay: Tay;
   weather?: Weather;
   stormFlash?(): boolean;
+  thermal?(): boolean;
+  obscured?(from: Vec, to: Vec): boolean;
+  reflected?(from: Vec, to: Vec, facing: number, range: number, half: number): boolean;
+  escort?(): Vec | undefined;
   thunderMasks?(): boolean;
   followDoor?(actor: Vec, next: Vec): void;
   doorTransmission?(from: Vec, to: Vec): number;
@@ -85,7 +89,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   private readonly cone: Phaser.GameObjects.Graphics;
   private readonly icon: ReturnType<typeof alertBurst>;
   private readonly outline = Array.from({ length: lowGraphics() ? 13 : 29 }, () => new Phaser.Math.Vector2());
-  get flashlightOutline() { return this.activity === 'flashlight' ? { points: this.outline, range: this.range } : undefined; }
+  get flashlightOutline() { return this.activity === 'flashlight' || this.ctx.thermal?.() ? { points: this.outline, range: this.range } : undefined; }
 
   constructor(scene: Phaser.Scene, readonly cfg: HusbandData, private ctx: WorldCtx, mode: Difficulty = 'Normal') {
     super(scene, cfg.spawn.x, cfg.spawn.y, makeHusbandArt(scene, cfg.look), firstFrame);
@@ -128,11 +132,12 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** True if Tay is currently in the cone with clear line of sight. */
-  clearLine(point: Vec) { return hasLineOfSight(this, point, this.ctx.blockers); }
+  clearLine(point: Vec) { return !this.ctx.obscured?.(this, point) && hasLineOfSight(this, point, this.ctx.blockers); }
+  get sightRange() { return this.range; }
 
   canSee(p: Vec): boolean {
-    return !this.offMap && !this.leaving && !this.asleep && !this.chatting && !this.detour?.atDoor && inCone(this, this.facing, p, this.range, this.halfAngle)
-      && hasLineOfSight(this, p, this.ctx.blockers);
+    return !this.offMap && !this.leaving && !this.asleep && !this.chatting && !this.detour?.atDoor && ((inCone(this, this.facing, p, this.range, this.halfAngle) && this.clearLine(p))
+        || !!this.ctx.reflected?.(this, p, this.facing, this.range, this.halfAngle));
   }
 
   nearCone(p: Vec) {
@@ -482,6 +487,34 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     this.goTo(this.cfg.spawn);
   }
 
+  get dazed() { return this.now < this.stunUntil; }
+
+  sweep() {
+    if (!this.offMap && this.level === 'calm' && this.state !== 'chase') {
+      if (this.routine) this.endRoutine();
+      this.state = 'patrol';
+      this.patrolIdx = (this.patrolIdx + 1) % this.cfg.patrol.length;
+      this.goTo(this.cfg.patrol[this.patrolIdx]);
+    }
+  }
+
+  pursue(time: number, delta: number, target: Vec) {
+    this.now = time;
+    if (!this.dazed) {
+      if (this.routine) this.endRoutine();
+      this.state = 'chase';
+      if (this.level !== 'alert') this.level = 'alert';
+      this.seesTay = this.canSee(this.ctx.tay);
+      if (time >= this.repathAt) {
+        this.goTo(target);
+        this.repathAt = time + 300;
+      }
+      this.move(time, delta / 1000);
+    }
+    this.drawCone();
+    this.drawIcon();
+  }
+
   private perceive(dt: number) {
     const tay = this.ctx.tay;
     this.seesTay = this.now >= this.ignoreUntil && !tay.hidden && this.canSee(tay);
@@ -498,9 +531,9 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     }
     if (this.seesTay) {
       const stance = tay.moving ? tay.mode : 'idle';
-      const light = this.activity === 'flashlight' || this.ctx.stormFlash?.() ? 1 : lightLevel(tay, this.ctx.lights);
+      const light = this.activity === 'flashlight' || this.ctx.thermal?.() || this.ctx.stormFlash?.() ? 1 : lightLevel(tay, this.ctx.lights);
       const vis = tay.cuddling ? Math.max(1.8, light * 2.8) : visibility(light, stance, tay.stealthStat);
-      this.meter += sightGain(dist(this, tay), this.range, vis) * dt * this.scaleFor.sightGain
+      this.meter += sightGain(dist(this, tay), this.range, vis) * dt * this.scaleFor.sightGain * (this.cfg.sightFactor ?? 1)
         * (this.social ? 0.12 : this.activity === 'phone' || this.detour || this.cover ? 0.5 : 1);
       if (this.social) this.meter = Math.min(this.meter, CAUGHT_AT - 1);
       this.lastKnown = { x: tay.x, y: tay.y };
@@ -539,7 +572,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
       case 'look':
         if (time >= this.waitUntil) { this.state = 'patrol'; this.waitUntil = 0; this.goTo(this.cfg.patrol[this.patrolIdx]); }
         break;
-      case 'patrol':
+      case 'patrol': {
         if (this.phase && ['dinner', 'tv'].includes(this.phase.kind) && !this.hunting && this.level === 'calm' && time < this.phaseUntil - 1800) {
           this.startPhaseRoutine(this.phase, this.phaseUntil - time);
           break;
@@ -550,6 +583,15 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
           this.waitUntil = 0;
           if ('point' in this.routine) this.goTo(this.routine.point);
           this.runRoutine(time);
+          break;
+        }
+        const lead = this.ctx.escort?.();
+        if (lead) {
+          if (dist(this, lead) > 86 && time >= this.repathAt) {
+            this.goTo(lead);
+            this.repathAt = time + 420;
+          }
+          if (dist(this, lead) < 65) this.path = [];
           break;
         }
         if (time >= this.nextCheck) {
@@ -567,6 +609,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
           }
         }
         break;
+      }
     }
   }
 
@@ -687,7 +730,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   private drawCone() {
     const g = this.cone.clear();
     if (this.offMap || this.asleep || this.detour?.atDoor) return;
-    const flashlight = this.activity === 'flashlight';
+    const flashlight = this.activity === 'flashlight' || this.ctx.thermal?.();
     const col = detectionColor(this.level,
       flashlight ? 0xfff0be : this.level === 'alert' ? colors.red : this.level === 'suspicious' ? colors.yellow : colors.green);
     const rays = this.outline.length - 1;

@@ -8,7 +8,7 @@ type Target = {
   immediate: boolean;
   slider?: { value(): number; set(value: number): void };
 };
-type Panel = { targets: Target[]; copy?: () => string; layout?: string };
+type Panel = { targets: Target[]; copy?: () => string; layout?: string | (() => string) };
 const panels = new WeakMap<Phaser.Scene, Panel>();
 
 function panelFor(scene: Phaser.Scene) {
@@ -38,7 +38,7 @@ export function mobileSlider(scene: Phaser.Scene, object: InteractiveObject, lab
   register(scene, { object, label: () => label, run: () => {}, immediate: false, slider: { value, set } });
 }
 
-export function mobilePanel(scene: Phaser.Scene, copy: () => string, layout?: string) {
+export function mobilePanel(scene: Phaser.Scene, copy: () => string, layout?: Panel['layout']) {
   Object.assign(panelFor(scene), { copy, layout });
 }
 
@@ -66,6 +66,9 @@ export function mountMobileMenus(game: Phaser.Game) {
   const actions = document.createElement('div');
   actions.className = 'mobile-actions';
   panel.append(copy, actions);
+  for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+    panel.addEventListener(name, (event) => event.stopPropagation(), { passive: true });
+  }
   document.querySelector('#game')!.append(panel);
   const buttons = new Map<Target, HTMLElement>();
   const update = () => {
@@ -78,7 +81,8 @@ export function mountMobileMenus(game: Phaser.Game) {
     const copyText = data?.copy?.() ?? '';
     panel.hidden = (!targets.length && !copyText) || rotate;
     if (panel.hidden) return;
-    panel.dataset.layout = data?.layout ?? 'side';
+    const layout = data?.layout;
+    panel.dataset.layout = (typeof layout === 'function' ? layout() : layout) ?? 'side';
     if (copy.textContent !== copyText) copy.textContent = copyText;
     copy.hidden = !copyText;
     actions.hidden = !targets.length;

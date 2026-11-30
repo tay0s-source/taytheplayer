@@ -6,6 +6,7 @@ import { PlayerKeys } from '../ui/playerKeys';
 import type { TouchControls } from '../ui/TouchControls';
 import type { TayLook } from '../systems/look';
 import { settings } from '../systems/settings';
+import { dist, type Vec } from '../systems/detection';
 
 export const makeTayTexture = makeTayArt;
 
@@ -22,6 +23,9 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
   locked = false;
   private keys: PlayerKeys;
   touch?: TouchControls;
+  travel: Vec[] = [];
+  forceRun = false;
+  autoSneak = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, fitId = 'classic', accessory = '', look?: TayLook) {
     super(scene, x, y, makeTayTexture(scene, fitId, accessory, 48, look), firstFrame);
@@ -49,10 +53,16 @@ export class Tay extends Phaser.Physics.Arcade.Sprite {
     if (pad && x === 0 && y === 0) { x = pad.leftStick.x; y = pad.leftStick.y; }
     const touch = this.touch?.visible ? this.touch : undefined;
     if (touch && x === 0 && y === 0) { x = touch.stick.x; y = touch.stick.y; }
+    if (x !== 0 || y !== 0) this.travel = [];
+    while (this.travel.length && dist(this, this.travel[0]) < 10) this.travel.shift();
+    if (this.travel.length) {
+      x = this.travel[0].x - this.x;
+      y = this.travel[0].y - this.y;
+    }
 
     const run = this.keys.down('run') || !!pad?.R2 || !!pad?.B || touch?.run;
     const sneak = this.keys.down('sneak') || !!pad?.L2 || !!pad?.X || touch?.sneak;
-    this.mode = sneak ? 'sneak' : run ? 'run' : 'walk';
+    this.mode = this.forceRun ? 'run' : sneak || this.autoSneak ? 'sneak' : run ? 'run' : 'walk';
 
     const [nx, ny] = normalize(x, y);
     const v = moveSpeed(this.mode, this.speedStat);

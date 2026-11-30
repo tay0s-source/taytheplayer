@@ -1,5 +1,80 @@
 {
   "profiles": {
+    "dance": {
+      "default": 0.33,
+      "props": {
+        "flowers": 0.78
+      },
+      "question": {
+        "prompt": "Which count do we start on?",
+        "right": "One. I wait for the downbeat.",
+        "wrong": [
+          "My lucky number is thirteen.",
+          "A cardboard cutout told me."
+        ]
+      },
+      "success": "Fine. Finish up, then send me the paperwork."
+    },
+    "chef": {
+      "default": 0.305,
+      "props": {
+        "apron": 0.755
+      },
+      "question": {
+        "prompt": "Who put you on the prep list?",
+        "right": "Simone gave me my station.",
+        "wrong": [
+          "My lucky number is thirteen.",
+          "A cardboard cutout told me."
+        ]
+      },
+      "success": "Fine. Finish up, then send me the paperwork."
+    },
+    "firefighter": {
+      "default": 0.28,
+      "props": {
+        "toolbox": 0.73
+      },
+      "question": {
+        "prompt": "Where is the nearest exit?",
+        "right": "I checked the door and the window.",
+        "wrong": [
+          "My lucky number is thirteen.",
+          "A cardboard cutout told me."
+        ]
+      },
+      "success": "Fine. Finish up, then send me the paperwork."
+    },
+    "streamer": {
+      "default": 0.255,
+      "props": {
+        "headset": 0.7050000000000001
+      },
+      "question": {
+        "prompt": "What’s your role on this stream?",
+        "right": "I’m here off-camera, on an appointment.",
+        "wrong": [
+          "My lucky number is thirteen.",
+          "A cardboard cutout told me."
+        ]
+      },
+      "success": "Fine. Finish up, then send me the paperwork."
+    },
+    "senator": {
+      "default": 0.23,
+      "props": {
+        "clipboard": 0.68
+      },
+      "question": {
+        "prompt": "Who cleared you for the fundraiser?",
+        "right": "Destiny booked me. Check her list.",
+        "wrong": [
+          "My lucky number is thirteen.",
+          "A cardboard cutout told me."
+        ]
+      },
+      "success": "Fine. Finish up, then send me the paperwork."
+    },
     "default": {
       "default": 0.58,
       "props": {

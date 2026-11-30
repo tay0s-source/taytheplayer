@@ -348,7 +348,8 @@ export class NightRoom {
       }
       const opacity = close ? 0.95 : 0.42;
       clue.view.setAlpha(opacity * Math.min(1, Math.max(0.25, (clue.expires - now) / 5000)));
-      if (clue.found || !this.husband.canSee(clue.point)) continue;
+      const scented = (clue.kind === 'cologne' || clue.kind === 'food') && this.scentEvidence?.(clue.point);
+      if (clue.found || (!scented && !this.husband.canSee(clue.point))) continue;
       const chance = noticingChance(this.husband.cfg.personality, clue.kind);
       if (Math.random() < exposureChance(chance, delta / 1000)) {
         clue.found = true;
@@ -356,6 +357,8 @@ export class NightRoom {
       }
     }
   }
+
+  scentEvidence?: (point: Vec) => boolean;
 
   canDisguise(busy: boolean) { return !!this.carried && !busy && !this.tay.cuddling; }
 

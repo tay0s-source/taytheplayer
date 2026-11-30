@@ -10,6 +10,8 @@ type Facing = 'front' | 'side' | 'back';
 type Character = { look: string; jacket: string; accent: string; skin: string; hair: string; accessory?: string; tayLook?: TayLook };
 
 export const women = {
+  salsa: ['#b86b4f', '#592135'], kitchen: ['#77462f', '#272029'], nurse: ['#8d5037', '#171624'],
+  gamer: ['#e2a98d', '#502769'], pearls: ['#976147', '#2e1927'],
   ponytail: ['#ac684d', '#24141f'], bun: ['#e0a580', '#433028'], braids: ['#935139', '#25151c'],
   beret: ['#d09570', '#4b232a'], updo: ['#784631', '#221828'], glasses: ['#a16449', '#281825'],
   headphones: ['#bf7858', '#dd4c9a'], curls: ['#a26342', '#291622'],
@@ -17,6 +19,9 @@ export const women = {
 export type WomanLook = keyof typeof women;
 
 const husbands = {
+  dance: ['#783047', '#ffd07c', '#b6704d'], chef: ['#d8c6b9', '#854d4c', '#af7957'],
+  firefighter: ['#514132', '#ffcf55', '#b87750'], streamer: ['#412565', '#51d7cd', '#b87760'],
+  senator: ['#304568', '#de5367', '#be8365'], bodyguard: ['#222532', '#d6d9e2', '#75492f'],
   tank: ['#adb0c4', '#9d4f70', '#a66c4d'], gym: ['#405b9d', '#ffc94a', '#b67d56'],
   hoodie: ['#466768', '#86d0a6', '#89543a'], detective: ['#996846', '#efc892', '#cd9369'],
   security: ['#354775', '#ffcf67', '#794732'], robe: ['#663c75', '#eea1a1', '#a96e51'],
@@ -45,7 +50,7 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
   const front = face !== 'back';
   const feminine = s.look in women;
   const back = face === 'back';
-  const broad = ['gym', 'security', 'tank'].includes(s.look);
+  const broad = ['gym', 'security', 'tank', 'firefighter', 'bodyguard', 'chef'].includes(s.look);
   const tay = !feminine && !(s.look in husbands);
   const body = broad ? 17 : feminine ? 11 : 13;
   const tall = tay ? 1.1 : broad ? 1.02 : 0.99;
@@ -108,7 +113,7 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
   const center = way * 5;
   if (front) {
     switch (s.look) {
-      case 'suit': case 'detective': case 'leather': case 'robe': case 'glasses':
+      case 'senator': case 'bodyguard': case 'suit': case 'detective': case 'leather': case 'robe': case 'glasses':
         poly('#fff1dc', center - 5, -8, center + 5, -8, center, 4);
         poly(s.accent, center, -5, center + 2, -1, center, 6, center - 1.7, -1);
         line(tone(s.jacket, 45), 2, center - 7, -7, center - 3, 0, center - 5, 2);
@@ -152,6 +157,19 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
   const hair = s.look === 'ninja' || s.look === 'hoodie' ? tone(s.jacket, -8) : s.hair;
   const hairStyle = s.look !== 'ninja' && s.look !== 'hoodie' ? s.tayLook : undefined;
   const wide = broad || s.look === 'curls' || s.look === 'hoodie' ? 11.8 : 10;
+  if (s.look === 'salsa') {
+    ellipse(hx - 9, hy + 3, 6, 13, hair, ink);
+    ellipse(hx + 8, hy - 7, 4, 4, '#ff436d', ink);
+  }
+  if (s.look === 'kitchen') ellipse(hx, hy - 12, 8, 6, hair, ink);
+  if (s.look === 'nurse') {
+    ellipse(hx - 10, hy - 6, 4.8, 6, hair, ink);
+    ellipse(hx + 10, hy - 6, 4.8, 6, hair, ink);
+  }
+  if (s.look === 'pearls') {
+    ellipse(hx + 6, hy - 9, 7, 6, hair, ink);
+    for (let i = -2; i <= 2; i++) ellipse(i * 2.2, -5 - Math.abs(i), 1.2, 1.2, '#fff2d3');
+  }
   if (s.look === 'ponytail') ellipse(hx - 8 - way * 3, hy + 1, 5, 10, hair, ink);
   if (s.look === 'bun' || s.look === 'updo') ellipse(hx - 4, hy - 10, 6.5, 5, hair, ink);
   if (s.look === 'braids') for (const side of [-1, 1]) {
@@ -161,6 +179,17 @@ function draw(c: CanvasRenderingContext2D, s: Character, face: Facing, gait: Gai
   }
   if (hairStyle) ellipse(hx, hy - 0.7, wide, 10.2, skinShade, ink);
   else ellipse(hx, hy - 2, wide, 11, hair, ink);
+  if (s.look === 'chef') {
+    rect(hx - 9, hy - 15, 18, 7, 2, '#f4e8d7', ink);
+    for (let i = -1; i <= 1; i++) ellipse(hx + i * 6, hy - 17, 5, 5, '#f4e8d7');
+  }
+  if (s.look === 'firefighter') {
+    ellipse(hx, hy - 7, 15, 4, '#bd4032', ink);
+    ellipse(hx, hy - 11, 11, 5, '#e65a42', ink);
+  }
+  if (s.look === 'streamer' || s.look === 'gamer') {
+    for (const side of [-1, 1]) rect(hx + side * 10 - 2, hy - 6, 5, 10, 2, '#55d2e0', ink);
+  }
   if (s.look === 'curls') for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
     ellipse(hx + Math.cos(a) * 11, hy - 3 + Math.sin(a) * 9, 4, 4, tone(hair, i % 3 * 9), ink);

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { clearedRooms, loadSave, writeSave } from '../systems/SaveSystem';
+import { gossipText } from '../systems/campaignExtras';
+import { stages } from '../systems/campaign';
 import { availableMessages } from '../systems/messages';
 import { colors, fonts, hex } from '../ui/theme';
 import { sceneButton } from '../ui/sceneButton';
@@ -9,7 +11,7 @@ import { settings } from '../systems/settings';
 import { bindingFromEvent } from '../ui/playerKeys';
 import { mobilePanel } from '../ui/mobileMenus';
 
-interface PhoneInit { parent?: 'StageSelect' | 'Room'; overlays?: string[]; inbox?: boolean; message?: number; hints?: string[]; from?: string; tips?: boolean }
+interface PhoneInit { parent?: 'StageSelect' | 'Room'; overlays?: string[]; inbox?: boolean; message?: number; hints?: string[]; from?: string; tips?: boolean; feed?: number }
 
 export class PhoneScene extends Phaser.Scene {
   constructor() { super('Phone'); }
@@ -55,8 +57,26 @@ export class PhoneScene extends Phaser.Scene {
       this.scene.start('StageSelect');
     };
     const inbox = () => this.scene.restart({ ...data, inbox: true, message: 0 });
-    const home = () => this.scene.restart({ ...data, inbox: false, tips: false });
+    const home = () => this.scene.restart({ ...data, inbox: false, tips: false, feed: undefined });
     const all = availableMessages(clearedRooms(save)).reverse();
+
+    if (data.feed !== undefined) {
+      headline('FEED');
+      const latest = [...save.gossip].reverse();
+      const entry = latest[data.feed];
+      const title = stages.find((stage) => stage.order === entry?.order)?.name ?? '';
+      const content = entry ? gossipText[entry.kind] : 'The building is quiet. For now.';
+      this.add.text(x - 187, 210, title, { fontFamily: fonts.family, fontSize: '21px', color: '#ffd98d' });
+      this.add.text(x - 187, 259, content, { fontFamily: fonts.family, fontSize: '27px', color: '#fff4e9', wordWrap: { width: 372 } });
+      mobilePanel(this, () => [title, content].filter(Boolean).join('\n'));
+      const page = (n: number) => this.scene.restart({ ...data, feed: (data.feed! + n + latest.length) % latest.length });
+      const options = latest.length > 1 ? [
+        { card: sceneButton(this, x - 105, 493, 183, 'Newer', () => page(-1)), run: () => page(-1) },
+        { card: sceneButton(this, x + 105, 493, 183, 'Older', () => page(1)), run: () => page(1) },
+      ] : [];
+      menuFocus(this, [...options, { card: sceneButton(this, x, 590, 194, 'Home · Esc', home), run: home }], 2, home);
+      return;
+    }
 
     if (data.tips) {
       mobilePanel(this, () => `${data.from ?? ''}\n${data.hints?.join('\n\n') ?? ''}`);
@@ -108,14 +128,16 @@ export class PhoneScene extends Phaser.Scene {
       { label: 'Achievements', run: () => go('Achievements') },
       { label: 'Gallery', run: () => go('Gallery') },
       { label: 'Settings', run: () => go('Settings') },
+      { label: 'Feed', run: () => this.scene.restart({ ...data, feed: 0 }) },
+      { label: 'Close', run: close },
     ];
     const actions = apps.map((app, i) => ({
       ...app, card: sceneButton(this, x + (i % 2 === 0 ? -106 : 106), 209 + Math.floor(i / 2) * 92, 193, app.label, app.run, 65),
     }));
-    actions.push({ label: 'Close', card: sceneButton(this, x + 106, 485, 193, 'Close · Esc', close, 65), run: close });
+    actions.at(-1)?.card.group.setPosition(x - 106, 566);
     if (data.hints?.length) {
       const tips = () => this.scene.restart({ ...data, tips: true });
-      actions.push({ label: 'Tonight’s texts', card: sceneButton(this, x, 574, 405, 'Tonight’s texts', tips, 65), run: tips });
+      actions.push({ label: 'Tonight’s texts', card: sceneButton(this, x + 106, 566, 193, 'Tonight’s texts', tips, 65), run: tips });
     }
     menuFocus(this, actions, 2, close);
 

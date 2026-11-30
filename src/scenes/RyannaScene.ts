@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { settings, shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import data from '../data/ryanna.json';
+import { historyFor } from '../systems/campaignExtras';
+import { ryannaRumor } from '../data/rumors';
+import { finalOrder } from '../systems/campaign';
 import { RyannaData, clampTrust, isGoodEnding, stealthTrust } from '../systems/trust';
 import { bust, RYANNA_BUST, tayBust } from '../ui/portraits';
 import { colors, fonts, hex } from '../ui/theme';
@@ -44,7 +47,7 @@ export class RyannaScene extends Phaser.Scene {
         return;
       }
       st = { part, trust: save.gallery.ryanna[part] };
-    } else if (init?.fresh || !st) st = { part: 0, trust: D.startTrust };
+    } else if (init?.fresh || !st) st = { part: 0, trust: clampTrust(D.startTrust + historyFor(save.gossip, finalOrder).trust) };
     if (!st) return;
     this.st = st;
     let stealthNote = '';
@@ -125,12 +128,17 @@ export class RyannaScene extends Phaser.Scene {
   private talk() {
     sfx.setMusic('calm', true);
     const part = D.parts[this.st.part];
+    const script = part.convo!;
+    const rumor = this.st.part === 0 && !this.replay ? ryannaRumor(historyFor(loadSave().gossip, finalOrder).trust) : '';
+    const convo = rumor ? { ...script, nodes: { ...script.nodes, [script.start]: {
+      ...script.nodes[script.start], text: rumor + ' ' + script.nodes[script.start].text,
+    } } } : script;
     const init: DialogueInit = {
       speaker: 'Ryanna',
       portrait: RYANNA_BUST,
       tay: tayBust(loadSave().look),
       leaveHint: this.replay ? 'Gallery' : 'Walk away',
-      convo: part.convo!,
+      convo,
       onChoice: (c) => {
         this.st.trust = clampTrust(this.st.trust + c.charm);
         this.drawTrust();

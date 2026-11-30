@@ -21,6 +21,7 @@ export const keyLabel = (key: string) =>
 const defaults = {
   music: 1, sfx: 1, shake: true, difficulty: 'Normal' as Difficulty,
   touch: false, colorblind: false, largeText: false, reducedMotion: false,
+  oneThumb: false, autoSneak: false, largeTouch: false,
   graphics: 'Auto' as typeof graphicsModes[number],
   bindings: { ...defaultBindings } as Record<Action, string>,
 };
@@ -45,6 +46,7 @@ function load(): Settings {
       shake: typeof saved.shake === 'boolean' ? saved.shake : defaults.shake,
       difficulty: parseDifficulty(saved.difficulty), touch: saved.touch === true,
       colorblind: saved.colorblind === true, largeText: saved.largeText === true,
+      oneThumb: saved.oneThumb === true, autoSneak: saved.autoSneak === true, largeTouch: saved.largeTouch === true,
       reducedMotion: saved.reducedMotion === true, bindings,
       graphics: graphicsModes.includes(saved.graphics) ? saved.graphics : defaults.graphics,
     };
@@ -56,7 +58,7 @@ function load(): Settings {
 export const settings = load();
 
 export const shakeEnabled = () => settings.shake && !settings.reducedMotion;
-export const useTouch = (detected = false) => settings.touch || detected;
+export const useTouch = (detected = false) => settings.touch || settings.oneThumb || detected;
 
 export function remap(action: Action, key: string) {
   const bindings = { ...settings.bindings };

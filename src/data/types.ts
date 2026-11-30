@@ -11,6 +11,7 @@ import type { PropData } from '../systems/socialStealth';
 import type { Opportunity, Phase } from '../systems/timeline';
 import type { ArrivalData } from '../systems/arrival';
 import type { DoorData } from '../systems/doors';
+import type { NightVariant, Tone } from '../systems/campaignExtras';
 
 export interface Furniture extends Rect { type: string }
 
@@ -48,6 +49,9 @@ export interface HusbandData {
   paranoia: number; // 0..1
   checkEvery: number; // seconds between random spot checks
   searchMs: number;
+  escortOf?: string;
+  reportsTo?: string;
+  sightFactor?: number;
   spawn: Vec;
   patrol: Vec[];
   routines?: RoutineData[];
@@ -90,11 +94,15 @@ export interface StageData extends ArrivalData {
   reach?: boolean;
   room: RoomData;
   husband: HusbandData;
+  husbands?: HusbandData[];
+  twist?: 'salsa' | 'kitchen' | 'drill' | 'stream' | 'detail';
+  rival?: boolean;
+  night2?: NightVariant;
   woman: WomanData;
   tasks: TaskData[];
 }
 
-export interface Choice { text: string; charm: number; next: string | null; noise?: number; minigame?: 'dance' }
+export interface Choice { text: string; charm: number; next: string | null; noise?: number; minigame?: 'dance'; tone?: Tone; pose?: 'spoon' | 'face'; lightsOut?: boolean }
 export interface DialogueNode { text: string; choices: Choice[]; task?: string }
 export interface Convo { id: string; start: string; nodes: Record<string, DialogueNode> }
 

@@ -12,7 +12,17 @@ import { colors, fonts } from '../ui/theme';
 export class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
 
-  create(data?: { parent?: string; confirming?: boolean; bindings?: boolean; binding?: Action }) {
+  create(data?: { parent?: string; confirming?: boolean; bindings?: boolean; binding?: Action; touchAccess?: boolean }) {
+    if (data?.touchAccess) {
+      const back = () => this.scene.restart({ parent: data.parent });
+      overlayMenu(this, 'Touch accessibility', [
+        { label: () => 'One-thumb movement  ' + (settings.oneThumb ? 'On' : 'Off'), choose: () => saveSetting('oneThumb', !settings.oneThumb) },
+        { label: () => 'Auto-sneak  ' + (settings.autoSneak ? 'On' : 'Off'), choose: () => saveSetting('autoSneak', !settings.autoSneak) },
+        { label: () => 'Touch buttons  ' + (settings.largeTouch ? 'Large' : 'Standard'), choose: () => saveSetting('largeTouch', !settings.largeTouch) },
+        { label: () => 'Back', choose: back },
+      ], back, 'In one-thumb mode, tap the floor to walk and use the action button on that side.');
+      return;
+    }
     if (data?.confirming) {
       const cancel = () => this.scene.restart({ parent: data.parent });
       const confirm = () => {
@@ -81,6 +91,7 @@ export class SettingsScene extends Phaser.Scene {
         saveSetting('graphics', graphicsModes[(index + direction + graphicsModes.length) % graphicsModes.length]);
       } },
       { label: () => 'Key bindings', choose: () => this.scene.restart({ parent, bindings: true }), enterOnly: true },
+      { label: () => 'Touch accessibility', choose: () => this.scene.restart({ parent, touchAccess: true }), enterOnly: true },
       { label: () => 'Back', choose: back },
     ], back);
   }

@@ -8,13 +8,14 @@ import { icon } from '../ui/icons';
 import { firstFrame, makeHusbandArt } from '../ui/characterArt';
 import { sceneButton } from '../ui/sceneButton';
 import { overlayMenu } from '../ui/OverlayMenu';
+import { ownKey } from '../ui/playerKeys';
 import { mobilePanel } from '../ui/mobileMenus';
 import { colors, fonts, hex } from '../ui/theme';
 
 export class CutsceneScene extends Phaser.Scene {
   constructor() { super('Cutscene'); }
 
-  create(data?: { stageId?: string; wingman?: boolean; opportunity?: { line: string; done(): void } }) {
+  create(data?: { stageId?: string; wingman?: boolean; night2?: boolean; opportunity?: { line: string; done(): void } }) {
     const stage = stages.find((s) => s.id === data?.stageId) ?? stages[0];
     if (data?.opportunity) {
       const { line, done } = data.opportunity;
@@ -31,7 +32,7 @@ export class CutsceneScene extends Phaser.Scene {
     const start = () => {
       if (leaving) return;
       leaving = true;
-      this.scene.start(stage.reach ? 'Ryanna' : 'Room', stage.reach ? { fresh: true } : { stageId: stage.id, wingman: data?.wingman });
+      this.scene.start(stage.reach ? 'Ryanna' : 'Room', stage.reach ? { fresh: true } : { stageId: stage.id, wingman: data?.wingman, night2: data?.night2 });
     };
     let leaving = false;
     const { width: W } = this.scale;
@@ -113,7 +114,7 @@ export class CutsceneScene extends Phaser.Scene {
     advance.group.setDepth(5);
     sceneButton(this, W / 2 - 118, 624, 215, 'Skip  ·  Esc', start).group.setDepth(5);
     this.input.keyboard?.on('keydown-ENTER', (event?: KeyboardEvent) => { if (!event?.repeat) next(); });
-    this.input.keyboard?.on('keydown-ESC', start);
+    this.input.keyboard?.on('keydown-ESC', ownKey(start));
     this.input.gamepad?.on('down', (_pad: unknown, button: Phaser.Input.Gamepad.Button) => {
       if (button.index === 0) next();
       if (button.index === 1) start();

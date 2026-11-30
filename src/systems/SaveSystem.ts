@@ -1,6 +1,8 @@
 import { type Achievement, type Challenge, earnedAchievements } from './challenges';
 import { type Difficulty } from './difficulty';
 import { defaultLook, parseLook, type TayLook } from './look';
+import type { Gossip } from './campaignExtras';
+import type { ReplayData } from './replay';
 import { stageIds } from './campaign';
 import { defaultRanks, type SkillRanks } from './skills';
 import type { DailyBest } from './daily';
@@ -20,6 +22,7 @@ export interface StageResult {
   completed?: Challenge[];
   challengeCash?: number;
   ghostClear?: boolean;
+  night2?: boolean;
   night?: { left: string[]; cleaned: string[]; spotless: boolean; opportunist: boolean; badge: Playstyle };
 }
 
@@ -39,6 +42,9 @@ export interface SaveData extends LegacySave {
   lifetimeStyle: number;
   skills: SkillRanks;
   repHeat: number;
+  gossip: Gossip[];
+  nightStars: Partial<Record<Difficulty, Record<string, number>>>;
+  replays: Record<string, ReplayData>;
   wingman: boolean;
   readMessages: string[];
   daily: Record<string, DailyBest>;
@@ -76,6 +82,9 @@ export const defaultSave = (): SaveData => ({
   lifetimeStyle: 0,
   skills: defaultRanks(),
   repHeat: 0,
+  gossip: [],
+  nightStars: {},
+  replays: {},
   wingman: false,
   readMessages: [],
   daily: {},

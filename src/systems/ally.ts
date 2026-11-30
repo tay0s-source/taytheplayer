@@ -20,6 +20,7 @@ export interface AllyData {
 
 export class Patience {
   private spent = 0;
+  moodCost = 1;
   private ready = new Map<CoverAction, number>();
   private refusesUntil = 0;
   private noiseCount = 0;
@@ -29,7 +30,7 @@ export class Patience {
 
   max(charm: number) { return this.data.patience + Math.floor(charm * 0.45); }
   value(charm: number) { return Math.max(0, this.max(charm) - this.spent); }
-  cost(action: CoverAction) { return Math.ceil(coverActions[action].cost * (this.data.strengths.includes(action) ? 0.65 : 1)); }
+  cost(action: CoverAction) { return Math.ceil(coverActions[action].cost * this.moodCost * (this.data.strengths.includes(action) ? 0.65 : 1)); }
   remaining(action: CoverAction, now: number) { return Math.max(0, (this.ready.get(action) ?? 0) - now); }
   willing(charm: number, now: number) { return this.value(charm) > 0 && now >= this.refusesUntil; }
 

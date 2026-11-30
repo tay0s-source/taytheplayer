@@ -24,6 +24,9 @@ export interface TouchStatus {
   prop?: PropKind;
   prompt: string;
   notice: string;
+  social?: string;
+  moodIcon?: string;
+  twist?: string;
 }
 
 export class TouchHud {
@@ -38,6 +41,10 @@ export class TouchHud {
   private readonly prop = this.image();
   private readonly prompt = document.createElement('div');
   private readonly notice = document.createElement('div');
+  private readonly social = document.createElement('div');
+  private readonly socialIcon = this.image();
+  private readonly socialText = document.createElement('span');
+  private readonly twist = document.createElement('small');
 
   constructor(private scene: Phaser.Scene, parent: HTMLElement) {
     this.root.className = 'room-touch-status';
@@ -52,7 +59,9 @@ export class TouchHud {
     this.prompt.className = 'room-touch-prompt room-glass';
     this.notice.className = 'room-touch-notice room-glass';
     this.notice.setAttribute('role', 'status');
-    this.root.append(this.charm.box, this.detection.box, this.phase, this.prop, this.prompt, this.notice);
+    this.social.className = 'room-social room-glass';
+    this.social.append(this.socialIcon, this.socialText, this.twist);
+    this.root.append(this.charm.box, this.detection.box, this.phase, this.prop, this.prompt, this.notice, this.social);
     parent.append(this.root);
     setIconImage(scene, this.charm.icon, 'heart', colors.magenta);
   }
@@ -108,5 +117,10 @@ export class TouchHud {
     this.prompt.hidden = !info.prompt;
     label(this.notice, info.notice);
     this.notice.hidden = !info.notice;
+    this.social.hidden = !info.social && !info.twist;
+    this.twist.hidden = !info.twist;
+    label(this.socialText, info.social ?? '');
+    label(this.twist, info.twist ?? '');
+    if (info.moodIcon) setIconImage(this.scene, this.socialIcon, info.moodIcon, colors.gold);
   }
 }

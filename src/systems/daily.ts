@@ -40,7 +40,7 @@ export function dailyStage(challenge: DailyChallenge, stages: readonly StageData
   const { routines: _routines, ...personality } = profile.husband;
   const { width, height } = stage.room;
   return {
-    ...stage, events: challenge.events, challenges: [],
+    ...stage, husbands: undefined, twist: undefined, rival: false, events: challenge.events, challenges: [],
     room: challenge.modifier === 'creaky'
       ? { ...stage.room, creaky: [{ x: 0, y: 0, w: width, h: height }] } : stage.room,
     datePhase: challenge.modifier === 'early' ? 0 : stage.datePhase,

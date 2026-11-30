@@ -11,6 +11,8 @@ import { dist, type Rect, type Vec } from './detection';
 import type { NavGrid } from './pathfinding';
 import { BED_CREAK_RADIUS, canCuddle, cuddleTiming } from './romance';
 import { cutawayCard } from '../ui/cutawayCard';
+import { CuddlePose } from '../ui/CuddlePose';
+import { settings } from './settings';
 
 interface Beats {
   talk(): void;
@@ -19,11 +21,12 @@ interface Beats {
   complete(): void;
   cutaway(): void;
   followDoor(actor: Vec, next: Vec): void;
+  light(on: boolean): void;
 }
 
 export class CuddleActivity {
   private used = false;
-  private phase: 'idle' | 'approach' | 'talk' | 'kiss' = 'idle';
+  private phase: 'idle' | 'approach' | 'climb' | 'talk' | 'kiss' = 'idle';
   private tayPath: Vec[] = [];
   private womanPath: Vec[] = [];
   private readonly womanHome: Vec;
@@ -35,8 +38,14 @@ export class CuddleActivity {
   private kissMs = 0;
   private creaks = 0;
   private shown = false;
+  private lightsOut = false;
+  private readonly animation: CuddlePose;
+  private readonly blackout: Phaser.GameObjects.Rectangle;
+  private secondKiss = false;
+  private climbMs = 0;
+  private giggled = false;
 
-  constructor(scene: Phaser.Scene, camera: RoomCamera, private nav: NavGrid, private bed: Rect, private access: Vec,
+  constructor(private scene: Phaser.Scene, camera: RoomCamera, private nav: NavGrid, private bed: Rect, private access: Vec,
     private tay: Tay, private woman: Phaser.GameObjects.Sprite, readonly data: PillowTalk, private beats: Beats) {
     this.womanHome = { x: woman.x, y: woman.y };
     this.center = { x: bed.x + bed.w / 2, y: bed.y + bed.h / 2 };
@@ -44,6 +53,9 @@ export class CuddleActivity {
       .setDisplaySize(bed.w * 1.3, bed.h * 1.22).setDepth(5.2).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.hearts = Array.from({ length: 4 }, (_, i) => icon(scene, 'heart', 0, 0, i % 2 ? 0xffa5cb : colors.magenta, 14 + i * 2)
       .setDepth(24).setVisible(false));
+    this.animation = new CuddlePose(scene, bed, this.center, tay, woman);
+    this.blackout = camera.ui(() => scene.add.rectangle(scene.scale.width / 2, scene.scale.height / 2,
+      scene.scale.width, scene.scale.height, 0x050410).setDepth(43).setVisible(false));
     this.cutaway = camera.ui(() => cutawayCard(scene, data.cutaway).setVisible(false));
   }
 
@@ -66,8 +78,8 @@ export class CuddleActivity {
     if (!tayPath || !womanPath) return false;
     this.used = true;
     this.phase = 'approach';
-    this.tayPath = [...tayPath, { x: this.center.x + 1, y: this.center.y - 13 }];
-    this.womanPath = [...womanPath, { x: this.center.x - 3, y: this.center.y + 17 }];
+    this.tayPath = tayPath;
+    this.womanPath = womanPath;
     this.tay.locked = true;
     this.tay.moving = false;
     this.tay.setVelocity(0, 0).setScale(1);
@@ -76,20 +88,23 @@ export class CuddleActivity {
     return true;
   }
 
-  kiss() {
+  choose(pose: 'spoon' | 'face') { this.animation.choose(pose, this.bedMs); }
+
+  kiss(lightsOut = false) {
     if (this.phase !== 'talk') return;
     this.phase = 'kiss';
     this.kissMs = 0;
-    sfx.play('kiss');
-    this.beats.kiss(this.center);
+    this.lightsOut = lightsOut;
   }
 
-  end() {
+  end(scramble = false) {
     if (!this.active) return;
     this.phase = 'idle';
     this.tay.cuddling = false;
     this.tay.locked = false;
     this.tay.setAngle(0);
+    const landingFrom = { x: this.tay.x, y: this.tay.y };
+    this.animation.clear();
     const body = this.tay.body as Phaser.Physics.Arcade.Body;
     const exit = this.nav.isFree(...this.nav.cellOf(this.tay)) ? this.tay : this.access;
     body.reset(exit.x, exit.y);
@@ -101,6 +116,18 @@ export class CuddleActivity {
     this.glow.setVisible(false);
     this.hearts.forEach((heart) => heart.setVisible(false));
     this.cutaway.setVisible(false);
+    this.blackout.setVisible(false);
+    if (scramble) {
+      this.beats.creak(exit, BED_CREAK_RADIUS);
+      if (!settings.reducedMotion) {
+        const jump = this.scene.add.sprite(landingFrom.x, landingFrom.y, this.tay.texture.key, firstFrame).setDepth(9).setAngle(-22);
+        this.tay.setAlpha(0);
+        this.scene.tweens.add({
+          targets: jump, x: exit.x, y: exit.y, angle: 0, duration: 270, ease: 'Back.Out',
+          onComplete: () => { jump.destroy(); this.tay.setAlpha(1); },
+        });
+      }
+    }
   }
 
   update(delta: number) {
@@ -108,8 +135,19 @@ export class CuddleActivity {
     if (this.phase === 'approach') {
       this.walk(this.tay, this.tayPath, 255 * delta / 1000);
       this.walk(this.woman, this.womanPath, 390 * delta / 1000);
-      this.tay.cuddling = !this.tayPath.length;
       if (this.tayPath.length || this.womanPath.length) return;
+      this.phase = 'climb';
+    }
+    if (this.phase === 'climb') {
+      this.climbMs += delta;
+      this.tay.cuddling = true;
+      const p = Math.min(1, this.climbMs / (settings.reducedMotion ? 150 : 430));
+      const arc = settings.reducedMotion ? 0 : 15 * Math.sin(p * Math.PI);
+      this.tay.setPosition(Phaser.Math.Linear(this.access.x, this.center.x - 16, p),
+        Phaser.Math.Linear(this.access.y, this.center.y - 22, p) - arc).setAngle(12 * p);
+      this.woman.setPosition(Phaser.Math.Linear(this.access.x + 10, this.center.x + 11, p),
+        Phaser.Math.Linear(this.access.y, this.center.y - 8, p) - arc).setAngle(12 * p);
+      if (p < 1) return;
       this.phase = 'talk';
       this.tay.anims.stop();
       this.woman.anims.stop();
@@ -119,25 +157,46 @@ export class CuddleActivity {
     }
 
     this.bedMs += delta;
-    if (this.phase === 'kiss') this.kissMs += delta;
+    if (this.phase === 'kiss') {
+      const previous = this.kissMs;
+      this.kissMs += delta;
+      if (previous < 220 && this.kissMs >= 220) {
+        sfx.play('kiss');
+        this.beats.kiss({ x: this.woman.x - 8, y: this.woman.y - 8 });
+      }
+    }
     const timing = cuddleTiming(this.bedMs, this.phase === 'kiss' ? this.kissMs : null);
     if (timing.creaks > this.creaks) {
       this.creaks = timing.creaks;
       sfx.play('creak');
       this.beats.creak(this.center, BED_CREAK_RADIUS);
     }
-    this.glow.setVisible(true).setAlpha(0.35 + Math.sin(this.bedMs / 520) * 0.09);
+    this.animation.frame(this.bedMs, this.phase === 'kiss' ? this.kissMs : null, settings.reducedMotion,
+      this.lightsOut && this.kissMs > 270 && this.kissMs < 810, this.lightsOut && timing.finished);
+    this.glow.setVisible(!this.shown || !this.lightsOut).setAlpha(0.35 + Math.sin(this.bedMs / 520) * 0.09);
     this.hearts.forEach((heart, i) => {
       const lift = (this.bedMs / 2000 + i / this.hearts.length) % 1;
       heart.setPosition(this.center.x - 33 + i * 22 + Math.sin(lift * Math.PI * 2) * 7, this.center.y - 26 - lift * 48)
-        .setAlpha(Math.sin(lift * Math.PI) * 0.95).setVisible(true);
+        .setAlpha(Math.sin(lift * Math.PI) * 0.95).setVisible(this.phase === 'kiss' && this.kissMs < 1220);
     });
-    this.cutaway.setVisible(timing.cutawayAlpha > 0).setAlpha(timing.cutawayAlpha);
+    if (this.phase === 'kiss' && !this.secondKiss && this.kissMs >= 920 && !this.lightsOut) {
+      this.secondKiss = true;
+      sfx.play('kiss');
+      this.beats.kiss({ x: this.woman.x, y: this.woman.y - 15 });
+    }
+    this.blackout.setVisible(this.lightsOut && timing.cutawayAlpha > 0).setAlpha(timing.cutawayAlpha);
+    const cardAlpha = Math.max(0, Math.min(1, (this.kissMs - 800) / 200, (1960 - this.kissMs) / 250));
+    this.cutaway.setVisible(this.lightsOut && cardAlpha > 0).setAlpha(cardAlpha);
     if (timing.cutawayAlpha > 0 && !this.shown) {
       this.shown = true;
-      this.beats.cutaway();
+      if (this.lightsOut) {
+        this.beats.light(false);
+        this.beats.cutaway();
+      }
     }
     if (timing.finished) {
+      if (this.lightsOut && !this.giggled) { sfx.bark('giggle'); this.giggled = true; }
+      if (this.lightsOut && this.kissMs < 3000) return;
       this.beats.complete();
       this.end();
     }

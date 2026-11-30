@@ -52,6 +52,13 @@ export class BreathChallenge {
 
   get active() { return !!this.finish; }
 
+  cancel() {
+    this.finish = undefined;
+    this.panel.setVisible(false);
+    this.touch.hidden = true;
+    this.pressed = null;
+  }
+
   start(security: number, stealth: number, finish: (success: boolean) => void, scale = 1) {
     this.window = breathWindow(security, stealth, scale);
     this.elapsed = this.nextBeat = 0;
@@ -71,9 +78,7 @@ export class BreathChallenge {
     const phase = breathPhase(this.window, this.elapsed, held, holding);
     if (phase === 'found' || phase === 'success') {
       const finish = this.finish;
-      this.finish = undefined;
-      this.panel.setVisible(false);
-      this.touch.hidden = true;
+      this.cancel();
       finish(phase === 'success');
       return;
     }

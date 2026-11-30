@@ -23,6 +23,7 @@ import { DailyScene } from './DailyScene';
 import { PhotoScene } from './PhotoScene';
 import { CreditsScene } from './CreditsScene';
 import { RooftopScene } from './RooftopScene';
+import { ReplayScene } from './ReplayScene';
 
 /** Waits (max 2.5s) for the web fonts so Phaser text renders in the right face. */
 export class BootScene extends Phaser.Scene {
@@ -40,5 +41,5 @@ export const scenes = [
   BootScene, TitleScene, StageSelectScene, WardrobeScene, RoomScene,
   DialogueScene, EscapeScene, ResultsScene, RyannaScene, EndingScene, DanceScene, PauseScene, SettingsScene,
   CutsceneScene, AchievementsScene, GalleryScene, SaveSlotsScene, NewGameScene, BarberScene,
-  PhoneScene, SkillsScene, DailyScene, PhotoScene, CreditsScene, RooftopScene,
+  PhoneScene, SkillsScene, DailyScene, PhotoScene, CreditsScene, RooftopScene, ReplayScene,
 ];

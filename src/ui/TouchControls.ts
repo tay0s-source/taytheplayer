@@ -1,5 +1,5 @@
 ﻿import Phaser from 'phaser';
-import { useTouch } from '../systems/settings';
+import { settings, useTouch } from '../systems/settings';
 import { colors } from './theme';
 import { setIconImage } from './icons';
 import { TouchHud, type TouchStatus } from './TouchHud';
@@ -40,12 +40,14 @@ export class TouchControls {
   private readonly more: HTMLButtonElement;
   private readonly fan: HTMLElement;
   private readonly release: () => void;
+  private readonly joystick: Phaser.GameObjects.Zone;
 
   constructor(private scene: Phaser.Scene, actions: TouchActions) {
     const x = 126, y = scene.scale.height - 160, radius = 68;
     const base = scene.add.circle(x, y, radius, colors.navy, 0.48).setStrokeStyle(3, colors.lavender, 0.62);
     const knob = scene.add.circle(x, y, 29, colors.deepPurple, 0.78).setStrokeStyle(2, colors.gold, 0.85);
     const hit = scene.add.zone(x, y, 188, 188).setInteractive();
+    this.joystick = hit;
     this.root = scene.add.container(0, 0, [base, knob, hit]).setDepth(39).setVisible(false);
     const move = (p: Phaser.Input.Pointer) => {
       if (p.id !== this.pointer) return;
@@ -160,13 +162,19 @@ export class TouchControls {
     this.hudVisible = useTouch(detected);
     this.hud.root.hidden = !this.hudVisible;
     const visible = this.hudVisible && available;
+    this.pad.classList.toggle('large-touch', settings.largeTouch);
+    this.root.setVisible(visible && !settings.oneThumb);
+    if (this.joystick.input) this.joystick.input.enabled = visible && !settings.oneThumb;
     if (this.visible === visible) return;
     this.visible = visible;
-    this.root.setVisible(visible);
     this.pad.hidden = !visible;
     if (!visible) {
       this.release();
       this.expand(false);
     }
+  }
+
+  placeAction(x: number) {
+    this.pad.classList.toggle('left-action', settings.oneThumb && x < this.scene.scale.width / 2);
   }
 }

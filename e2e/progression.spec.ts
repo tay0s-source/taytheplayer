@@ -19,13 +19,17 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('StageSelect'));
 
-  for (let n = 1; n <= 7; n++) {
+  for (let n = 1; n <= 12; n++) {
     const result = await page.evaluate(async (order) => {
       const g = (window as any).__game;
       const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const until = async (f: () => boolean, ms = 15000) => {
         const t0 = Date.now();
-        while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
+        while (!f()) { if (Date.now() - t0 > ms) {
+          const room = g.scene.getScene('Room');
+          throw new Error('Stage ' + order + ' timed out in ' + g.scene.getScenes(true).map((s: any) => s.scene.key).join(', ')
+            + ' (charm ' + room.charm + ', interaction ' + room.promptText?.() + ')');
+        } await sleep(50); }
       };
       // Map: select the stage and skip its comic.
       const map = g.scene.getScene('StageSelect');
@@ -39,7 +43,7 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
       room.arrival.arrivalAt = 1e12;
       room.arrival.surprise = undefined;
       room.arrival.sleeping = room.arrival.entered = false;
-      room.husband.state = 'away';
+      room.threats.forEach((husband: any) => { husband.state = 'away'; });
 
       // Charm: play every convo with the best choice, fetch the task item, then small talk to fill.
       const talkTo = () => { room.tay.setPosition(room.woman.x, room.woman.y + 60); room.talkReadyAt = 0; room.interact(); };
@@ -90,7 +94,7 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
       while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(50); }
     };
     const map = g.scene.getScene('StageSelect');
-    map.sel = 7; map.refresh(); map.go();
+    map.sel = 12; map.refresh(); map.go();
     await until(() => g.scene.isActive('Cutscene'));
     g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ESC');
     await until(() => g.scene.isActive('Ryanna'));
@@ -126,9 +130,9 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
   expect(ending.gallery).toEqual({ ryanna: ['0', '1', '2', '3'], good: ending.trust, rooftop: ending.trust });
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Credits'));
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 12; i++) {
     await page.waitForFunction((label) => (window as any).__game.scene.getScene('Credits').children.list
-      .some((item: any) => item.list?.some((child: any) => child.text === label)), `${i} / 7`, { timeout: 5000 });
+      .some((item: any) => item.list?.some((child: any) => child.text === label)), `${i} / 12`, { timeout: 5000 });
     await page.keyboard.press('Enter');
   }
   await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScenes(true).map((s: any) => s.scene.key)))

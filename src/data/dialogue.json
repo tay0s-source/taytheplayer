@@ -30,16 +30,19 @@
               {
                 "text": "Bowling? On a Tuesday? Bold of him.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "I'd never miss a chance to see that smile.",
                 "charm": 18,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "So... got any snacks?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -50,16 +53,19 @@
               {
                 "text": "Professional charmer. Amateur chef. Expert hider.",
                 "charm": 15,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "Just a guy who likes good company.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "I'M A LEGEND, BABY!",
                 "charm": 6,
+                "tone": "funny",
                 "noise": 300,
                 "next": "c"
               }
@@ -88,16 +94,19 @@
               {
                 "text": "Then tell me everything. Start with the best part.",
                 "charm": 20,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "His loss. My gain.",
                 "charm": 14,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Cool. Anyway, about me...",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -108,11 +117,13 @@
               {
                 "text": "Don't tell anyone. It ruins my brand.",
                 "charm": 15,
+                "tone": "funny",
                 "next": null
               },
               {
                 "text": "I'm always sweet. Like 70% sugar.",
                 "charm": 10,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -129,6 +140,7 @@
               {
                 "text": "Now I make you laugh until you snort.",
                 "charm": 20,
+                "tone": "sweet",
                 "noise": 180,
                 "next": null
               },
@@ -141,6 +153,7 @@
               {
                 "text": "Now I raid your fridge.",
                 "charm": 5,
+                "tone": "sweet",
                 "next": null
               }
             ]
@@ -180,16 +193,19 @@
               {
                 "text": "Never. But I'd skip it for you.",
                 "charm": 18,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Leg day? I thought every day was 'look good' day.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "What's a leg day?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -200,16 +216,19 @@
               {
                 "text": "I'll be there at 5:01. Fashionably late, still in the race.",
                 "charm": 15,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "I'll bring the coffee, you bring the cardio.",
                 "charm": 12,
+                "tone": "sweet",
                 "next": "c"
               },
               {
                 "text": "Race you to the kitchen RIGHT NOW!",
                 "charm": 6,
+                "tone": "sweet",
                 "next": "c",
                 "noise": 300
               }
@@ -238,16 +257,19 @@
               {
                 "text": "Perfect is boring. I like the real you better.",
                 "charm": 20,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "You're pretty close, though.",
                 "charm": 14,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Wait, how many followers do you have?",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -258,11 +280,13 @@
               {
                 "text": "I've got a face that says 'tell me secrets.'",
                 "charm": 15,
+                "tone": "funny",
                 "next": null
               },
               {
                 "text": "I've been told I'm a great listener. By me.",
                 "charm": 10,
+                "tone": "calm",
                 "next": null
               }
             ]
@@ -279,6 +303,7 @@
               {
                 "text": "Mostly jogging away from husbands. Great cardio.",
                 "charm": 20,
+                "tone": "funny",
                 "next": null,
                 "noise": 180
               },
@@ -291,6 +316,7 @@
               {
                 "text": "Lifting snacks to my mouth.",
                 "charm": 5,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -330,16 +356,19 @@
               {
                 "text": "Then I'll be the most organized secret he never finds.",
                 "charm": 15,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Good thing I'm smooth as a wave.",
                 "charm": 18,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "How many closets are we talking?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -350,16 +379,19 @@
               {
                 "text": "Only on good vibes.",
                 "charm": 15,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "I fall off with style.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "COWABUNGA!",
                 "charm": 6,
+                "tone": "funny",
                 "next": "c",
                 "noise": 300
               }
@@ -388,16 +420,19 @@
               {
                 "text": "You deserve someone who trusts you.",
                 "charm": 20,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Sounds like a full-time job.",
                 "charm": 14,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Speaking of phones, what's your Wi-Fi password?",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -408,11 +443,13 @@
               {
                 "text": "Good surprise or bad surprise?",
                 "charm": 15,
+                "tone": "funny",
                 "next": null
               },
               {
                 "text": "I contain multitudes. And snacks.",
                 "charm": 10,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -429,6 +466,7 @@
               {
                 "text": "You're sea-riously cute.",
                 "charm": 20,
+                "tone": "sweet",
                 "next": null,
                 "noise": 180
               },
@@ -441,6 +479,7 @@
               {
                 "text": "Water you doing later?",
                 "charm": 5,
+                "tone": "sweet",
                 "next": null
               }
             ]
@@ -480,16 +519,19 @@
               {
                 "text": "Then I'll leave nothing but good impressions.",
                 "charm": 18,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Bold of him to collect evidence of my greatness.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Does the kit come with a little hat?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -500,16 +542,19 @@
               {
                 "text": "Only if you paint me looking mysterious.",
                 "charm": 15,
+                "tone": "sweet",
                 "next": "c"
               },
               {
                 "text": "Interesting good, or interesting 'call a doctor'?",
                 "charm": 12,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "PAINT ME LIKE ONE OF YOUR... FRUIT BOWLS!",
                 "charm": 6,
+                "tone": "sweet",
                 "next": "c",
                 "noise": 300
               }
@@ -538,16 +583,19 @@
               {
                 "text": "Show me the one you're proudest of. I'll actually look.",
                 "charm": 20,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "I'd buy one. On layaway. Forever.",
                 "charm": 14,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "So what's this one worth?",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -558,11 +606,13 @@
               {
                 "text": "Then let me just listen.",
                 "charm": 15,
+                "tone": "calm",
                 "next": null
               },
               {
                 "text": "I'm working on both.",
                 "charm": 10,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -579,6 +629,7 @@
               {
                 "text": "When I'm here, I forget to perform. It's nice.",
                 "charm": 20,
+                "tone": "funny",
                 "next": null
               },
               {
@@ -590,6 +641,7 @@
               {
                 "text": "I've never actually been to a museum.",
                 "charm": 5,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -629,16 +681,19 @@
               {
                 "text": "Good thing my best side is 'invisible.'",
                 "charm": 15,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Then let's give them something boring to watch.",
                 "charm": 18,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Can I get a tour of the cameras?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -649,16 +704,19 @@
               {
                 "text": "Then let's do something cheap and ridiculous.",
                 "charm": 15,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "Gold is overrated. I'm more of a bronze guy.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "Let's slide down the banister!",
                 "charm": 6,
+                "tone": "funny",
                 "next": "c",
                 "noise": 300
               }
@@ -687,16 +745,19 @@
               {
                 "text": "Honestly? To make you laugh once tonight. A real one.",
                 "charm": 20,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Snacks. But mostly your company.",
                 "charm": 14,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "How much is this place worth, anyway?",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -707,11 +768,13 @@
               {
                 "text": "Don't spread it around. I have a reputation.",
                 "charm": 15,
+                "tone": "funny",
                 "next": null
               },
               {
                 "text": "I'm full of surprises. Mostly good ones.",
                 "charm": 10,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -728,6 +791,7 @@
               {
                 "text": "*butler voice* \"Madam, your peasant has arrived.\"",
                 "charm": 20,
+                "tone": "sweet",
                 "next": null,
                 "noise": 180
               },
@@ -740,6 +804,7 @@
               {
                 "text": "Money can't buy happiness, but it can buy snacks?",
                 "charm": 5,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -779,16 +844,19 @@
               {
                 "text": "Then let's make every minute count.",
                 "charm": 18,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "I'm fast. In a charming, unhurried way.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Wait, like right now now?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -799,16 +867,19 @@
               {
                 "text": "Whatever you recommend. I trust your taste.",
                 "charm": 15,
+                "tone": "sweet",
                 "next": "c"
               },
               {
                 "text": "Menus, mostly. Very gripping.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "I READ A WHOLE BOOK ONCE!",
                 "charm": 6,
+                "tone": "funny",
                 "next": "c",
                 "noise": 300
               }
@@ -837,16 +908,19 @@
               {
                 "text": "Lately? Yeah. More than I'd admit.",
                 "charm": 20,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Not when I'm talking to you.",
                 "charm": 14,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Nah. I'm always the main character.",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -857,11 +931,13 @@
               {
                 "text": "Don't get used to it. Kidding. Maybe.",
                 "charm": 15,
+                "tone": "funny",
                 "next": null
               },
               {
                 "text": "You bring it out of me.",
                 "charm": 10,
+                "tone": "sweet",
                 "next": null
               }
             ]
@@ -878,6 +954,7 @@
               {
                 "text": "One where the guy finally stops running.",
                 "charm": 20,
+                "tone": "funny",
                 "next": null
               },
               {
@@ -889,6 +966,7 @@
               {
                 "text": "Credits. Means the snacks are done.",
                 "charm": 5,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -928,16 +1006,19 @@
               {
                 "text": "Then let's keep the volume low and the vibes high.",
                 "charm": 18,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "He should be. Your taste is elite.",
                 "charm": 12,
+                "tone": "sweet",
                 "next": "b"
               },
               {
                 "text": "Can I request a song?",
                 "charm": 4,
+                "tone": "funny",
                 "next": "b"
               }
             ]
@@ -948,16 +1029,19 @@
               {
                 "text": "Only if you lead.",
                 "charm": 15,
+                "tone": "sweet",
                 "next": "c"
               },
               {
                 "text": "I do a mean two-step. Mostly two steps back.",
                 "charm": 12,
+                "tone": "funny",
                 "next": "c"
               },
               {
                 "text": "Watch THIS move!",
                 "charm": 6,
+                "tone": "funny",
                 "next": "c",
                 "noise": 300
               }
@@ -986,16 +1070,19 @@
               {
                 "text": "I see it. It's okay to be tired.",
                 "charm": 20,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Then let's make tonight different.",
                 "charm": 14,
+                "tone": "funny",
                 "next": "b"
               },
               {
                 "text": "Wait, there's an after-party?",
                 "charm": -8,
+                "tone": "bold",
                 "next": "b"
               }
             ]
@@ -1006,11 +1093,13 @@
               {
                 "text": "Shh. Don't tell the playlist.",
                 "charm": 15,
+                "tone": "funny",
                 "next": null
               },
               {
                 "text": "Only on weekends.",
                 "charm": 10,
+                "tone": "funny",
                 "next": null
               }
             ]
@@ -1027,6 +1116,7 @@
               {
                 "text": "Something slow. Something real.",
                 "charm": 20,
+                "tone": "calm",
                 "next": null
               },
               {
@@ -1038,8 +1128,709 @@
               {
                 "text": "Something LOUD!",
                 "charm": 5,
+                "tone": "funny",
                 "next": null,
                 "noise": 180
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage8": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "I thought you said you could count to eight.",
+          "replies": [
+            "You lead. I can make looking lost seem intentional.",
+            "My official position is: more pillows."
+          ]
+        },
+        {
+          "prompt": "What should tomorrow look like?",
+          "replies": [
+            "Coffee. Two mugs and no timers.",
+            "Pancakes, ideally shaped like other pancakes."
+          ]
+        }
+      ],
+      "cutaway": "A mirror filed for overtime."
+    },
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Rico can hear a missed step through a closed door.",
+            "choices": [
+              {
+                "text": "You lead. I can make looking lost seem intentional.",
+                "charm": 20,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Good thing I brought my indoor voice.",
+                "charm": 13,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "Wait, I was supposed to remember his name?",
+                "charm": -5,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "One favor. Could you grab my practice shoes?",
+            "task": "danceShoes",
+            "choices": [
+              {
+                "text": "Of course.",
+                "charm": 0,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "I thought you said you could count to eight.",
+            "choices": [
+              {
+                "text": "You lead. I can make looking lost seem intentional.",
+                "charm": 22,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Let me get back to you after consulting a napkin.",
+                "charm": 12,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "I was waiting for you to ask about me.",
+                "charm": -7,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "You say that like you practiced.",
+            "choices": [
+              {
+                "text": "Only until I got to the door.",
+                "charm": 17,
+                "next": null,
+                "tone": "funny"
+              },
+              {
+                "text": "I mean it.",
+                "charm": 13,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "What are you thinking, Tay?",
+            "choices": [
+              {
+                "text": "I like the way you light up when you talk about work.",
+                "charm": 20,
+                "next": null,
+                "tone": "sweet"
+              },
+              {
+                "text": "Slow dance? Call it a cool-down.",
+                "charm": 17,
+                "minigame": "dance",
+                "next": null,
+                "tone": "calm"
+              },
+              {
+                "text": "I might have left my shoes somewhere important.",
+                "charm": 5,
+                "next": null,
+                "tone": "funny"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage9": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "Do you think my plating needs more height?",
+          "replies": [
+            "It needs a tiny ladder so I can get to the good part.",
+            "My official position is: more pillows."
+          ]
+        },
+        {
+          "prompt": "What should tomorrow look like?",
+          "replies": [
+            "Coffee. Two mugs and no timers.",
+            "Pancakes, ideally shaped like other pancakes."
+          ]
+        }
+      ],
+      "cutaway": "Upstairs, the smoke alarm took a personal day."
+    },
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Bernard is upstairs soon. He can smell a burnt joke from the curb.",
+            "choices": [
+              {
+                "text": "It needs a tiny ladder so I can get to the good part.",
+                "charm": 20,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Good thing I brought my indoor voice.",
+                "charm": 13,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "Wait, I was supposed to remember his name?",
+                "charm": -5,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "One favor. Could you grab my recipe notebook?",
+            "task": "recipe",
+            "choices": [
+              {
+                "text": "Of course.",
+                "charm": 0,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Do you think my plating needs more height?",
+            "choices": [
+              {
+                "text": "It needs a tiny ladder so I can get to the good part.",
+                "charm": 22,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Let me get back to you after consulting a napkin.",
+                "charm": 12,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "I was waiting for you to ask about me.",
+                "charm": -7,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "You say that like you practiced.",
+            "choices": [
+              {
+                "text": "Only until I got to the door.",
+                "charm": 17,
+                "next": null,
+                "tone": "funny"
+              },
+              {
+                "text": "I mean it.",
+                "charm": 13,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "What are you thinking, Tay?",
+            "choices": [
+              {
+                "text": "I like the way you light up when you talk about work.",
+                "charm": 20,
+                "next": null,
+                "tone": "sweet"
+              },
+              {
+                "text": "Quiet dance while the sauce rests?",
+                "charm": 17,
+                "minigame": "dance",
+                "next": null,
+                "tone": "calm"
+              },
+              {
+                "text": "I might have left my shoes somewhere important.",
+                "charm": 5,
+                "next": null,
+                "tone": "funny"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage10": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "What is your official diagnosis?",
+          "replies": [
+            "I have a serious case of wanting to hear that laugh again.",
+            "My official position is: more pillows."
+          ]
+        },
+        {
+          "prompt": "What should tomorrow look like?",
+          "replies": [
+            "Coffee. Two mugs and no timers.",
+            "Pancakes, ideally shaped like other pancakes."
+          ]
+        }
+      ],
+      "cutaway": "The cat told its therapist it heard a squeak."
+    },
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Hank is bringing his drill clipboard home again.",
+            "choices": [
+              {
+                "text": "I have a serious case of wanting to hear that laugh again.",
+                "charm": 20,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Good thing I brought my indoor voice.",
+                "charm": 13,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "Wait, I was supposed to remember his name?",
+                "charm": -5,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "One favor. Could you grab my ice pack?",
+            "task": "icePack",
+            "choices": [
+              {
+                "text": "Of course.",
+                "charm": 0,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "What is your official diagnosis?",
+            "choices": [
+              {
+                "text": "I have a serious case of wanting to hear that laugh again.",
+                "charm": 22,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Let me get back to you after consulting a napkin.",
+                "charm": 12,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "I was waiting for you to ask about me.",
+                "charm": -7,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "You say that like you practiced.",
+            "choices": [
+              {
+                "text": "Only until I got to the door.",
+                "charm": 17,
+                "next": null,
+                "tone": "funny"
+              },
+              {
+                "text": "I mean it.",
+                "charm": 13,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "What are you thinking, Tay?",
+            "choices": [
+              {
+                "text": "I like the way you light up when you talk about work.",
+                "charm": 20,
+                "next": null,
+                "tone": "sweet"
+              },
+              {
+                "text": "Slow dance. I’ll call it a mobility assessment.",
+                "charm": 17,
+                "minigame": "dance",
+                "next": null,
+                "tone": "calm"
+              },
+              {
+                "text": "I might have left my shoes somewhere important.",
+                "charm": 5,
+                "next": null,
+                "tone": "funny"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage11": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "You ever lose to the tutorial?",
+          "replies": [
+            "Only if it teaches me how to get your attention.",
+            "My official position is: more pillows."
+          ]
+        },
+        {
+          "prompt": "What should tomorrow look like?",
+          "replies": [
+            "Coffee. Two mugs and no timers.",
+            "Pancakes, ideally shaped like other pancakes."
+          ]
+        }
+      ],
+      "cutaway": "Chat voted for an intermission. The cat won."
+    },
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Kenji left the stream live. Ignore anyone typing frame by frame.",
+            "choices": [
+              {
+                "text": "Only if it teaches me how to get your attention.",
+                "charm": 20,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Good thing I brought my indoor voice.",
+                "charm": 13,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "Wait, I was supposed to remember his name?",
+                "charm": -5,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "One favor. Could you grab my spare controller?",
+            "task": "controller",
+            "choices": [
+              {
+                "text": "Of course.",
+                "charm": 0,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "You ever lose to the tutorial?",
+            "choices": [
+              {
+                "text": "Only if it teaches me how to get your attention.",
+                "charm": 22,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Let me get back to you after consulting a napkin.",
+                "charm": 12,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "I was waiting for you to ask about me.",
+                "charm": -7,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "You say that like you practiced.",
+            "choices": [
+              {
+                "text": "Only until I got to the door.",
+                "charm": 17,
+                "next": null,
+                "tone": "funny"
+              },
+              {
+                "text": "I mean it.",
+                "charm": 13,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "What are you thinking, Tay?",
+            "choices": [
+              {
+                "text": "I like the way you light up when you talk about work.",
+                "charm": 20,
+                "next": null,
+                "tone": "sweet"
+              },
+              {
+                "text": "Co-op dancing. No leaderboard.",
+                "charm": 17,
+                "minigame": "dance",
+                "next": null,
+                "tone": "calm"
+              },
+              {
+                "text": "I might have left my shoes somewhere important.",
+                "charm": 5,
+                "next": null,
+                "tone": "funny"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "stage12": {
+    "pillowTalk": {
+      "turns": [
+        {
+          "prompt": "How do I open a charity speech?",
+          "replies": [
+            "Start with the volunteers. End with the person who dreamed it up.",
+            "My official position is: more pillows."
+          ]
+        },
+        {
+          "prompt": "What should tomorrow look like?",
+          "replies": [
+            "Coffee. Two mugs and no timers.",
+            "Pancakes, ideally shaped like other pancakes."
+          ]
+        }
+      ],
+      "cutaway": "A press release confirmed the blanket was bipartisan."
+    },
+    "convos": [
+      {
+        "id": "intro",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "Grant invited his security detail. Vance is the one with peripheral vision.",
+            "choices": [
+              {
+                "text": "Start with the volunteers. End with the person who dreamed it up.",
+                "charm": 20,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Good thing I brought my indoor voice.",
+                "charm": 13,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "Wait, I was supposed to remember his name?",
+                "charm": -5,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "One favor. Could you grab my speech cue cards?",
+            "task": "cueCards",
+            "choices": [
+              {
+                "text": "Of course.",
+                "charm": 0,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "How do I open a charity speech?",
+            "choices": [
+              {
+                "text": "Start with the volunteers. End with the person who dreamed it up.",
+                "charm": 22,
+                "next": "b",
+                "tone": "sweet"
+              },
+              {
+                "text": "Let me get back to you after consulting a napkin.",
+                "charm": 12,
+                "next": "b",
+                "tone": "funny"
+              },
+              {
+                "text": "I was waiting for you to ask about me.",
+                "charm": -7,
+                "next": "b",
+                "tone": "bold"
+              }
+            ]
+          },
+          "b": {
+            "text": "You say that like you practiced.",
+            "choices": [
+              {
+                "text": "Only until I got to the door.",
+                "charm": 17,
+                "next": null,
+                "tone": "funny"
+              },
+              {
+                "text": "I mean it.",
+                "charm": 13,
+                "next": null,
+                "tone": "calm"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "flirt",
+        "start": "a",
+        "nodes": {
+          "a": {
+            "text": "What are you thinking, Tay?",
+            "choices": [
+              {
+                "text": "I like the way you light up when you talk about work.",
+                "charm": 20,
+                "next": null,
+                "tone": "sweet"
+              },
+              {
+                "text": "One quiet dance before the donors arrive.",
+                "charm": 17,
+                "minigame": "dance",
+                "next": null,
+                "tone": "calm"
+              },
+              {
+                "text": "I might have left my shoes somewhere important.",
+                "charm": 5,
+                "next": null,
+                "tone": "funny"
               }
             ]
           }

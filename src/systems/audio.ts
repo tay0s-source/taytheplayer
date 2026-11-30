@@ -28,6 +28,7 @@ class Audio {
   private layers = new Map<MusicTrack, GainNode>();
   private level: Level = 'calm';
   private romantic = false;
+  private studio = false;
   muted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_KEY) === '1';
 
   /** Must run after a user gesture (browser autoplay rules). */
@@ -178,6 +179,26 @@ class Audio {
     this.mix();
   }
 
+  setStudio(studio: boolean) {
+    if (this.studio === studio) return;
+    this.studio = studio;
+    this.mix();
+  }
+
+  studioBeat(beat: number) {
+    if (!this.ctx || this.ctx.state !== 'running' || this.muted || settings.music === 0) return;
+    const root = [130.81, 130.81, 155.56, 146.83][Math.floor(beat / 4) % 4];
+    this.tone(root, 0.15, 'sine', 0.12, undefined, 0, 'music');
+    this.tone(root * (beat % 4 === 0 ? 3 : 2.5), 0.09, 'triangle', 0.10, undefined, 0, 'music');
+    if (beat % 4 !== 1) this.tone(680, 0.045, 'triangle', 0.055, 460, 0.23, 'music');
+  }
+
+  panSizzle(volume: number) {
+    if (this.ctx?.state === 'running' && !this.muted && settings.sfx > 0 && volume > 0) {
+      this.noise(0.27, volume * 0.06);
+    }
+  }
+
   private mix() {
     if (!this.ctx) return;
     const target: Record<MusicTrack, number> = {
@@ -187,7 +208,7 @@ class Audio {
       tension: this.level === 'alert' ? 1 : 0,
       romance: this.romantic ? 1 : 0,
     };
-    for (const name of musicTracks) this.layers.get(name)?.gain.setTargetAtTime(target[name], this.ctx.currentTime, 0.17);
+    for (const name of musicTracks) this.layers.get(name)?.gain.setTargetAtTime(this.studio ? 0 : target[name], this.ctx.currentTime, 0.17);
   }
 
   bark(kind: Bark, voice: Voice = { pitch: 153, formant: 960 }) {
@@ -223,6 +244,7 @@ class Audio {
     const chords = [[220, 262, 330, 392], [175, 220, 262, 330], [131, 196, 247, 330], [196, 247, 294, 330]];
     let i = 0;
     const bar = () => {
+      if (this.studio) return;
       const c = chords[i++ % chords.length];
       c.forEach((f, k) => this.tone(f, 2.3, 'triangle', 0.026, undefined, k * 0.02, 'pad'));
       this.tone(c[0] / 2, 0.58, 'sine', 0.08, undefined, 0, 'bass');

@@ -1,6 +1,7 @@
 import { SUSPICIOUS_AT, type Vec } from './detection';
 
 export const evidenceDetails = {
+  food: { label: 'tasting plate', mark: '◆', line: 'I smell a second serving.' },
   glass: { label: 'second drink glass', mark: '♢', line: 'Did I set out two glasses?' },
   shoes: { label: 'shoes', mark: '⌁', line: 'Those are definitely not my shoes.' },
   cologne: { label: 'cologne cloud', mark: '≈', line: 'Since when did we switch to Eau de Dude?' },
@@ -16,6 +17,7 @@ export type EvidenceData = { kind: EvidenceKind; lifetime?: number } &
 
 export function noticingChance(personality: string, kind: EvidenceKind): number {
   const role = personality.toLowerCase();
+  if (role.includes('chef') && (kind === 'cologne' || kind === 'food')) return 0.96;
   if (role.includes('detective')) return 0.92;
   if (role.includes('lazy')) return kind === 'glass' ? 0.74 : 0;
   if (role.includes('gym')) return kind === 'shoes' ? 0.92 : 0.22;

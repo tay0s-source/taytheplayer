@@ -21,6 +21,6 @@ export function setupMobile(game: Phaser.Game) {
       const orientation = screen.orientation as ScreenOrientation & { lock?(mode: string): Promise<void> };
       return orientation?.lock?.('landscape').catch(() => {});
     });
-  }, { once: true, passive: true });
+  }, { once: true, passive: true, capture: true });
   mountMobileMenus(game);
 }

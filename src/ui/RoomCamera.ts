@@ -90,7 +90,7 @@ export class EdgeIndicator {
   private readonly ring: Phaser.GameObjects.Arc;
   private tint = -1;
 
-  constructor(scene: Phaser.Scene, texture: string) {
+  constructor(scene: Phaser.Scene, texture: string, private offset = 0) {
     this.ring = scene.add.circle(0, 0, 17, 0x15102b, 0.94);
     const portrait = scene.add.image(0, 0, texture, firstFrame).setDisplaySize(32, 32);
     this.arrow = scene.add.triangle(0, 0, 0, 0, 11, 6, 0, 12).setStrokeStyle(1, 0x15102b);
@@ -106,7 +106,7 @@ export class EdgeIndicator {
     const dx = (actor.x - view.centerX) * width / view.width;
     const dy = (actor.y - view.centerY) * height / view.height;
     const edge = Math.min((width / 2 - 38) / Math.abs(dx), (dy < 0 ? height / 2 - 137 : height / 2 - 112) / Math.abs(dy));
-    const x = width / 2 + dx * edge, y = height / 2 + dy * edge;
+    const x = width / 2 + dx * edge, y = Phaser.Math.Clamp(height / 2 + dy * edge + this.offset, 115, height - 90);
     const overlap = avoid && Phaser.Math.Distance.Between(x, y, avoid.x, avoid.y) < 48;
     const side = Math.abs(dx) * height > Math.abs(dy) * width;
     const nudgeX = overlap && !side ? (x > width / 2 ? -49 : 49) : 0;

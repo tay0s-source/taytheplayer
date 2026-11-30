@@ -46,7 +46,9 @@ export class TutorialToast {
     this.pending.push(key);
   }
 
-  update(delta: number) {
+  update(delta: number, unobstructed = true) {
+    this.text.setVisible(unobstructed && this.remaining > 0);
+    if (!unobstructed) return;
     this.remaining -= delta;
     if (this.remaining > 0) return;
     const key = this.pending.shift();

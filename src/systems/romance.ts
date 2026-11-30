@@ -30,8 +30,15 @@ export function pillowTalkConvo(data: PillowTalk): Convo {
   const nodes: Record<string, DialogueNode> = {};
   for (const [i, turn] of data.turns.entries()) {
     const next = i + 1 === data.turns.length ? 'kiss' : String(i + 1);
-    nodes[String(i)] = { text: turn.prompt, choices: turn.replies.map((text) => ({ text, charm: 0, next })) };
+    nodes[String(i)] = { text: turn.prompt, choices: turn.replies.map((text, j) => ({ text, charm: 0, next, pose: j ? 'spoon' : 'face' })) };
   }
-  nodes.kiss = { text: 'This is nice. Can I kiss you?', choices: [{ text: 'Share a kiss', charm: 0, next: null }] };
-  return { id: 'pillow-talk', start: '0', nodes };
+  nodes.pose = { text: 'How should we get comfy?', choices: [
+    { text: 'Spoon', charm: 0, next: '0', pose: 'spoon' },
+    { text: 'Face to face', charm: 0, next: '0', pose: 'face' },
+  ] };
+  nodes.kiss = { text: 'This is nice. Can I kiss you?', choices: [
+    { text: 'Share a kiss', charm: 0, next: null },
+    { text: 'Share a kiss, then lights out', charm: 0, next: null, lightsOut: true },
+  ] };
+  return { id: 'pillow-talk', start: 'pose', nodes };
 }

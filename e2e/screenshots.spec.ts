@@ -48,7 +48,7 @@ test('capture every scene', async ({ page }) => {
     r.husband.setPosition(1200, 600); r.interact();`, 1600);
   await run(`g.scene.getScene('Dialogue').revealed = 999;`, 300);
   await shot('05-dialogue');
-  await run(`g.scene.stop('Dialogue'); const r = g.scene.getScene('Room'); r.talking = false; r.caught('spotted');`, 1200);
+  await run(`g.scene.stop('Dialogue'); const r = g.scene.getScene('Room'); r.talking = false; r.caught('spotted'); r.chase.elapsed = 12001;`, 1200);
   await shot('06-escape');
   await run(startOnly('Results', `{ stageId: 'stage3', stageName: 'The Beach House', order: 3, woman: 'Keisha', mode: 'Hard',
     stars: 2, cash: 250, timeSec: 131, completed: ['noThrows'], challengeCash: 25, notes: ['Left through the Deck Window', 'Andre went on alert (-1 star)'] }`), 1200);
@@ -92,9 +92,9 @@ test('capture every scene', async ({ page }) => {
   await run(`g.scene.getScene('Dialogue').revealed = 999;`, 2100);
   await shot('15-cuddle');
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await run(`g.scene.getScene('Dialogue').revealed = 999;`, 30);
-    await page.keyboard.press('Digit1');
+    await page.keyboard.press(i === 3 ? 'Digit2' : 'Digit1');
   }
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').cuddle.cutaway.alpha > 0.9);
   await page.waitForFunction(() => !(window as any).__game.scene.getScene('Room').cuddle.active);

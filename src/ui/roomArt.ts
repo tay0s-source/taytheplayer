@@ -4,8 +4,14 @@ import type { Rect, Vec } from '../systems/detection';
 import { gradientFill } from './backdrop';
 import { colors, fonts, glow } from './theme';
 import { daylight, type TimeOfDay, type Weather } from '../systems/weather';
+import { drawRoomTwistArt } from './roomTwistArt';
 
 const themes = {
+  salsa: { floor: 'plank', base: 0x68434d, wall: 0x673049, trim: 0xd3adc1, rug: 0x933546, sign: 'SALSA LOFT' },
+  kitchen: { floor: 'tile', base: 0x66534a, wall: 0x5c3537, trim: 0xcda275, rug: 0xa05f3b, sign: 'SERVICE UPSTAIRS' },
+  drill: { floor: 'carpet', base: 0x3e5355, wall: 0x314b50, trim: 0x81bfae, rug: 0x466572, sign: 'NIGHT OFF' },
+  stream: { floor: 'concrete', base: 0x373255, wall: 0x252240, trim: 0xb57be4, rug: 0x514e98, sign: 'CO-OP LIVE' },
+  detail: { floor: 'marble', base: 0x535363, wall: 0x393853, trim: 0xe1bf78, rug: 0x665474, sign: 'SKYLINE SUITE' },
   apartment: { floor: 'plank', base: 0x574059, wall: 0x52325b, trim: 0xb26683, rug: 0x702d6b, sign: 'AFTER HOURS' },
   penthouse: { floor: 'marble', base: 0x535767, wall: 0x2b3c5f, trim: 0xa6b4d2, rug: 0x3a4c86, sign: 'SKYLINE' },
   beachhouse: { floor: 'deck', base: 0x37565f, wall: 0x285451, trim: 0x8cc4b4, rug: 0x9a5a53, sign: 'HIGH TIDE' },
@@ -133,6 +139,7 @@ export function bakeRoom(scene: Phaser.Scene, room: RoomData, theme: RoomTheme =
     if (f.type === 'wall') wall(f.x, f.y, f.w, f.h);
     else if (f.type !== 'lamp') decorate(g, f, f.type, furnitureColors[f.type] ?? 0x4f405c);
   }
+  drawRoomTwistArt(g, theme);
 
   const windows = [{ x: 405, y: t + 20 }, { x: 875, y: t + 20 }];
   for (const { x, y } of windows) {

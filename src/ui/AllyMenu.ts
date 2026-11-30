@@ -3,7 +3,7 @@ import { actionIds, coverActions, type CoverAction } from '../systems/ally';
 import { colors, fonts } from './theme';
 import { glass, menuCard } from './menuArt';
 import { sceneButton } from './sceneButton';
-import { hasNativeTouch, mobilePanel } from './mobileMenus';
+import { hasNativeTouch } from './mobileMenus';
 
 interface AllyOption { cost: number; status: string; enabled: boolean; detail?: string }
 
@@ -33,8 +33,9 @@ export class AllyMenu {
     if (this.native) [panel, this.title, cancel.group].forEach((object) => object.setAlpha(0));
     this.root = scene.add.container(0, 0, [shade, panel, this.title, ...this.cards.map((c) => c.group), cancel.group])
       .setDepth(65).setVisible(false);
-    mobilePanel(scene, () => this.visible ? this.title.text : '', 'ally');
   }
+
+  get mobileTitle() { return this.visible ? this.title.text : ''; }
 
   open() {
     this.selected = 0;

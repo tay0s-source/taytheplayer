@@ -11,6 +11,9 @@ import { stages, stageIds } from '../systems/campaign';
 import { challenges, type Achievement } from '../systems/challenges';
 import { settings } from '../systems/settings';
 import { achievementToast } from '../ui/achievementToast';
+import { sceneButton } from '../ui/sceneButton';
+import { recordGossip, type Gossip } from '../systems/campaignExtras';
+import type { ReplayData } from '../systems/replay';
 import { mobilePanel } from '../ui/mobileMenus';
 
 export interface ResultsInit extends StageResult {
@@ -18,6 +21,8 @@ export interface ResultsInit extends StageResult {
   ghost?: boolean;
   wingman?: boolean;
   parent?: string;
+  run?: ReplayData;
+  gossip?: Gossip[];
 }
 
 export class ResultsScene extends Phaser.Scene {
@@ -31,15 +36,17 @@ export class ResultsScene extends Phaser.Scene {
     let unlocked: Achievement[] = [];
     if (data?.stageId && !data.replay) {
       const save = loadSave();
-      const { ghost, wingman, replay: _replay, parent: _parent, ...result } = r;
+      const { ghost, wingman, replay: _replay, parent: _parent, run, gossip, ...result } = r;
       save.cash += r.cash;
-      const best = starsFor(save, mode);
+      const best = r.night2 ? (save.nightStars[mode] ??= {}) : starsFor(save, mode);
       best[r.stageId] = Math.max(best[r.stageId] ?? 0, r.stars);
       save.started = true;
-      save.lastStage = r.order >= save.unlockedStage ? r.order + 1 : r.order;
-      save.unlockedStage = Math.max(save.unlockedStage, r.order + 1);
+      save.lastStage = !r.night2 && r.order >= save.unlockedStage ? r.order + 1 : r.order;
+      if (!r.night2) save.unlockedStage = Math.max(save.unlockedStage, r.order + 1);
+      if (gossip) save.gossip = recordGossip(save.gossip, gossip);
+      if (run) save.replays[r.stageId] = run;
       recordMedals(save, r.stageId, r.completed ?? []);
-      save.gallery.results[r.stageId] = { ...result, mode };
+      save.gallery.results[r.night2 ? r.stageId + ":night2" : r.stageId] = { ...result, mode };
       unlocked = recordAchievements(save, stageIds, ghost);
       if (r.ghostClear && !save.achievements.includes('ghostClear')) {
         save.achievements.push('ghostClear');
@@ -68,7 +75,7 @@ export class ResultsScene extends Phaser.Scene {
     const banner = r.ghostClear ? 'GHOST CLEAR' : 'STAGE CLEAR';
     const accent = r.ghostClear ? colors.teal : colors.magenta;
     glow(this.add.text(W / 2, 120, banner, { fontFamily: fonts.display, fontSize: '64px', color: hex(accent) }).setOrigin(0.5), accent, 24);
-    t(190, `${r.stageName}  ·  ${r.woman} is smitten  ·  ${mode}`, 24, '#c9b8ff');
+    t(190, `${r.stageName}${r.night2 ? " · Night 2" : ""}  ·  ${r.woman} is smitten  ·  ${mode}`, 24, '#c9b8ff');
     for (let i = 0; i < 3; i++) {
       const x = W / 2 + (i - 1) * 116, y = i === 1 ? 272 : 291;
       const earned = i < r.stars;
@@ -107,6 +114,15 @@ export class ResultsScene extends Phaser.Scene {
         `Evidence left · ${r.night.left.join(', ') || 'None'}`, `Tidied · ${r.night.cleaned.join(', ') || 'None'}`].join('\n'),
       ...r.notes, checks.join(' · ')].filter(Boolean).join('\n'));
     const go = () => this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1, parent: r.parent } : undefined);
+    const showRun = r.run ?? loadSave().replays[r.stageId];
+    const replayRun = () => {
+      if (!showRun || this.scene.isActive('Replay')) return;
+      this.scene.pause();
+      this.scene.launch('Replay', { stageId: r.stageId, run: showRun, parent: 'Results' });
+      this.scene.bringToTop('Replay');
+    };
+    if (showRun) sceneButton(this, W / 2, 672, 290, 'His side of the story · R', replayRun);
+    this.input.keyboard?.on('keydown-R', replayRun);
     const next = menuCard(this, W / 2, 614, 252, 44, { label: r.replay ? 'Gallery  ·  Enter' : 'Continue  ·  Enter', accent: colors.gold });
     next.group.on('pointerover', () => next.select(true)).on('pointerout', () => next.select(false))
       .on('pointerup', go);
