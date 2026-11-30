@@ -8,16 +8,16 @@
     "name": "The Apartment",
     "order": 1,
     "parTime": 235,
-    "datePhase": 165,
+    "datePhase": 55,
     "arrivalCues": [
-      { "before": 45, "kind": "text", "text": "Leaving work 🚗" },
+      { "before": 28, "kind": "text", "text": "Leaving work 🚗" },
       { "before": 25, "kind": "headlights", "text": "Headlights sweep across the windows." },
       { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
       { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
     ],
     "surpriseChance": 0.24,
     "surprises": [
-      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 115 },
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 22 },
       { "kind": "keys", "stay": 20, "away": 40, "text": "He’s going back out. “Forgot my keys in the car!”", "returnText": "He found his keys. He’s back." }
     ],
     "distractions": 3,
@@ -406,16 +406,16 @@
     "name": "The Penthouse",
     "order": 2,
     "parTime": 230,
-    "datePhase": 160,
+    "datePhase": 51,
     "arrivalCues": [
-      { "before": 45, "kind": "text", "text": "Last set done. Heading home." },
+      { "before": 28, "kind": "text", "text": "Last set done. Heading home." },
       { "before": 25, "kind": "carMusic", "text": "His gym playlist is shaking the windows." },
       { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
       { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
     ],
     "surpriseChance": 0.24,
     "surprises": [
-      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 110 },
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 22 },
       { "kind": "friend", "text": "“Hope it’s okay I brought a friend!”" }
     ],
     "distractions": 3,
@@ -808,9 +808,9 @@
     "name": "The Beach House",
     "order": 3,
     "parTime": 225,
-    "datePhase": 155,
+    "datePhase": 48,
     "arrivalCues": [
-      { "before": 45, "kind": "text", "text": "Heading home. Don’t touch the thermostat." },
+      { "before": 28, "kind": "text", "text": "Heading home. Don’t touch the thermostat." },
       { "before": 25, "kind": "headlights", "text": "Headlights sweep the deck." },
       { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
       { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
@@ -1213,13 +1213,14 @@
     "name": "The Art Loft",
     "order": 4,
     "parTime": 215,
-    "datePhase": 150,
+    "datePhase": 45,
     "arrivalCues": [
+      { "before": 28, "kind": "text", "text": "Finished up. Be home soon." },
       { "before": 4, "kind": "creak", "text": "The front door creaks." }
     ],
     "surpriseChance": 0.24,
     "surprises": [
-      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 100 },
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 22 },
       { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" }
     ],
     "distractions": 2,
@@ -1622,9 +1623,9 @@
     "name": "The Mansion Suite",
     "order": 5,
     "parTime": 215,
-    "datePhase": 145,
+    "datePhase": 42,
     "arrivalCues": [
-      { "before": 45, "kind": "text", "text": "Clocked out. On my way." },
+      { "before": 28, "kind": "text", "text": "Clocked out. On my way." },
       { "before": 25, "kind": "headlights", "text": "Headlights sweep the windows." },
       { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
       { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
@@ -2027,7 +2028,7 @@
     "name": "The Townhouse",
     "order": 6,
     "parTime": 200,
-    "datePhase": 140,
+    "datePhase": 39,
     "arrivalCues": [
       { "before": 25, "kind": "headlights", "text": "Headlights sweep the windows." },
       { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
@@ -2035,7 +2036,7 @@
     ],
     "surpriseChance": 0.24,
     "surprises": [
-      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 90 },
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 22 },
       { "kind": "keys", "stay": 20, "away": 40, "text": "He’s going back out. “Forgot my keys in the car!”", "returnText": "He found his keys. He’s back." },
       { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" }
     ],
@@ -2437,16 +2438,16 @@
     "name": "The Rooftop Condo",
     "order": 7,
     "parTime": 195,
-    "datePhase": 135,
+    "datePhase": 36,
     "arrivalCues": [
-      { "before": 45, "kind": "text", "text": "Coming home. Queue my song." },
+      { "before": 28, "kind": "text", "text": "Coming home. Queue my song." },
       { "before": 25, "kind": "carMusic", "text": "Bass rolls past the rooftop windows." },
       { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
       { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
     ],
     "surpriseChance": 0.24,
     "surprises": [
-      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 85 },
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 22 },
       { "kind": "friend", "text": "“Hope it’s okay I brought a friend!”" },
       { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" }
     ],
@@ -2841,10 +2842,10 @@
     "name": "The Salsa Loft",
     "order": 8,
     "parTime": 190,
-    "datePhase": 128,
+    "datePhase": 34,
     "arrivalCues": [
       {
-        "before": 36,
+        "before": 28,
         "kind": "text",
         "text": "Rico can hear a missed step through a closed door."
       },
@@ -2867,7 +2868,7 @@
         "noise": 175,
         "count": 4,
         "text": "“Surprise, babe! I brought flowers!”",
-        "at": 85
+        "at": 22
       },
       {
         "kind": "friend",
@@ -3369,10 +3370,10 @@
     "name": "Above the Restaurant",
     "order": 9,
     "parTime": 186,
-    "datePhase": 122,
+    "datePhase": 33,
     "arrivalCues": [
       {
-        "before": 36,
+        "before": 28,
         "kind": "text",
         "text": "Bernard is upstairs soon. He can smell a burnt joke from the curb."
       },
@@ -3395,7 +3396,7 @@
         "noise": 175,
         "count": 4,
         "text": "“Surprise, babe! I brought flowers!”",
-        "at": 85
+        "at": 22
       },
       {
         "kind": "friend",
@@ -3896,10 +3897,10 @@
     "name": "The Townhouse Drill",
     "order": 10,
     "parTime": 182,
-    "datePhase": 116,
+    "datePhase": 32,
     "arrivalCues": [
       {
-        "before": 36,
+        "before": 28,
         "kind": "text",
         "text": "Hank is bringing his drill clipboard home again."
       },
@@ -3922,7 +3923,7 @@
         "noise": 175,
         "count": 4,
         "text": "“Surprise, babe! I brought flowers!”",
-        "at": 85
+        "at": 22
       },
       {
         "kind": "friend",
@@ -4415,10 +4416,10 @@
     "name": "The Streaming Setup",
     "order": 11,
     "parTime": 178,
-    "datePhase": 110,
+    "datePhase": 31,
     "arrivalCues": [
       {
-        "before": 36,
+        "before": 28,
         "kind": "text",
         "text": "Kenji left the stream live. Ignore anyone typing frame by frame."
       },
@@ -4441,7 +4442,7 @@
         "noise": 175,
         "count": 4,
         "text": "“Surprise, babe! I brought flowers!”",
-        "at": 85
+        "at": 22
       },
       {
         "kind": "friend",
@@ -4942,10 +4943,10 @@
     "name": "The Skyline Penthouse",
     "order": 12,
     "parTime": 174,
-    "datePhase": 104,
+    "datePhase": 30,
     "arrivalCues": [
       {
-        "before": 36,
+        "before": 28,
         "kind": "text",
         "text": "Grant invited his security detail. Vance is the one with peripheral vision."
       },
@@ -4968,7 +4969,7 @@
         "noise": 175,
         "count": 4,
         "text": "“Surprise, babe! I brought flowers!”",
-        "at": 85
+        "at": 22
       },
       {
         "kind": "friend",

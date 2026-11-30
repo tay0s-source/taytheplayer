@@ -23,6 +23,10 @@ import { DailyScene } from './DailyScene';
 import { PhotoScene } from './PhotoScene';
 import { CreditsScene } from './CreditsScene';
 import { RooftopScene } from './RooftopScene';
+import { PrepScene, IntelScene, FinalChoiceScene, NewGamePlusScene } from './HubFeatures';
+import { WingmanScene } from './WingmanScene';
+import { PracticeOfferScene } from './PracticeOfferScene';
+import { TextBackScene } from './TextBackScene';
 import { ReplayScene } from './ReplayScene';
 
 /** Waits (max 2.5s) for the web fonts so Phaser text renders in the right face. */
@@ -41,5 +45,5 @@ export const scenes = [
   BootScene, TitleScene, StageSelectScene, WardrobeScene, RoomScene,
   DialogueScene, EscapeScene, ResultsScene, RyannaScene, EndingScene, DanceScene, PauseScene, SettingsScene,
   CutsceneScene, AchievementsScene, GalleryScene, SaveSlotsScene, NewGameScene, BarberScene,
-  PhoneScene, SkillsScene, DailyScene, PhotoScene, CreditsScene, RooftopScene, ReplayScene,
+  PhoneScene, SkillsScene, DailyScene, PhotoScene, CreditsScene, RooftopScene, ReplayScene, PrepScene, IntelScene, FinalChoiceScene, NewGamePlusScene, TextBackScene, PracticeOfferScene, WingmanScene,
 ];

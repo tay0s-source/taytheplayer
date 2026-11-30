@@ -1,4 +1,5 @@
 import { difficulty, type Difficulty } from './difficulty';
+import { stallSeconds, WARNING_CHARM } from './arrivalPacing';
 
 export type CueKind = 'text' | 'headlights' | 'carMusic' | 'hallway' | 'keys' | 'creak';
 export interface ArrivalCue { before: number; kind: CueKind; text: string }
@@ -39,6 +40,8 @@ export class Arrival {
   returning = false;
   homeTime = -1;
   stalls = 0;
+  private stalledSeconds = 0;
+  private warning = false;
   private early = false;
   private loud = 0;
   private lastLoud = -Infinity;
@@ -49,21 +52,31 @@ export class Arrival {
 
   constructor(data: ArrivalData, mode: Difficulty, seed: number, allowSurprise: boolean) {
     this.cues = [...data.arrivalCues].sort((a, b) => b.before - a.before);
-    this.arrivalAt = (data.datePhase * difficulty[mode].arriveDelay + (this.cues[0]?.before ?? 0)) * 1000;
+    this.arrivalAt = (data.datePhase * (mode === 'Hard' ? 0.7 : difficulty[mode].arriveDelay) + (this.cues[0]?.before ?? 0)) * 1000;
     this.surprise = selectSurprise(data, seed, allowSurprise);
     if (this.surprise?.kind === 'early') this.earlyAt = this.surprise.at * difficulty[mode].arriveDelay * 1000;
     this.sleeping = this.surprise?.kind === 'asleep';
     this.entered = this.sleeping;
   }
 
-  get act() { return this.entered ? 'home' : this.early || this.nextCue ? 'warning' : 'date'; }
+  get act() { return this.entered ? 'home' : this.early || this.warning || this.nextCue ? 'warning' : 'date'; }
   get canStall() { return !this.entered && this.stalls < 2; }
   get ghost() { return !this.entered && this.lastUpdate < this.arrivalAt; }
 
+  progress(now: number, charm: number, conversationFinished = false) {
+    if (this.act !== 'date' || !this.cues.length || (!conversationFinished && charm < WARNING_CHARM)) return;
+    this.warning = true;
+    this.arrivalAt = Math.min(this.arrivalAt, now + (this.cues[0].before + this.stalledSeconds) * 1000);
+  }
+
+  stallDuration(text: StallText) { return stallSeconds(text.seconds, this.stalledSeconds, this.stalls); }
+
   stall(now: number, text: StallText) {
     if (!this.canStall || now >= this.arrivalAt) return false;
-    this.arrivalAt += text.seconds * 1000;
-    this.earlyAt += text.seconds * 1000;
+    const seconds = this.stallDuration(text);
+    this.arrivalAt += seconds * 1000;
+    this.earlyAt += seconds * 1000;
+    this.stalledSeconds += seconds;
     this.stalls++;
     return true;
   }
@@ -105,7 +118,9 @@ export class Arrival {
         this.homeTime = 0;
         if (surprise?.kind === 'friend') message = surprise.text;
       } else if (!this.early) {
-        while (this.cues[this.nextCue]?.before * 1000 >= this.arrivalAt - now) cues.push(this.cues[this.nextCue++]);
+        while ((this.nextCue === 0 && this.warning) || this.cues[this.nextCue]?.before * 1000 >= this.arrivalAt - now) {
+          cues.push(this.cues[this.nextCue++]);
+        }
       }
     } else if (this.returning && now >= this.arrivalAt) {
       this.returning = false;

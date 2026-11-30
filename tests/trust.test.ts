@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import data from '../src/data/ryanna.json';
 import { RyannaData, walkConvo, stealthTrust, isGoodEnding, clampTrust } from '../src/systems/trust';
 
+import { finalPaths } from '../src/systems/lateCampaign';
+
 const d = data as unknown as RyannaData;
 const best = (xs: number[]) => xs.indexOf(Math.max(...xs));
 const worst = (xs: number[]) => xs.indexOf(Math.min(...xs));
@@ -15,6 +17,11 @@ describe('Ryanna trust', () => {
   });
   it('fully honest run reaches the good ending', () => {
     expect(isGoodEnding(d, run(best, stealthTrust(d, 0, 0)))).toBe(true);
+  });
+  it('can reach the good ending on either final choice with honest replies', () => {
+    const honestRun = d.startTrust + stealthTrust(d, 0, 0)
+      + d.parts.filter((p) => p.convo).reduce((total, p) => total + walkConvo(p.convo!, best), 0);
+    for (const path of Object.values(finalPaths)) expect(isGoodEnding(d, clampTrust(honestRun + path.trust))).toBe(true);
   });
   it('lying the whole way gets the bad ending', () => {
     expect(isGoodEnding(d, run(worst, stealthTrust(d, 0, 0)))).toBe(false);

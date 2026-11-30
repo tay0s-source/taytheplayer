@@ -93,6 +93,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 .touch-fan .touch-ask { --x: 106px; --y: 47px; }
 .touch-fan .touch-phone { --x: 77px; --y: 86px; }
 .touch-fan .touch-drop { --x: 39px; --y: 109px; }
+.touch-fan .touch-map { --x: 39px; --y: 164px; }
+.touch-fan .touch-dre { --x: -8px; --y: 169px; }
 .touch-fan .touch-zoom { --x: -8px; --y: 116px; }
 .touch-count {
   position: absolute;

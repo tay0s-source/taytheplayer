@@ -21,6 +21,7 @@ export const keyLabel = (key: string) =>
 const defaults = {
   music: 1, sfx: 1, shake: true, difficulty: 'Normal' as Difficulty,
   touch: false, colorblind: false, largeText: false, reducedMotion: false,
+  zoom: null as number | null, seasonal: true, haptics: true, contextualTips: true,
   oneThumb: false, autoSneak: false, largeTouch: false,
   graphics: 'Auto' as typeof graphicsModes[number],
   bindings: { ...defaultBindings } as Record<Action, string>,
@@ -46,6 +47,8 @@ function load(): Settings {
       shake: typeof saved.shake === 'boolean' ? saved.shake : defaults.shake,
       difficulty: parseDifficulty(saved.difficulty), touch: saved.touch === true,
       colorblind: saved.colorblind === true, largeText: saved.largeText === true,
+      zoom: Number.isFinite(saved.zoom) ? Math.max(1, Math.min(1.9, saved.zoom)) : null,
+      seasonal: saved.seasonal !== false, haptics: saved.haptics !== false, contextualTips: saved.contextualTips !== false,
       oneThumb: saved.oneThumb === true, autoSneak: saved.autoSneak === true, largeTouch: saved.largeTouch === true,
       reducedMotion: saved.reducedMotion === true, bindings,
       graphics: graphicsModes.includes(saved.graphics) ? saved.graphics : defaults.graphics,

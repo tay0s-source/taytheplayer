@@ -66,7 +66,8 @@ export class BarberScene extends Phaser.Scene {
       if (data?.parent) {
         this.scene.resume(data.parent, { changedLook: true });
         this.scene.stop();
-      } else this.scene.start(data?.onboarding ? 'StageSelect' : 'Wardrobe');
+      } else if (data?.onboarding && !save.tutorial) this.scene.start('PracticeOffer', { onboarding: true });
+      else this.scene.start(data?.onboarding ? 'StageSelect' : 'Wardrobe');
     };
     sceneButton(this, 785, 556, 190, 'Randomize', randomize);
     sceneButton(this, 1032, 556, 231, data?.onboarding ? 'Start game' : 'Outfits', finish);

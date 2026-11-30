@@ -1,3 +1,4 @@
+import { wingmanFee } from '../systems/wingmanAI';
 import Phaser from 'phaser';
 import { settings, shakeEnabled } from '../systems/settings';
 import { stages, finalOrder, stageIds } from '../systems/campaign';
@@ -30,9 +31,12 @@ export class StageSelectScene extends Phaser.Scene {
   private elevatorUp!: ReturnType<typeof sceneButton>;
   private elevatorDown!: ReturnType<typeof sceneButton>;
   private goButton!: ReturnType<typeof sceneButton>;
+  private prepButton!: ReturnType<typeof sceneButton>;
+  private intelButton!: ReturnType<typeof sceneButton>;
   private info!: Phaser.GameObjects.Text;
   private infoTitle!: Phaser.GameObjects.Text;
   private wingmanButton!: ReturnType<typeof sceneButton>;
+  private cashLabel!: Phaser.GameObjects.Text;
   private phoneButton!: ReturnType<typeof sceneButton>;
 
   constructor() { super('StageSelect'); }
@@ -44,15 +48,17 @@ export class StageSelectScene extends Phaser.Scene {
 
     drawCity(this, 'tay-city', { moon: true });
 
-    glow(this.add.text(60, 30, 'THE HALLWAY', { fontFamily: fonts.display, fontSize: '42px', color: hex(colors.magenta) }));
+    glow(this.add.text(60, 30, this.save.ngPlus ? 'THE HALLWAY · NG+' + this.save.ngPlus : 'THE HALLWAY', { fontFamily: fonts.display, fontSize: '42px', color: hex(colors.magenta) }));
     bustThumbnail(this, 430, 64, tayBust(this.save.look), true, 61);
     this.add.text(458, 64, settings.difficulty.toUpperCase(), { fontFamily: fonts.family, fontSize: '23px', color: hex(colors.gold) }).setOrigin(0, 0.5);
-    this.add.text(W - 60, 44, `$${this.save.cash}`, { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.green) }).setOrigin(1, 0);
+    this.cashLabel = this.add.text(W - 60, 44, `$${this.save.cash}`, { fontFamily: fonts.family, fontSize: '26px', fontStyle: 'bold', color: hex(colors.green) }).setOrigin(1, 0);
     this.add.text(W / 2, H - 24, '← / → Walk   ·   ↑ / ↓ Elevator   ·   Enter Go   ·   L List view   ·   Esc Title', {
       fontFamily: fonts.family, fontSize: '15px', color: '#9a8cc9',
     }).setOrigin(0.5);
 
     const open = (key: string) => openChild(this, key);
+    this.prepButton = sceneButton(this, 807, 465, 86, 'Prep', () => this.openStageTool('Prep'), 42);
+    this.intelButton = sceneButton(this, 903, 465, 86, 'Intel', () => this.openStageTool('Intel'), 42);
     this.goButton = sceneButton(this, 1080, 530, 184, 'Go  ·  Enter', () => this.go());
     this.nightButton = sceneButton(this, 1080, 469, 184, 'Night 2', () => this.go(true), 45);
     this.listButton = sceneButton(this, 619, 67, 105, 'List view', () => this.toggleList(), 45);
@@ -106,6 +112,8 @@ export class StageSelectScene extends Phaser.Scene {
     kb.on('keydown-W', () => open('Wardrobe'));
     kb.on('keydown-S', () => open('Skills'));
     kb.on('keydown-F', () => open('Phone'));
+    kb.on('keydown-P', () => this.openStageTool('Prep'));
+    kb.on('keydown-I', () => this.openStageTool('Intel'));
     kb.on('keydown-V', () => this.toggleWingman());
     kb.on('keydown-ESC', () => this.scene.start('Title'));
     this.input.gamepad?.on('down', (pad: Phaser.Input.Gamepad.Gamepad, b: Phaser.Input.Gamepad.Button) => {
@@ -123,8 +131,17 @@ export class StageSelectScene extends Phaser.Scene {
     this.refresh();
   }
 
+  private openStageTool(key: 'Prep' | 'Intel' | 'Wingman') {
+    const node = this.nodes[this.sel];
+    if (!this.unlocked(node.order) || node.stage.reach) return;
+    this.scene.pause();
+    this.scene.launch(key, { parent: 'StageSelect', stageId: node.stage.id });
+    this.scene.bringToTop(key);
+  }
+
   private reloadSave() {
     this.save = loadSave();
+    this.cashLabel.setText("$" + this.save.cash);
     this.updatePhoneBadge();
     this.refresh(true);
   }
@@ -135,10 +152,7 @@ export class StageSelectScene extends Phaser.Scene {
   }
 
   private toggleWingman() {
-    if (this.nodes[this.sel].stage.reach) return;
-    this.save.wingman = !this.save.wingman;
-    writeSave(this.save);
-    this.refresh();
+    this.openStageTool('Wingman');
   }
 
   private unlocked(order: number) {
@@ -181,8 +195,10 @@ export class StageSelectScene extends Phaser.Scene {
     const open = this.unlocked(n.order);
     this.goButton.group.setAlpha(open ? 1 : 0.5).setData('mobileInactive', !open);
     const s = n.stage;
-    this.wingmanButton.group.setVisible(!s.reach);
-    this.wingmanButton.text.setText(this.save.wingman ? 'Wingman · Dre is in' : 'Bring a wingman');
+    this.wingmanButton.group.setVisible(open && !s.reach);
+    this.prepButton.group.setVisible(open && !s.reach).setDepth(3);
+    this.intelButton.group.setVisible(open && !s.reach).setDepth(3);
+    this.wingmanButton.text.setText(this.save.wingman ? 'Dre · Local co-op' : 'Bring Dre? $' + wingmanFee(s.order, settings.difficulty) + (this.save.hireDre ? ' ✓' : ''));
     const medals = this.save.medals[s.id] ?? [];
     const goals = (s.challenges ?? []).map((id) => `${challenges[id].title}${medals.includes(id) ? ' ✓' : ''}`).join('  ·  ');
     if (s.reach) {
@@ -199,10 +215,12 @@ export class StageSelectScene extends Phaser.Scene {
     }
     const best = starsFor(this.save, settings.difficulty)[s.id] ?? 0;
     this.infoTitle.setText(`${n.order}. ${s.name}  -  ${s.woman.name}`);
+    const record = this.save.bestRuns[s.id + ':' + settings.difficulty];
+    const bestTime = record ? ' · ' + Math.floor(record.time / 60) + ':' + String(Math.floor(record.time % 60)).padStart(2, '0') + (record.ghost ? ' · Ghost run' : '') : '';
     this.info.setText([
       `${s.woman.name}: ${s.woman.personality}`,
       (s.husbands ?? [s.husband]).map((actor) => actor.name + ': ' + actor.personality).join(' · '),
-      `Best: ${best ? '★'.repeat(best) + '☆'.repeat(3 - best) : 'not cleared'}   |   Par ${Math.floor(s.parTime / 60)}:${String(s.parTime % 60).padStart(2, '0')}   |   Distractions ${distractionCount(s.distractions, settings.difficulty)}`,
+      `Best: ${best ? '★'.repeat(best) + '☆'.repeat(3 - best) : 'not cleared'}${bestTime}   |   Par ${Math.floor(s.parTime / 60)}:${String(s.parTime % 60).padStart(2, '0')}   |   Distractions ${distractionCount(s.distractions, settings.difficulty)}`,
       `Challenges  ·  ${goals}`,
       `${s.weather ?? 'clear'} · ${(s.time ?? 'night').replace('-', ' ')}`,
     ].join('\n'));
@@ -219,6 +237,10 @@ export class StageSelectScene extends Phaser.Scene {
     this.save.started = true;
     this.save.lastStage = n.order;
     writeSave(this.save);
-    this.scene.start('Cutscene', { stageId: n.stage.id, night2, wingman: this.save.wingman && !n.stage.reach });
+    if (n.stage.reach && !this.save.finalChoice) {
+      this.scene.start('FinalChoice', { stageId: n.stage.id });
+      return;
+    }
+    this.scene.start('Cutscene', { stageId: n.stage.id, night2, wingman: this.save.wingman && !n.stage.reach, hireDre: this.save.hireDre && !n.stage.reach });
   }
 }

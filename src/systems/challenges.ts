@@ -32,6 +32,9 @@ export function completedChallenges(ids: readonly Challenge[], s: AttemptStats):
 }
 
 export const achievements = {
+  practice: { title: 'Practice Makes Player', detail: 'Complete all ten lessons with Dre.' },
+  solo: { title: 'Solo Act', detail: 'Clear a room without hiring a wingman.' },
+  bestWingman: { title: 'Best Wingman', detail: 'Get ten assists from AI Dre across attempts.' },
   opportunist: { title: 'Opportunist', detail: 'Use every opportunity in one campaign room and clear it.' },
   wingman: { title: 'Two to Tango', detail: 'Clear a room with Dre as your wingman.' },
   rooftop: { title: 'First Light', detail: 'Earn 3 stars in each room and reach the good ending with Ryanna.' },

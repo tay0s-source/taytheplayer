@@ -1,3 +1,4 @@
+import { sceneButton } from '../ui/sceneButton';
 import Phaser from 'phaser';
 import { bust, RYANNA_BUST, tayBust } from '../ui/portraits';
 import { loadSave, recordAchievements, recordRooftop, writeSave } from '../systems/SaveSystem';
@@ -38,6 +39,7 @@ export class EndingScene extends Phaser.Scene {
 
     if (!data?.replay && data?.trust !== undefined) {
       save.gallery.endings[good ? 'good' : 'quiet'] = data.trust;
+      if (save.finalChoice) save.endingChoices[good ? 'good' : 'quiet'] = save.finalChoice;
       if (good) save.endingSeen = true;
       const unlocked = recordAchievements(save, stageIds, false, good);
       if (recordRooftop(save)) unlocked.push('rooftop');
@@ -55,7 +57,7 @@ export class EndingScene extends Phaser.Scene {
         },
       });
       if (!settings.reducedMotion) this.tweens.add({ targets: [tay, her], y: 392, yoyo: true, repeat: -1, duration: 1800, ease: 'Sine.InOut' });
-      say(90, 'TayThePlayer stopped playing.', 37, '#ffe3f0', 300);
+      say(90, save.endingChoices.good === 'honest' ? 'Tay finally told his own story.' : 'TayThePlayer stopped playing.', 37, '#ffe3f0', 300);
       say(160, 'No more hiding. No more running. Just two people,\na city full of lights, and one honest guy.', 22, '#ffffff', 1400);
       if (data?.trust !== undefined) say(H - 78, 'Trust ' + Math.round(data.trust) + '%', 18, hex(colors.gold), 2600).setX(W / 2 - 190);
     } else {
@@ -64,6 +66,7 @@ export class EndingScene extends Phaser.Scene {
       say(170, '"Call me when you\'ve figured out who you are, Tay."', 24, '#ffffff', 1200);
       say(H - 78, 'Trust ' + Math.round(data?.trust ?? 0) + '%  ·  Needed 85%', 18, hex(colors.gold), 2400).setX(W / 2 - 190);
     }
+    if (good && !data?.replay) sceneButton(this, W - 164, 645, 230, 'New Game+', () => this.scene.start('NewGamePlus'));
     const next = menuCard(this, W / 2 + 160, H - 74, 275, 39, {
       label: (good ? 'Credits' : data?.replay ? 'Gallery' : 'Try again') + '  ·  Enter', accent: colors.gold, fontSize: 18,
     });

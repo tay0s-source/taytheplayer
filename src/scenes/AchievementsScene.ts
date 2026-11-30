@@ -16,7 +16,7 @@ export class AchievementsScene extends Phaser.Scene {
     const { width: W } = this.scale;
     const save = loadSave();
     drawCity(this, 'achievements', { moon: true });
-    glass(this, W / 2, 354, 916, 484, colors.magenta, 19);
+    glass(this, W / 2, 354, 1114, 516, colors.magenta, 19);
     this.add.text(W / 2, 153, 'ACHIEVEMENTS', {
       fontFamily: fonts.display, fontSize: '43px', color: '#ffe3d5',
     }).setOrigin(0.5);
@@ -24,12 +24,13 @@ export class AchievementsScene extends Phaser.Scene {
     keys.forEach((id, i) => {
       const { title, detail } = achievements[id];
       const earned = save.achievements.includes(id);
-      const y = 195 + i * 59;
-      icon(this, 'medal', 242, y + 18, earned ? colors.gold : colors.muted, 43);
-      this.add.text(287, y, title, { fontFamily: fonts.family, fontSize: '27px', color: '#fff2e7' });
-      this.add.text(287, y + 31, detail, { fontFamily: fonts.family, fontSize: '19px', color: '#d9c6ef' });
-      this.add.text(1022, y + 11, earned ? 'UNLOCKED' : 'LOCKED', {
-        fontFamily: fonts.family, fontSize: '18px', color: hex(earned ? colors.gold : colors.lavender),
+      const y = 198 + i % 5 * 75;
+      const x = i < 5 ? 0 : 520;
+      icon(this, 'medal', 105 + x, y + 23, earned ? colors.gold : colors.muted, 43);
+      this.add.text(146 + x, y, title, { fontFamily: fonts.family, fontSize: '27px', color: '#fff2e7' });
+      this.add.text(146 + x, y + 26, detail, { fontFamily: fonts.family, fontSize: '16px', color: '#d9c6ef', wordWrap: { width: 395 } });
+      this.add.text(570 + x, y + 7, earned ? 'UNLOCKED' : 'LOCKED', {
+        fontFamily: fonts.family, fontSize: '14px', color: hex(earned ? colors.gold : colors.lavender),
       }).setOrigin(1, 0);
     });
     mobilePanel(this, () => keys.map((id) => `${achievements[id].title} · ${save.achievements.includes(id) ? 'Unlocked' : 'Locked'}\n${achievements[id].detail}`).join('\n\n'));

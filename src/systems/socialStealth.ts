@@ -4,7 +4,7 @@ import type { Vec } from './detection';
 
 export const propNames = {
   apron: 'the chef', toolbox: 'the plumber', gymBag: 'her personal trainer', clipboard: 'the building inspector',
-  pizza: 'the delivery guy', brush: 'her art tutor', headset: 'the DJ', flowers: 'the florist',
+  pizza: 'the delivery guy', brush: 'her art tutor', headset: 'the DJ', flowers: 'the florist', rose: 'the florist', mask: 'a party guest', pumpkin: 'the party decorator',
 } as const;
 export type PropKind = keyof typeof propNames;
 export interface PropData extends Vec { kind: PropKind }
@@ -28,7 +28,7 @@ export function bluffOutcome(correct: number, rounds: number, trust: number) {
 
 export function bluffConversation(personality: string, prop: PropKind, encounters: number): Convo {
   const profile = socialProfile(personality);
-  const questions = scripts.questions[prop];
+  const questions = scripts.questions[prop === 'rose' ? 'flowers' : prop === 'mask' || prop === 'pumpkin' ? 'headset' : prop];
   const personal = scripts.profiles[profile].question;
   const rounds = profile === 'detective' || profile === 'security' || encounters > 0 ? 3 : 2;
   const ordered = rounds === 3 ? [questions[0], personal, questions[1]] : [questions[0], personal];

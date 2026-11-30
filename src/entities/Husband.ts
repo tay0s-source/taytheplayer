@@ -57,6 +57,7 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
   get hunting() { return huntTriggered(this.clues); }
 
   private path: Vec[] = [];
+  get route(): readonly Vec[] { return this.path; }
   private destination?: Vec;
   private heard?: Vec;
   private cover?: { duration: number; until: number };
@@ -269,11 +270,11 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
 
   get chatting() { return this.chatUntil > this.now; }
 
-  smallTalk(dre: Vec) {
+  smallTalk(dre: Vec, duration = 3000) {
     if (this.offMap || this.asleep || this.social || this.cover || this.chatting || this.checkingOccupied || this.now < this.stunUntil) return false;
     this.finishDetour();
     if (this.routine) this.endRoutine();
-    this.chatUntil = this.now + 3000;
+    this.chatUntil = this.now + duration;
     this.state = 'look';
     this.path = [];
     this.waitUntil = this.chatUntil;
@@ -300,6 +301,14 @@ export class Husband extends Phaser.Physics.Arcade.Sprite {
     this.state = 'look';
     this.waitUntil = this.stunUntil + 1000;
     this.lookBase = this.facing;
+  }
+
+  get searchingSpot() { return this.checkingOccupied || this.state === 'search'; }
+
+  wingmanDistract(point: Vec) {
+    if (this.checkingOccupied) this.finishSpotCheck(true);
+    this.distractTo(point);
+    return this.state === 'investigate';
   }
 
   /** Forced investigation of a point (thrown object, alarm). */

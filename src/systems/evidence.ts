@@ -1,6 +1,7 @@
 import { SUSPICIOUS_AT, type Vec } from './detection';
 
 export const evidenceDetails = {
+  letter: { label: 'love letter', mark: '♡', line: 'Who signed this with a tiny heart?' },
   food: { label: 'tasting plate', mark: '◆', line: 'I smell a second serving.' },
   glass: { label: 'second drink glass', mark: '♢', line: 'Did I set out two glasses?' },
   shoes: { label: 'shoes', mark: '⌁', line: 'Those are definitely not my shoes.' },

@@ -1,3 +1,4 @@
+import { clampZoom, defaultRoomZoom } from '../systems/cameraFraming';
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { resetProgress } from '../systems/SaveSystem';
@@ -12,7 +13,7 @@ import { colors, fonts } from '../ui/theme';
 export class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
 
-  create(data?: { parent?: string; confirming?: boolean; bindings?: boolean; binding?: Action; touchAccess?: boolean }) {
+  create(data?: { parent?: string; confirming?: boolean; bindings?: boolean; binding?: Action; touchAccess?: boolean; roomPrefs?: boolean }) {
     if (data?.touchAccess) {
       const back = () => this.scene.restart({ parent: data.parent });
       overlayMenu(this, 'Touch accessibility', [
@@ -67,6 +68,21 @@ export class SettingsScene extends Phaser.Scene {
       const next = Math.round(value * 10) + direction;
       return ((next + 11) % 11) / 10;
     };
+    const zoom = () => settings.zoom ?? defaultRoomZoom(window.innerWidth, window.innerHeight, this.sys.game.device.input.touch);
+    if (data?.roomPrefs) {
+      const done = () => this.scene.restart({ parent });
+      overlayMenu(this, 'Room preferences', [
+      { label: () => `Room zoom  ‹ ${zoom().toFixed(2)}× ›`,
+        choose: (direction) => saveSetting('zoom', clampZoom(zoom() + direction * 0.05)),
+        slider: { label: 'Room zoom', value: zoom, min: 1, max: 1.9, step: 0.05, set: (value) => saveSetting('zoom', clampZoom(value)) } },
+      { label: () => `Seasonal events  ${settings.seasonal ? 'On' : 'Off'}`, choose: () => saveSetting('seasonal', !settings.seasonal) },
+      { label: () => `Mobile haptics  ${settings.haptics ? 'On' : 'Off'}`, choose: () => saveSetting('haptics', !settings.haptics) },
+      { label: () => `First-time tips  ${settings.contextualTips ? 'On' : 'Off'}`, choose: () => saveSetting('contextualTips', !settings.contextualTips) },
+        { label: () => 'Reset adaptive zoom', choose: () => saveSetting('zoom', null) },
+        { label: () => 'Back', choose: done, enterOnly: true },
+      ], done);
+      return;
+    }
     overlayMenu(this, 'Settings', [
       { label: () => `Music volume  ‹ ${Math.round(settings.music * 100)}% ›`,
         choose: (direction) => sfx.setMusicVolume(change(settings.music, direction)),
@@ -90,6 +106,7 @@ export class SettingsScene extends Phaser.Scene {
         const index = graphicsModes.indexOf(settings.graphics);
         saveSetting('graphics', graphicsModes[(index + direction + graphicsModes.length) % graphicsModes.length]);
       } },
+      { label: () => 'Room preferences', choose: () => this.scene.restart({ parent, roomPrefs: true }), enterOnly: true },
       { label: () => 'Key bindings', choose: () => this.scene.restart({ parent, bindings: true }), enterOnly: true },
       { label: () => 'Touch accessibility', choose: () => this.scene.restart({ parent, touchAccess: true }), enterOnly: true },
       { label: () => 'Back', choose: back },

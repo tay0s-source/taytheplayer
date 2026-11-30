@@ -8,7 +8,7 @@ import { colors, hex } from './theme';
 
 const propIcons: Record<PropKind, string> = {
   apron: 'wardrobe', toolbox: 'basket', gymBag: 'weights', clipboard: 'talk',
-  pizza: 'pizza', brush: 'spark', headset: 'speaker', flowers: 'heart',
+  pizza: 'pizza', brush: 'spark', headset: 'speaker', flowers: 'heart', rose: 'heart', mask: 'eye', pumpkin: 'spark',
 };
 
 export interface TouchStatus {

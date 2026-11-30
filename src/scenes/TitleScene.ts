@@ -46,6 +46,9 @@ export class TitleScene extends Phaser.Scene {
       fontFamily: fonts.family, fontSize: `${type.lg}px`, color: hex(colors.gold),
     }).setOrigin(0.5), colors.gold, 10);
 
+    const tutorial = () => this.scene.start('PracticeOffer');
+    menuCard(this, 240, 555, 245, 48, { label: 'Tutorial · T', accent: colors.teal }).group.on('pointerup', tutorial);
+    this.input.keyboard?.on('keydown-T', tutorial);
     this.items = [
       { label: save.started ? 'CONTINUE' : 'PLAY', run: () => this.scene.start(save.started ? 'StageSelect' : 'NewGame') },
       { label: 'WARDROBE', run: () => this.scene.start('Wardrobe') },
@@ -76,6 +79,9 @@ export class TitleScene extends Phaser.Scene {
         .on('pointerup', () => { this.sel = i; this.choose(); });
     });
     if (save.endingSeen) {
+      const ng = menuCard(this, 240, 610, 265, 48, { label: 'New Game+ · N', accent: colors.gold });
+      ng.group.on('pointerup', () => this.scene.start('NewGamePlus'));
+      this.input.keyboard?.on('keydown-N', () => this.scene.start('NewGamePlus'));
       this.add.text(W * 0.65, 664, '♥ You found Ryanna. Replay any stage for 3 stars.', {
         fontFamily: fonts.family, fontSize: `${type.sm}px`, color: hex(colors.magenta),
       }).setOrigin(0.5);

@@ -15,6 +15,21 @@ async function apartment(page: Page, seed = 0) {
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Room'));
 }
 
+test('Marcus arrives within 100 seconds on Normal with no stalls', async ({ page }) => {
+  test.setTimeout(110_000);
+  await apartment(page);
+  await page.waitForFunction(() => {
+    const room = (window as any).__game.scene.getScene('Room');
+    return room.arrival.entered && !room.husband.offMap;
+  }, undefined, { timeout: 100_000 });
+  const state = await page.evaluate(() => {
+    const room = (window as any).__game.scene.getScene('Room');
+    return { elapsed: room.elapsed, stalls: room.arrival.stalls, mode: room.mode };
+  });
+  expect(state).toMatchObject({ stalls: 0, mode: 'Normal' });
+  expect(state.elapsed).toBeLessThan(100_000);
+});
+
 test('warning cues fire in order and a stall delays the remaining cues and arrival', async ({ page }) => {
   await apartment(page);
   const clock = () => page.evaluate(() => {
@@ -27,14 +42,14 @@ test('warning cues fire in order and a stall delays the remaining cues and arriv
   }, remaining);
   expect(await clock()).toMatchObject({ chip: 'Date', away: true });
   const original = (await clock()).at;
-  await advance(45);
-  await expect.poll(clock).toMatchObject({ chip: 'He’s coming · 45s', notice: 'Leaving work 🚗', away: true });
+  await advance(28);
+  await expect.poll(clock).toMatchObject({ chip: 'He’s coming · 28s', notice: 'Leaving work 🚗', away: true });
   await writeFile('screenshots/33-warning.png', await page.locator('canvas').screenshot());
   await page.keyboard.press('KeyG');
   await page.keyboard.press('Digit3');
-  await expect.poll(clock).toMatchObject({ at: original + 38_000, notice: expect.stringContaining('oat milk') });
+  await expect.poll(clock).toMatchObject({ at: original + 24_000, notice: expect.stringContaining('oat milk') });
   await expect.poll(clock, { timeout: 6000 }).toMatchObject({ notice: expect.stringContaining('Define fancy') });
-  await advance(38);
+  await advance(47);
   await expect.poll(clock).toMatchObject({ away: true });
   await advance(25);
   await expect.poll(clock).toMatchObject({ notice: 'Headlights sweep across the windows.' });
@@ -73,14 +88,20 @@ test('a shut door blocks the husband’s sight until Tay opens it', async ({ pag
   await expect.poll(view).toMatchObject({ open: true, seen: true });
 });
 
-test('leaving at full charm during the date earns and saves a Ghost clear', async ({ page }) => {
+test('a prepared opportunity allows a Ghost clear through the pre-arrival charm cap', async ({ page }) => {
   await apartment(page);
   await page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     const exit = room.stage.room.exits[1];
     room.addCharm(100);
+    if (room.charm !== 60) throw new Error("Expected the 60% cap");
+    room.night.arm(room.night.chances[0]);
+    room.addCharm(100);
     room.tay.body.reset(exit.x, exit.y);
   });
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Cutscene'));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('Room'));
   await page.keyboard.press('KeyE');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Results'));
   const result = await page.evaluate(() => {

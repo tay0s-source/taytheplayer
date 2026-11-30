@@ -136,7 +136,7 @@ test.describe('mobile hallway and new room', () => {
     });
     await page.waitForFunction(() => {
       const run = (window as any).__game.scene.getScene('Room');
-      return Math.abs(run.cameras.main.worldView.centerX - 720) < 25;
+      return run.cameras.main.worldView.contains(720, 220);
     });
     const canvas = (await page.locator('canvas').boundingBox())!;
     const target = await page.evaluate(() => {

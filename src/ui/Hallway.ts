@@ -61,6 +61,12 @@ export class Hallway {
         this.doors!.add(plaque);
         this.doors!.add(this.scene.add.text(x, this.list ? y + 13 : 250, open ? rating + (night ? '  ·  ' + night : '') : 'Door ' + door.order,
           { fontFamily: fonts.family, fontSize: '18px', color: open ? '#ffd390' : '#dfc5e7' }).setOrigin(0.5));
+        const best = save.bestRuns[door.id + ':' + settings.difficulty];
+        if (open && best) {
+          const stamp = Math.floor(best.time / 60) + ':' + String(Math.floor(best.time % 60)).padStart(2, '0');
+          this.doors!.add(this.scene.add.text(this.list ? x + 243 : x, this.list ? y + 13 : 281,
+            stamp + (best.ghost ? ' · Ghost' : ''), { fontFamily: fonts.family, fontSize: '15px', color: '#b9f9eb' }).setOrigin(0.5));
+        }
         if (!this.list) {
           this.doors!.add(this.scene.add.circle(x + 68, 311, 6, 0xccae79).setStrokeStyle(2, 0x271b31));
           if (!open) {

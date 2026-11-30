@@ -30,6 +30,10 @@ export class Dre extends Phaser.Physics.Arcade.Sprite {
     const x = Number(L.isDown) - Number(J.isDown);
     const y = Number(K.isDown) - Number(I.isDown);
     const [dx, dy] = x || y ? normalize(x, y) : normalize(stick?.x ?? 0, stick?.y ?? 0);
+    this.move(dx, dy);
+  }
+
+  move(dx: number, dy: number) {
     this.setVelocity(dx * BASE_SPEED.walk, dy * BASE_SPEED.walk);
     if (dx || dy) this.facing = Math.atan2(dy, dx);
     animateCharacter(this, dx || dy ? 'walk' : 'idle', this.facing);

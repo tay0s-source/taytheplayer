@@ -28,7 +28,8 @@ export function sparkle(scene: Phaser.Scene, x: number, y: number, tint: number 
 }
 
 export class RoomFx {
-  private readonly reduced = lowGraphics();
+  private reduced = lowGraphics();
+  downgrade() { this.reduced = true; }
   private readonly edges: Record<'alert' | 'suspicious', Phaser.GameObjects.Image>;
   private nextHeartbeat = 0;
   private foot = 1;

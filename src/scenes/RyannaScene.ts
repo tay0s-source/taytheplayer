@@ -1,3 +1,5 @@
+import { finalPaths } from '../systems/lateCampaign';
+import { openConversation } from '../systems/relationshipMemories';
 import Phaser from 'phaser';
 import { settings, shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
@@ -47,7 +49,7 @@ export class RyannaScene extends Phaser.Scene {
         return;
       }
       st = { part, trust: save.gallery.ryanna[part] };
-    } else if (init?.fresh || !st) st = { part: 0, trust: clampTrust(D.startTrust + historyFor(save.gossip, finalOrder).trust) };
+    } else if (init?.fresh || !st) st = { part: 0, trust: clampTrust(D.startTrust + (save.finalChoice ? finalPaths[save.finalChoice].trust : 0) + historyFor(save.gossip, finalOrder).trust) };
     if (!st) return;
     this.st = st;
     let stealthNote = '';
@@ -128,7 +130,13 @@ export class RyannaScene extends Phaser.Scene {
   private talk() {
     sfx.setMusic('calm', true);
     const part = D.parts[this.st.part];
-    const script = part.convo!;
+    const source = part.convo!;
+    const choice = loadSave().finalChoice;
+    const path = this.st.part === 0 && choice ? finalPaths[choice] : undefined;
+    const first = source.nodes[source.start];
+    const script = path ? { ...source, nodes: { ...source.nodes, [source.start]: {
+      ...first, choices: first.choices.map((item, index) => index === 0 ? { ...item, text: path.reply } : item),
+    } } } : source;
     const rumor = this.st.part === 0 && !this.replay ? ryannaRumor(historyFor(loadSave().gossip, finalOrder).trust) : '';
     const convo = rumor ? { ...script, nodes: { ...script.nodes, [script.start]: {
       ...script.nodes[script.start], text: rumor + ' ' + script.nodes[script.start].text,
@@ -138,7 +146,7 @@ export class RyannaScene extends Phaser.Scene {
       portrait: RYANNA_BUST,
       tay: tayBust(loadSave().look),
       leaveHint: this.replay ? 'Gallery' : 'Walk away',
-      convo,
+      convo: openConversation(convo, path?.line ?? ''),
       onChoice: (c) => {
         this.st.trust = clampTrust(this.st.trust + c.charm);
         this.drawTrust();

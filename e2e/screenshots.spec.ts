@@ -72,15 +72,15 @@ test('capture every scene', async ({ page }) => {
   const camera = () => page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     const ui = room.cameras.getCamera('Room UI');
-    return { zoom: room.cameras.main.zoom, uiZoom: ui.zoom, uiScroll: [ui.scrollX, ui.scrollY] };
+    return { zoom: room.cameras.main.zoom, fit: room.roomCamera.fit, uiZoom: ui.zoom, uiScroll: [ui.scrollX, ui.scrollY] };
   });
-  expect((await camera()).zoom).toBeCloseTo(1.75, 1);
+  expect((await camera()).zoom).toBeCloseTo(1.3, 1);
   expect(await camera()).toMatchObject({ uiZoom: 1, uiScroll: [0, 0] });
   await shot('14-zoomed-room');
   await page.keyboard.down('Tab');
-  await expect.poll(async () => (await camera()).zoom).toBeCloseTo(1.1, 1);
+  await expect.poll(async () => (await camera()).zoom).toBeCloseTo((await camera()).fit, 1);
   await page.keyboard.up('Tab');
-  await expect.poll(async () => (await camera()).zoom).toBeCloseTo(1.75, 1);
+  await expect.poll(async () => (await camera()).zoom).toBeCloseTo(1.3, 1);
 
   await run(`${startOnly('Room', "{ stageId: 'stage1', seed: 0 }")} await new Promise(r => setTimeout(r, 300));
     const r = g.scene.getScene('Room'); r.charm = 55;
@@ -101,7 +101,7 @@ test('capture every scene', async ({ page }) => {
   expect(await page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     return { charm: room.charm, prompt: room.promptText(), exposed: room.tay.cuddling, locked: room.tay.locked };
-  })).toEqual({ charm: 92, prompt: 'E: Hide - Under the Bed  ★★★★☆', exposed: false, locked: false });
+  })).toEqual({ charm: 60, prompt: 'E: Hide - Under the Bed  ★★★★☆', exposed: false, locked: false });
 
   await run(startOnly('Cutscene', "{ stageId: 'stage1' }"), 760);
   await run("g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ENTER');", 760);

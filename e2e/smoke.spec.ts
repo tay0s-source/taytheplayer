@@ -245,6 +245,7 @@ test.describe('touch gameplay', () => {
     });
     await active('Room');
     await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').touch.visible);
+    await page.getByRole('button', { name: 'Got it', exact: true }).tap();
 
     await page.getByRole('button', { name: 'Sneak', exact: true }).tap();
     await page.getByRole('button', { name: 'Run', exact: true }).tap();

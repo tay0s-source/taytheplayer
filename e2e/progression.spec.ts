@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 
 // Walks the real scene flow: Title -> map -> every stage (charm, task, exit, results) -> Ryanna -> good ending.
-// Stealth is skipped (husband held away) so the run is deterministic; systems are unit-tested separately.
+// Threat AI is held in place after arrival so the run is deterministic; systems are unit-tested separately.
 test('play from title through every stage to the Ryanna ending', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
@@ -17,6 +17,8 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('Barber'));
   await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as any).__game.scene.isActive('PracticeOffer'));
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as any).__game.scene.isActive('StageSelect'));
 
   for (let n = 1; n <= 12; n++) {
@@ -39,11 +41,8 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
       await until(() => g.scene.isActive('Room'));
       await sleep(200);
       const room = g.scene.getScene('Room');
-      // Hold the new night clock and disable the optional variation for this flow test.
-      room.arrival.arrivalAt = 1e12;
       room.arrival.surprise = undefined;
       room.arrival.sleeping = room.arrival.entered = false;
-      room.threats.forEach((husband: any) => { husband.state = 'away'; });
 
       // Charm: play every convo with the best choice, fetch the task item, then small talk to fill.
       const talkTo = () => { room.tay.setPosition(room.woman.x, room.woman.y + 60); room.talkReadyAt = 0; room.interact(); };
@@ -63,6 +62,9 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
           talkTo(); // deliver
         }
       }
+      room.elapsed = room.arrival.arrivalAt;
+      await until(() => room.arrival.entered);
+      room.threats.forEach((husband: any) => { husband.state = "away"; });
       let guard = 0;
       while (!room.charmFull && guard++ < 20) talkTo();
       const charm = room.charm;
@@ -95,6 +97,8 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     };
     const map = g.scene.getScene('StageSelect');
     map.sel = 12; map.refresh(); map.go();
+    await until(() => g.scene.isActive('FinalChoice'));
+    g.scene.getScene('FinalChoice').input.keyboard.emit('keydown-ENTER', new KeyboardEvent('keydown'));
     await until(() => g.scene.isActive('Cutscene'));
     g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ESC');
     await until(() => g.scene.isActive('Ryanna'));

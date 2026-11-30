@@ -1,3 +1,4 @@
+import { outfitSet } from '../systems/outfitSets';
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { OUTFITS, STAT_KEYS, Outfit, canBuy, loadout } from '../systems/outfits';
@@ -166,7 +167,8 @@ export class WardrobeScene extends Phaser.Scene {
     const now = loadout(s.equippedOutfit, s.equippedAccessory).stats;
     const next = loadout(fit, acc);
     const perks = next.perks.length ? `\nPerks: ${next.perks.join(', ')}` : '';
-    this.desc.setText(`${o.name}\n${o.desc}${perks}`);
+    const set = outfitSet(fit, acc);
+    this.desc.setText(`${o.name}\n${o.desc}${perks}${set ? `\n${set.name} · ${set.description}` : ""}`);
     const g = this.statGfx.clear();
     STAT_KEYS.forEach((k, i) => {
       const y = 561 + i * 22, x = 178, w = 214;

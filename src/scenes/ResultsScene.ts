@@ -1,3 +1,4 @@
+import { highlightReel } from '../ui/HighlightReel';
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { loadSave, recordAchievements, recordMedals, recordRooftop, starsFor, writeSave, type StageResult } from '../systems/SaveSystem';
@@ -22,6 +23,7 @@ export interface ResultsInit extends StageResult {
   wingman?: boolean;
   parent?: string;
   run?: ReplayData;
+  practice?: { parent?: string; onboarding?: boolean };
   gossip?: Gossip[];
 }
 
@@ -34,7 +36,7 @@ export class ResultsScene extends Phaser.Scene {
     };
     const mode = r.mode ?? settings.difficulty;
     let unlocked: Achievement[] = [];
-    if (data?.stageId && !data.replay) {
+    if (data?.stageId && !data.replay && !data.practice) {
       const save = loadSave();
       const { ghost, wingman, replay: _replay, parent: _parent, run, gossip, ...result } = r;
       save.cash += r.cash;
@@ -43,6 +45,9 @@ export class ResultsScene extends Phaser.Scene {
       save.started = true;
       save.lastStage = !r.night2 && r.order >= save.unlockedStage ? r.order + 1 : r.order;
       if (!r.night2) save.unlockedStage = Math.max(save.unlockedStage, r.order + 1);
+      const bestKey = r.stageId + ':' + mode;
+      const previous = save.bestRuns[bestKey];
+      save.bestRuns[bestKey] = { time: Math.min(previous?.time ?? Infinity, r.timeSec), ghost: !!(previous?.ghost || r.ghostClear) };
       if (gossip) save.gossip = recordGossip(save.gossip, gossip);
       if (run) save.replays[r.stageId] = run;
       recordMedals(save, r.stageId, r.completed ?? []);
@@ -51,6 +56,9 @@ export class ResultsScene extends Phaser.Scene {
       if (r.ghostClear && !save.achievements.includes('ghostClear')) {
         save.achievements.push('ghostClear');
         unlocked.push('ghostClear');
+      }
+      if (!wingman && !r.dre && !save.achievements.includes('solo')) {
+        save.achievements.push('solo'); unlocked.push('solo');
       }
       if (wingman && !save.achievements.includes('wingman')) {
         save.achievements.push('wingman');
@@ -72,10 +80,10 @@ export class ResultsScene extends Phaser.Scene {
     const t = (y: number, s: string, size: number, color: string) =>
       this.add.text(W / 2, y, s, { fontFamily: fonts.family, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
 
-    const banner = r.ghostClear ? 'GHOST CLEAR' : 'STAGE CLEAR';
+    const banner = r.ghostClear ? 'GHOST CLEAR' : r.practice ? 'PRACTICE COMPLETE' : 'STAGE CLEAR';
     const accent = r.ghostClear ? colors.teal : colors.magenta;
     glow(this.add.text(W / 2, 120, banner, { fontFamily: fonts.display, fontSize: '64px', color: hex(accent) }).setOrigin(0.5), accent, 24);
-    t(190, `${r.stageName}${r.night2 ? " · Night 2" : ""}  ·  ${r.woman} is smitten  ·  ${mode}`, 24, '#c9b8ff');
+    t(190, `${r.stageName}${r.night2 ? " · Night 2" : ""}  ·  ${r.practice ? "Ten lessons with Dre" : r.woman + " is smitten"}  ·  ${mode}${r.ngPlus ? " · NG+" + r.ngPlus : ""}`, 24, '#c9b8ff');
     for (let i = 0; i < 3; i++) {
       const x = W / 2 + (i - 1) * 116, y = i === 1 ? 272 : 291;
       const earned = i < r.stars;
@@ -113,8 +121,17 @@ export class ResultsScene extends Phaser.Scene {
       r.night && [r.night.badge + (r.night.spotless ? ' · Spotless' : ''),
         `Evidence left · ${r.night.left.join(', ') || 'None'}`, `Tidied · ${r.night.cleaned.join(', ') || 'None'}`].join('\n'),
       ...r.notes, checks.join(' · ')].filter(Boolean).join('\n'));
-    const go = () => this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1, parent: r.parent } : undefined);
+    const go = () => {
+      if (r.practice) {
+        if (r.practice.parent) { this.scene.resume(r.practice.parent); this.scene.stop(); }
+        else this.scene.start(r.practice.onboarding ? 'StageSelect' : 'Title');
+        return;
+      }
+      this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1, parent: r.parent } : undefined);
+    };
     const showRun = r.run ?? loadSave().replays[r.stageId];
+    const playedStage = stages.find((stage) => stage.id === r.stageId);
+    if (showRun && playedStage) highlightReel(this, playedStage.room, showRun, 1100, 528, r.stageId);
     const replayRun = () => {
       if (!showRun || this.scene.isActive('Replay')) return;
       this.scene.pause();

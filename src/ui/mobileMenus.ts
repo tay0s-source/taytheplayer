@@ -6,8 +6,9 @@ type Target = {
   label(): string;
   run(): void;
   immediate: boolean;
-  slider?: { value(): number; set(value: number): void };
+  slider?: Slider;
 };
+export interface Slider { value(): number; set(value: number): void; min?: number; max?: number; step?: number }
 type Panel = { targets: Target[]; copy?: () => string; layout?: string | (() => string) };
 const panels = new WeakMap<Phaser.Scene, Panel>();
 
@@ -34,8 +35,8 @@ export function mobileControl(scene: Phaser.Scene, object: InteractiveObject,
 }
 
 export function mobileSlider(scene: Phaser.Scene, object: InteractiveObject, label: string,
-  value: () => number, set: (value: number) => void) {
-  register(scene, { object, label: () => label, run: () => {}, immediate: false, slider: { value, set } });
+  value: () => number, set: (value: number) => void, range?: Pick<Slider, "min" | "max" | "step">) {
+  register(scene, { object, label: () => label, run: () => {}, immediate: false, slider: { value, set, ...range } });
 }
 
 export function mobilePanel(scene: Phaser.Scene, copy: () => string, layout?: Panel['layout']) {
@@ -101,16 +102,16 @@ export function mountMobileMenus(game: Phaser.Game) {
           row = document.createElement('label');
           row.className = 'mobile-slider';
           const input = document.createElement('input');
-          Object.assign(input, { type: 'range', min: '0', max: '100', step: '5' });
+          Object.assign(input, { type: 'range', min: slider.min ?? 0, max: slider.max ?? 100, step: slider.step ?? 5 });
           input.setAttribute('aria-label', label);
-          input.addEventListener('input', () => slider.set(Number(input.value) / 100));
+          input.addEventListener('input', () => slider.set(Number(input.value) / (slider.min === undefined ? 100 : 1)));
           row.append(document.createElement('span'), input);
           buttons.set(target, row);
           actions.append(row);
         }
-        const value = String(Math.round(slider.value() * 100));
+        const value = slider.min === undefined ? String(Math.round(slider.value() * 100)) : slider.value().toFixed(2);
         (row.lastElementChild as HTMLInputElement).value = value;
-        const caption = `${label} · ${value}%`;
+        const caption = `${label} · ${value}${slider.min === undefined ? "%" : "×"}`;
         if (row.firstElementChild!.textContent !== caption) row.firstElementChild!.textContent = caption;
         continue;
       }

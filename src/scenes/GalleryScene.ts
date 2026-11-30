@@ -25,7 +25,7 @@ export class GalleryScene extends Phaser.Scene {
     const parent = data?.parent;
     const back = () => returnTo(this, parent);
     const backLabel = parent ? 'Phone · Esc' : 'Title · Esc';
-    if (data?.cutaway && save.gallery.cuddles.includes(data.cutaway)) {
+    if (save.finalChoice !== 'quit' && data?.cutaway && save.gallery.cuddles.includes(data.cutaway)) {
       const talk = (script as Record<string, { pillowTalk: PillowTalk }>)[data.cutaway]?.pillowTalk;
       if (talk) {
         cutawayCard(this, talk.cutaway);
@@ -82,7 +82,7 @@ export class GalleryScene extends Phaser.Scene {
     const ending = (good: boolean, title: string): Moment => {
       const trust = endings[good ? 'good' : 'quiet'];
       return {
-        label: title,
+        label: title + (save.endingChoices[good ? 'good' : 'quiet'] === 'honest' ? ' · As you are' : save.endingChoices[good ? 'good' : 'quiet'] === 'quit' ? ' · Walk away' : ''),
         play: trust !== undefined || (good && save.endingSeen)
           ? () => this.scene.start('Ending', { good, trust, replay: true, parent }) : undefined,
       };
@@ -90,7 +90,7 @@ export class GalleryScene extends Phaser.Scene {
     const lists: Moment[][] = [
       roomStages.map((s) => ({
         label: `${s.woman.name} · ${s.name}`,
-        play: cuddles.includes(s.id) ? () => this.scene.restart({ tab, cutaway: s.id, parent }) : undefined,
+        play: save.finalChoice !== 'quit' && cuddles.includes(s.id) ? () => this.scene.restart({ tab, cutaway: s.id, parent }) : undefined,
       })),
       roomStages.map((s) => {
         const result = results[s.id];

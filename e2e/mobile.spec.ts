@@ -61,7 +61,7 @@ test.describe('landscape phone', () => {
     await button('More actions').tap();
     await button('Ask her').tap();
     await button(/Stall him/).tap();
-    expect(await arrival()).toBe(initialArrival + 38_000);
+    expect(await arrival()).toBe(initialArrival + 24_000);
 
     await startStick(72, 552);
     await expect(button('Talk')).toBeVisible({ timeout: 3500 });

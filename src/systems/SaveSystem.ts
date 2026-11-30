@@ -6,6 +6,9 @@ import type { ReplayData } from './replay';
 import { stageIds } from './campaign';
 import { defaultRanks, type SkillRanks } from './skills';
 import type { DailyBest } from './daily';
+import type { Prep } from './roomPrep';
+import type { FinalChoice } from './lateCampaign';
+import type { Memory } from './relationshipMemories';
 import type { Playstyle } from './timeline';
 
 export interface StageResult {
@@ -22,6 +25,8 @@ export interface StageResult {
   completed?: Challenge[];
   challengeCash?: number;
   ghostClear?: boolean;
+  ngPlus?: number;
+  dre?: { fee: number; assists: number; saves: number };
   night2?: boolean;
   night?: { left: string[]; cleaned: string[]; spotless: boolean; opportunist: boolean; badge: Playstyle };
 }
@@ -38,6 +43,20 @@ interface LegacySave {
 
 export interface SaveData extends LegacySave {
   started: boolean;
+  memories: Record<string, Memory[]>;
+  replyCharm: Record<string, number>;
+  repliedTexts: string[];
+  prep: Record<string, Prep[]>;
+  intel: string[];
+  bestRuns: Record<string, { time: number; ghost: boolean }>;
+  ngPlus: number;
+  finalChoice?: FinalChoice;
+  endingChoices: Partial<Record<"good" | "quiet", FinalChoice>>;
+  tutorial?: "complete" | "skipped";
+  tipsSeen: string[];
+  dreAssists: number;
+  hireDre: boolean;
+  dreUpgrades: import('./wingmanAI').DreUpgrade[];
   apartmentAttempted: boolean;
   lifetimeStyle: number;
   skills: SkillRanks;
@@ -78,6 +97,8 @@ export const defaultSave = (): SaveData => ({
   equippedAccessory: '',
   stageStars: {},
   started: false,
+  memories: {}, replyCharm: {}, repliedTexts: [], prep: {}, intel: [], bestRuns: {},
+  ngPlus: 0, endingChoices: {}, tipsSeen: [], dreAssists: 0, hireDre: false, dreUpgrades: [],
   apartmentAttempted: false,
   lifetimeStyle: 0,
   skills: defaultRanks(),
@@ -113,6 +134,14 @@ function normalize(data: Partial<SaveData>): SaveData {
     achievements: [...(data.achievements ?? base.achievements)],
     gallery: { ...base.gallery, ...data.gallery, endings: { ...data.gallery?.endings } },
   };
+  if (!data.bestRuns) {
+    for (const run of Object.values(save.gallery.results)) {
+      if (!Number.isFinite(run.timeSec)) continue;
+      const key = run.stageId + ':' + (run.mode ?? 'Normal');
+      const previous = save.bestRuns[key];
+      save.bestRuns[key] = { time: Math.min(previous?.time ?? Infinity, run.timeSec), ghost: !!(previous?.ghost || run.ghostClear) };
+    }
+  }
   return save;
 }
 

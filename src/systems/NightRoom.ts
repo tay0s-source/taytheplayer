@@ -15,7 +15,7 @@ import { colors, fonts } from '../ui/theme';
 
 const phaseMarks = { arrival: '›', dinner: '◇', tv: '▣', shower: '≈', check: '!', patrol: '↻', nap: '☾' };
 export const propMarks: Record<PropKind, string> = {
-  apron: '♨', toolbox: '⚒', gymBag: '▰', clipboard: '▤', pizza: '◭', brush: '✎', headset: '♫', flowers: '✿',
+  apron: '♨', toolbox: '⚒', gymBag: '▰', clipboard: '▤', pizza: '◭', brush: '✎', headset: '♫', flowers: '✿', rose: '❀', mask: '◉', pumpkin: '◍',
 };
 
 type Mark = { point: Vec; view: Phaser.GameObjects.Container };
@@ -110,6 +110,24 @@ export class NightRoom {
     };
   }
 
+  get successfulBluffs() { return this.wins; }
+  get cleanedCount() { return this.cleaned.length; }
+  get mapEvidence() { return this.clues.map((clue) => clue.point); }
+  get mapProps() { return this.props.map((prop) => prop.point); }
+  get currentPhase() { return this.phaseState.current; }
+  get currentPhaseIndex() { return this.phaseIndex; }
+
+  tidyForDre(at: Vec) {
+    const clue = this.clues.find((item) => !item.cleaning && dist(at, item.point) < 85);
+    if (!clue) return false;
+    this.cleaned.push(clue.kind);
+    this.clues.splice(this.clues.indexOf(clue), 1);
+    clue.view.destroy();
+    return true;
+  }
+
+  get ghostRoute() { return this.arrival.stalls === 2 || this.chances.some((chance) => chance.used); }
+
   get phaseText() {
     const prelude = this.arrival.chip(this.now);
     if (prelude) return prelude;
@@ -147,7 +165,7 @@ export class NightRoom {
     else if (action === 'stall') {
       const text = patience.data.stalls[this.arrival.stalls];
       status = this.arrival.entered ? 'He already came home' : text ? '' : 'Both texts sent';
-      return { cost, status, enabled: !status, detail: text && !status ? `+${text.seconds}s · ${2 - this.arrival.stalls} left` : undefined };
+      return { cost, status, enabled: !status, detail: text && !status ? `+${this.arrival.stallDuration(text)}s · ${2 - this.arrival.stalls} left` : undefined };
     }
     else if (action !== 'block' && this.husband.offMap) status = 'He’s away';
     else if (action !== 'block' && !this.husband.canTakeCover) status = 'Wait for an opening';
@@ -170,8 +188,10 @@ export class NightRoom {
       this.allyLine(action);
     } else if (action === 'stall') {
       const text = patience.data.stalls[this.arrival.stalls];
-      if (!text || !this.arrival.stall(this.now, text)) return false;
-      this.hooks.stallText(text.request, text.reply, text.seconds);
+      if (!text) return false;
+      const seconds = this.arrival.stallDuration(text);
+      if (!this.arrival.stall(this.now, text)) return false;
+      this.hooks.stallText(text.request, text.reply, seconds);
     } else {
       const point = action === 'block' ? patience.data.doorway : patience.data.distract;
       const path = this.nav.findPath(this.woman, point);
@@ -351,12 +371,15 @@ export class NightRoom {
       const scented = (clue.kind === 'cologne' || clue.kind === 'food') && this.scentEvidence?.(clue.point);
       if (clue.found || (!scented && !this.husband.canSee(clue.point))) continue;
       const chance = noticingChance(this.husband.cfg.personality, clue.kind);
-      if (Math.random() < exposureChance(chance, delta / 1000)) {
+      if (Math.random() < exposureChance(chance, this.noticeMultiplier * delta / 1000)) {
         clue.found = true;
         this.husband.findClue(evidenceDetails[clue.kind].line);
       }
     }
   }
+
+  bluffBonus = 0;
+  noticeMultiplier = 1;
 
   scentEvidence?: (point: Vec) => boolean;
 
@@ -365,11 +388,17 @@ export class NightRoom {
   bluff(busy: boolean) {
     if (!this.canDisguise(busy)) return false;
     const kind = this.carried!.kind;
+    if (kind === 'mask') {
+      this.husband.endBluff(true, 'Great costume. Have we met?');
+      this.wins++;
+      this.carried = undefined;
+      return true;
+    }
     const count = this.encounters.get(kind) ?? 0;
     const script = bluffConversation(this.husband.cfg.personality, kind, count);
     this.encounters.set(kind, count + 1);
     this.hooks.bluff(kind, script, (correct, finished) => {
-      const trust = believability(this.husband.cfg.personality, kind, count, this.husband.clues);
+      const trust = believability(this.husband.cfg.personality, kind, count, this.husband.clues) + this.bluffBonus;
       const success = finished && bluffOutcome(correct, Object.keys(script.nodes).length, trust);
       if (success) this.wins++;
       this.husband.endBluff(success, success ? bluffSuccessLine(this.husband.cfg.personality) : 'I’m going to need a second opinion. HEY!');

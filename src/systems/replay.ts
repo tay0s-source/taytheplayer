@@ -1,6 +1,8 @@
 import type { Vec } from './detection';
 
 export const replayCaptions = {
+  panic: 'SMOOTH ESCAPE',
+  near: 'A narrow miss.',
   creak: 'Heard a creak. Blamed the cat.',
   spotted: 'Definitely saw a guy. Decided not to think about it.',
   chase: 'Decided to think about it.',

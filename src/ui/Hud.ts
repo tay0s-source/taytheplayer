@@ -160,7 +160,7 @@ export class Hud {
 
   private map?: { view: Phaser.GameObjects.Container; dots: Phaser.GameObjects.Graphics; x: number; y: number; s: number; w: number; h: number };
 
-  initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[]) {
+  initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[], toggle?: () => void) {
     const s = 0.116, w = room.width * s, h = room.height * s;
     const x = this.scene.scale.width / 2 - w / 2, y = 18;
     const bezel = glass(this.scene, x + w / 2, y + h / 2, Math.ceil(w) + 12, Math.ceil(h) + 12, colors.purple, 10);
@@ -171,7 +171,9 @@ export class Hud {
     bg.fillStyle(colors.gold);
     exits.forEach((e) => bg.fillCircle(x + e.x * s, y + e.y * s, 2.4));
     const dots = this.scene.add.graphics();
-    this.map = { view: this.scene.add.container(0, 0, [bezel, bg, dots]).setDepth(30), dots, x, y, s, w, h };
+    const target = this.scene.add.zone(x + w / 2, y + h / 2, w + 12, h + 12);
+    if (toggle) target.setInteractive({ useHandCursor: true }).on('pointerup', toggle);
+    this.map = { view: this.scene.add.container(0, 0, [bezel, bg, dots, target]).setDepth(30), dots, x, y, s, w, h };
   }
 
   updateMinimap(view: Phaser.Geom.Rectangle, people: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {

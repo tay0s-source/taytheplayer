@@ -12,7 +12,9 @@ interface TouchActions {
   hub(): void;
   ask?: () => void;
   drop(): void;
-  zoom(): void;
+  zoom(active: boolean): void;
+  map?: () => void;
+  dre?: () => void;
 }
 
 const actionIcons: Record<string, string> = {
@@ -99,15 +101,28 @@ export class TouchControls {
     this.throwCount = document.createElement('span');
     this.throwCount.className = 'touch-count';
     this.throwButton.append(this.throwCount);
+    if (actions.map) button('Room map', 'map', 'touch-map', actions.map, true);
+    if (actions.dre) button('Dre commands', 'talk', 'touch-dre', actions.dre, true);
     if (actions.ask) button('Ask her', 'talk', 'touch-ask', actions.ask, true);
     this.phone = button('Phone', 'phone', 'touch-phone', () => this.phone.dataset.ringing === 'true' ? actions.phone() : actions.hub(), true);
     this.drop = button('Drop prop', 'drop', 'touch-drop', actions.drop, true);
     this.drop.disabled = true;
-    const zoom = button('Zoom out', 'zoom', 'touch-zoom', () => {
-      actions.zoom();
-      zoom.setAttribute('aria-pressed', String(zoom.getAttribute('aria-pressed') !== 'true'));
-    }, true);
+    const zoom = button('Hold for overview', 'zoom', 'touch-zoom', () => {}, true);
+    const view = (active: boolean) => {
+      actions.zoom(active);
+      zoom.setAttribute('aria-pressed', String(active));
+    };
     zoom.setAttribute('aria-pressed', 'false');
+    zoom.addEventListener('pointerdown', (event) => {
+      zoom.setPointerCapture(event.pointerId);
+      view(true);
+    });
+    zoom.addEventListener('lostpointercapture', () => view(false));
+    zoom.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') view(true);
+    });
+    zoom.addEventListener('keyup', () => view(false));
+    zoom.addEventListener('blur', () => view(false));
     button('Pause', 'pause', 'touch-pause', actions.pause);
     const stance = button('Sneak', 'shoe', 'touch-stance', () => {
       const next = this.run ? 'Walk' : this.sneak ? 'Run' : 'Sneak';

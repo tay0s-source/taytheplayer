@@ -114,6 +114,16 @@ export class PhoneScene extends Phaser.Scene {
         { card: sceneButton(this, x - 106, 506, 184, 'Newer', () => page(-1), 46), run: () => page(-1) },
         { card: sceneButton(this, x + 106, 506, 184, 'Older', () => page(1), 46), run: () => page(1) },
       ] : [];
+      const stage = stages.find((item) => item.id === message?.stage);
+      if (stage && message && data.parent !== 'Room') {
+        const reply = () => {
+          this.scene.pause();
+          this.scene.launch('TextBack', { parent: 'Phone', stage: stage.id, order: stage.order,
+            id: message.id, sender: message.from, message: message.text });
+          this.scene.bringToTop('TextBack');
+        };
+        buttons.unshift({ card: sceneButton(this, x, 400, 230, 'Text back', reply), run: reply });
+      }
       menuFocus(this, [...buttons, { card: sceneButton(this, x, 590, 194, 'Home · Esc', home, 44), run: home }], 2, home);
       return;
     }
@@ -129,15 +139,16 @@ export class PhoneScene extends Phaser.Scene {
       { label: 'Gallery', run: () => go('Gallery') },
       { label: 'Settings', run: () => go('Settings') },
       { label: 'Feed', run: () => this.scene.restart({ ...data, feed: 0 }) },
+      { label: 'Tutorial', run: () => go('PracticeOffer') },
       { label: 'Close', run: close },
     ];
     const actions = apps.map((app, i) => ({
       ...app, card: sceneButton(this, x + (i % 2 === 0 ? -106 : 106), 209 + Math.floor(i / 2) * 92, 193, app.label, app.run, 65),
     }));
-    actions.at(-1)?.card.group.setPosition(x - 106, 566);
+    actions.at(-1)?.card.group.setPosition(x + 106, 577);
     if (data.hints?.length) {
       const tips = () => this.scene.restart({ ...data, tips: true });
-      actions.push({ label: 'Tonight’s texts', card: sceneButton(this, x + 106, 566, 193, 'Tonight’s texts', tips, 65), run: tips });
+      actions.push({ label: 'Tonight’s texts', card: sceneButton(this, x, 625, 193, 'Tonight’s texts', tips, 65), run: tips });
     }
     menuFocus(this, actions, 2, close);
 

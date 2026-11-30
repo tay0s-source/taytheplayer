@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import stages from '../src/data/stages.json';
 import type { StageData } from '../src/data/types';
 import { Arrival, dateCharm, selectSurprise, type ArrivalData, type Surprise } from '../src/systems/arrival';
+import { charmDuringArrival } from '../src/systems/arrivalPacing';
 import { doorRect, doorTransmission } from '../src/systems/doors';
 import { hasLineOfSight } from '../src/systems/detection';
 
@@ -10,15 +11,31 @@ const surpriseNight = (surprise: Surprise) =>
   new Arrival({ ...apartment, surpriseChance: 1, surprises: [surprise] }, 'Normal', 0, true);
 
 describe('arrival', () => {
+  it('starts warning immediately after the first conversation or at 35 charm', () => {
+    const clock = new Arrival(apartment, 'Normal', 0, false);
+    expect(clock.arrivalAt).toBe(83_000);
+    clock.progress(2000, 34);
+    expect(clock.update(2000).cues).toHaveLength(0);
+    clock.progress(4000, 35);
+    expect(clock.act).toBe('warning');
+    expect(clock.arrivalAt).toBe(32_000);
+    expect(clock.update(4000).cues.map((cue) => cue.kind)).toEqual(['text']);
+    const conversation = new Arrival(apartment, 'Normal', 0, false);
+    conversation.progress(10_000, 0, true);
+    expect(conversation.arrivalAt).toBe(38_000);
+    expect(charmDuringArrival(95, false, false)).toBe(60);
+    expect(charmDuringArrival(95, false, true)).toBe(95);
+    expect(charmDuringArrival(105, true, false)).toBe(100);
+  });
   it('scales the date, boosts positive charm, and emits each warning once', () => {
     const normal = new Arrival(apartment, 'Normal', 0, false);
     expect(new Arrival(apartment, 'Easy', 0, false).arrivalAt).toBeGreaterThan(normal.arrivalAt);
     expect(new Arrival(apartment, 'Hard', 0, false).arrivalAt).toBeLessThan(normal.arrivalAt);
     expect([dateCharm(25, true), dateCharm(25, false), dateCharm(-3, true)]).toEqual([28, 25, -3]);
-    expect(normal.update(normal.arrivalAt - 45_001).cues).toEqual([]);
+    expect(normal.update(normal.arrivalAt - 28_001).cues).toEqual([]);
     expect(normal.chip(0)).toBe('Date');
-    expect(normal.update(normal.arrivalAt - 45_000).cues.map((cue) => cue.kind)).toEqual(['text']);
-    expect(normal.chip(normal.arrivalAt - 45_000)).toBe('He’s coming · 45s');
+    expect(normal.update(normal.arrivalAt - 28_000).cues.map((cue) => cue.kind)).toEqual(['text']);
+    expect(normal.chip(normal.arrivalAt - 28_000)).toBe('He’s coming · 28s');
     expect(normal.update(normal.arrivalAt - 4000).cues.map((cue) => cue.kind)).toEqual(['headlights', 'hallway', 'keys']);
     expect(normal.ghost).toBe(true);
     expect(normal.update(normal.arrivalAt).enter).toBe(true);
@@ -30,16 +47,16 @@ describe('arrival', () => {
   it('spends at most two stalls and delays unfired cues without repeating sent texts', () => {
     const clock = new Arrival(apartment, 'Normal', 0, false);
     const original = clock.arrivalAt;
-    const firstWarning = original - 45_000;
+    const firstWarning = original - 28_000;
     const [first, second] = apartment.ally!.stalls;
     expect(clock.update(firstWarning).cues).toHaveLength(1);
     expect(clock.stall(firstWarning, first)).toBe(true);
-    expect(clock.arrivalAt).toBe(original + first.seconds * 1000);
+    expect(clock.arrivalAt).toBe(original + 24_000);
     expect(clock.update(clock.arrivalAt - 25_001).cues).toEqual([]);
     expect(clock.update(clock.arrivalAt - 25_000).cues.map((cue) => cue.kind)).toEqual(['headlights']);
     expect(clock.stall(clock.arrivalAt - 24_000, second)).toBe(true);
     expect(clock.stall(clock.arrivalAt - 20_000, first)).toBe(false);
-    expect(clock.arrivalAt).toBe(original + (first.seconds + second.seconds) * 1000);
+    expect(clock.arrivalAt).toBe(original + 40_000);
     expect(clock.update(original).enter).toBe(false);
   });
 
@@ -52,7 +69,7 @@ describe('arrival', () => {
   });
 
   it('starts an early warning on repeated loud noise or the surprise time', () => {
-    const early = { kind: 'early', at: 95, warning: 5, count: 3, noise: 170, text: 'Flowers!' } as const;
+    const early = { kind: 'early', at: 22, warning: 5, count: 3, noise: 170, text: 'Flowers!' } as const;
     const noisy = surpriseNight(early);
     for (const now of [2000, 2200, 2600]) expect(noisy.noise(now, 180)).toBeUndefined();
     expect(noisy.noise(3200, 180)).toBe('Flowers!');
@@ -60,8 +77,8 @@ describe('arrival', () => {
     expect(noisy.update(8200).enter).toBe(true);
     const timed = surpriseNight(early);
     timed.stall(10_000, apartment.ally!.stalls[0]);
-    expect(timed.update(95_000).message).toBeUndefined();
-    expect(timed.update(133_000).message).toBe('Flowers!');
+    expect(timed.update(22_000).message).toBeUndefined();
+    expect(timed.update(46_000).message).toBe('Flowers!');
   });
 
   it('pauses the home routine on the keys trip and never restores Ghost eligibility', () => {

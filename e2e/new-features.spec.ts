@@ -68,6 +68,10 @@ test('starts Dre from the map and captures a frozen room photo', async ({ page }
   await page.keyboard.press('Enter');
   await active('StageSelect');
   await page.keyboard.press('KeyV');
+  await active('Wingman');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await active('StageSelect');
   await page.keyboard.press('Enter');
   await active('Cutscene');
   await page.keyboard.press('Escape');

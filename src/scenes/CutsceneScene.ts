@@ -15,7 +15,7 @@ import { colors, fonts, hex } from '../ui/theme';
 export class CutsceneScene extends Phaser.Scene {
   constructor() { super('Cutscene'); }
 
-  create(data?: { stageId?: string; wingman?: boolean; night2?: boolean; opportunity?: { line: string; done(): void } }) {
+  create(data?: { stageId?: string; wingman?: boolean; hireDre?: boolean; night2?: boolean; opportunity?: { line: string; done(): void } }) {
     const stage = stages.find((s) => s.id === data?.stageId) ?? stages[0];
     if (data?.opportunity) {
       const { line, done } = data.opportunity;
@@ -32,7 +32,7 @@ export class CutsceneScene extends Phaser.Scene {
     const start = () => {
       if (leaving) return;
       leaving = true;
-      this.scene.start(stage.reach ? 'Ryanna' : 'Room', stage.reach ? { fresh: true } : { stageId: stage.id, wingman: data?.wingman, night2: data?.night2 });
+      this.scene.start(stage.reach ? 'Ryanna' : 'Room', stage.reach ? { fresh: true } : { stageId: stage.id, wingman: data?.wingman, hireDre: data?.hireDre, night2: data?.night2 });
     };
     let leaving = false;
     const { width: W } = this.scale;

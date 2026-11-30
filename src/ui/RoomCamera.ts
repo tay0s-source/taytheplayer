@@ -5,8 +5,9 @@ import { firstFrame } from './characterArt';
 import { colors } from './theme';
 import { detectionColor } from './detectionPalette';
 
-const FOLLOW_ZOOM = 1.75;
-const WIDE_ZOOM = 1.1;
+import { dist } from '../systems/detection';
+import { clampZoom, defaultRoomZoom, fitRoom, framePoints } from '../systems/cameraFraming';
+import { saveSetting, settings } from '../systems/settings';
 
 export class RoomCamera {
   private readonly main: Phaser.Cameras.Scene2D.Camera;
@@ -15,12 +16,37 @@ export class RoomCamera {
   private readonly focus = new Phaser.Math.Vector2();
   private readonly ahead = new Phaser.Math.Vector2();
   private makingUi = false;
-  private zoom = FOLLOW_ZOOM;
+  private zoom: number;
+  private fit: number;
   private peekMs = 0;
   private wide = false;
 
   constructor(private scene: Phaser.Scene, room: { width: number; height: number }) {
-    this.main = scene.cameras.main.setBounds(0, 0, room.width, room.height).setZoom(FOLLOW_ZOOM);
+    this.zoom = this.preferredZoom();
+    this.main = scene.cameras.main.setBounds(0, 0, room.width, room.height).setZoom(this.zoom);
+    this.fit = fitRoom(this.main.width, this.main.height, room);
+    scene.input.on('wheel', (_p: unknown, _over: unknown, _dx: number, dy: number) => this.changeZoom(Math.sign(-dy) * 0.07));
+    const keyboard = scene.input.keyboard!;
+    keyboard.on('keydown', (event: KeyboardEvent) => {
+      if (['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(event.code)) this.changeZoom(event.code === 'Equal' || event.code === 'NumpadAdd' ? 0.1 : -0.1);
+    });
+    const canvas = scene.game.canvas;
+    let pinch = 0;
+    const motion = (event: TouchEvent) => {
+      if (event.touches.length !== 2 || !scene.scene.isActive()) { pinch = 0; return; }
+      const [a, b] = [event.touches[0], event.touches[1]];
+      const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (pinch > 0) this.changeZoom((distance - pinch) / 310);
+      pinch = distance;
+    };
+    canvas.addEventListener('touchstart', motion, { passive: true });
+    canvas.addEventListener('touchmove', motion, { passive: true });
+    canvas.addEventListener('touchend', motion, { passive: true });
+    scene.events.once('shutdown', () => {
+      canvas.removeEventListener('touchstart', motion);
+      canvas.removeEventListener('touchmove', motion);
+      canvas.removeEventListener('touchend', motion);
+    });
     const ui = this.overlay = scene.cameras.add().setName('Room UI');
     const place = (object: Phaser.GameObjects.GameObject) => {
       object.cameraFilter |= this.makingUi ? this.main.id : ui.id;
@@ -46,8 +72,16 @@ export class RoomCamera {
     this.main.on(Phaser.Cameras.Scene2D.Events.FOLLOW_UPDATE, () => renderHud(this.main.worldView));
   }
 
+  private preferredZoom() {
+    return settings.zoom ?? defaultRoomZoom(window.innerWidth, window.innerHeight, this.scene.sys.game.device.input.touch);
+  }
+
+  private changeZoom(delta: number) {
+    if (delta && this.scene.scene.isActive()) saveSetting('zoom', clampZoom(this.preferredZoom() + delta));
+  }
+
   peek() { this.peekMs = 1200; }
-  toggleWide() { this.wide = !this.wide; }
+  setWide(wide: boolean) { this.wide = wide; }
 
   freeCamera() {
     const { scrollX, scrollY, zoom } = this.main;
@@ -63,7 +97,7 @@ export class RoomCamera {
     };
   }
 
-  update(delta: number, tay: Tay, husband: Vec, zoomScale: number, partner?: Vec) {
+  update(delta: number, tay: Tay, husband: Vec, zoomScale: number, partner?: Vec, woman?: Vec, interest?: Vec, threat = false, suspicious = false) {
     const peeking = this.peekMs > 0;
     this.peekMs -= delta;
     const tactical = this.wide || this.tactical.isDown || this.scene.input.gamepad?.pad1?.buttons[11]?.pressed;
@@ -71,16 +105,18 @@ export class RoomCamera {
     const lead = tay.moving ? 52 : 0;
     this.ahead.x = Phaser.Math.Linear(this.ahead.x, Math.cos(tay.facing) * lead, ease);
     this.ahead.y = Phaser.Math.Linear(this.ahead.y, Math.sin(tay.facing) * lead, ease);
-    let target = peeking || tactical ? WIDE_ZOOM : FOLLOW_ZOOM;
-    if (partner) {
-      this.focus.set((tay.x + partner.x) / 2, (tay.y + partner.y) / 2);
-      const { width, height } = this.main;
-      target = Math.max(0.95, Math.min(target, width / (Math.abs(tay.x - partner.x) + 144),
-        height / (Math.abs(tay.y - partner.y) + 152)));
-    } else if (peeking) this.focus.copy(husband);
-    else this.focus.set(tay.x + this.ahead.x, tay.y + this.ahead.y);
+    const danger = threat && (suspicious || dist(tay, husband) <= 350);
+    const points = [partner, woman && dist(tay, woman) < 300 ? woman : undefined,
+      danger && dist(tay, husband) < 540 ? husband : undefined,
+      interest && dist(tay, interest) < 260 ? interest : undefined].filter((p): p is Vec => !!p);
+    const base = this.preferredZoom() * (danger ? 0.88 : 1);
+    const frame = framePoints(tay, points, this.main.width, this.main.height, base);
+    const target = tactical ? this.fit : peeking ? Math.min(frame.zoom, 1.12) : Math.max(this.fit, frame.zoom);
+    if (tactical) this.focus.set(this.main.getBounds().centerX, this.main.getBounds().centerY);
+    else if (peeking) this.focus.copy(husband);
+    else this.focus.set(frame.x + this.ahead.x * 0.5, frame.y + this.ahead.y * 0.5);
     this.zoom = Phaser.Math.Linear(this.zoom, target, ease);
-    this.main.setZoom(this.zoom * zoomScale);
+    this.main.setZoom(this.zoom * (tactical ? 1 : zoomScale));
   }
 }
 

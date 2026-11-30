@@ -4,11 +4,12 @@ import type { Level } from './detection';
 import type { CueKind } from './arrival';
 
 export interface Voice { pitch: number; formant: number }
-export type Bark = 'hm' | 'hey' | 'huh' | 'giggle' | 'sigh' | 'smooth';
+export type Bark = 'hm' | 'hey' | 'huh' | 'giggle' | 'sigh' | 'smooth' | 'home';
 const barks: Record<Bark, [number, number, number][]> = {
   hm: [[1, 1.32, 0.19]], hey: [[1.4, 0.82, 0.23]], huh: [[0.92, 1.22, 0.16]],
   giggle: [[1.35, 1.05, 0.085], [1.2, 0.86, 0.095]], sigh: [[1.1, 0.67, 0.28]],
   smooth: [[0.93, 1.14, 0.09], [1.08, 0.7, 0.19]],
+  home: [[1.13, 1.27, 0.14], [1.17, 0.78, 0.29]],
 };
 const musicTracks = ['pad', 'bass', 'hats', 'tension', 'romance'] as const;
 type MusicTrack = typeof musicTracks[number];
@@ -131,7 +132,11 @@ class Audio {
       case 'escape': [392, 523, 659].forEach((f, i) => this.tone(f, 0.14, 'square', 0.07, undefined, i * 0.07)); break;
       case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.1, undefined, i * 0.09)); break;
       case 'throw': this.noise(0.1, 0.05); this.tone(200, 0.12, 'sine', 0.1, 90, 0.35); break;
-      case 'arrive': this.tone(147, 0.35, 'sawtooth', 0.08); this.tone(139, 0.45, 'sawtooth', 0.08, undefined, 0.3); break;
+      case 'arrive':
+        this.noise(0.07, 0.044);
+        this.tone(142, 0.26, 'triangle', 0.11, 63, 0.06);
+        this.tone(139, 0.35, 'sawtooth', 0.058, 102, 0.25);
+        break;
       case 'buzz': this.tone(95, 0.18, 'triangle', 0.06); break;
       case 'ring': [784, 1047, 784].forEach((f, i) => this.tone(f, 0.16, 'square', 0.06, undefined, i * 0.18)); break;
       case 'beat': this.tone(125, 0.11, 'sine', 0.14, 55); break;
