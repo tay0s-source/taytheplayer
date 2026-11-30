@@ -3,6 +3,7 @@ import { danceCharm, GOOD_MS, gradeBeat, type Grade } from '../systems/rhythm';
 import { sfx } from '../systems/audio';
 import { colors, fonts, hex } from '../ui/theme';
 import { glass } from '../ui/menuArt';
+import { mobileControl, mobilePanel } from '../ui/mobileMenus';
 
 export interface DanceInit {
   maxCharm: number;
@@ -34,10 +35,11 @@ export class DanceScene extends Phaser.Scene {
     this.grades = [];
     const x = this.scale.width / 2;
     glass(this, x, 380, 420, 401, colors.magenta, 18, true).setAlpha(0.95);
-    LANES.forEach((_, i) => {
-      this.add.rectangle(this.laneX(i), 402, 61, 262, i % 2 ? 0x2a1742 : 0x211b3e, 0.87)
+    LANES.forEach((arrow, i) => {
+      const lane = this.add.rectangle(this.laneX(i), 402, 61, 262, i % 2 ? 0x2a1742 : 0x211b3e, 0.87)
         .setStrokeStyle(1, 0x685692, 0.72).setInteractive({ useHandCursor: true })
         .on('pointerdown', () => this.hit(i));
+      mobileControl(this, lane, () => arrow, () => this.hit(i), true);
       glass(this, this.laneX(i), HIT_Y, 56, 42, colors.magenta, 11);
     });
     this.add.text(x, 206, 'SLOW DANCE', { fontFamily: fonts.display, fontSize: '22px', color: '#ffe1ed' }).setOrigin(0.5);
@@ -45,6 +47,7 @@ export class DanceScene extends Phaser.Scene {
     this.add.rectangle(x, HIT_Y + 19, 320, 2, colors.gold);
     this.label(x, 551, 'Match the arrows at the line', 15).setColor('#dac6ed');
     this.feedback = this.label(x, 242, 'Combo 0', 20);
+    mobilePanel(this, () => '', 'bottom');
     this.notes = PATTERN.map((lane) => this.label(this.laneX(lane), 270, LANES[lane], 30).setVisible(false));
     ['LEFT', 'DOWN', 'UP', 'RIGHT'].forEach((key, lane) => {
       this.input.keyboard!.on(`keydown-${key}`, (event: KeyboardEvent) => { if (!event.repeat) this.hit(lane); });

@@ -1,0 +1,12 @@
+{
+  "name": "TayThePlayer",
+  "short_name": "Tay",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#0b0f2a",
+  "background_color": "#0b0f2a",
+  "icons": [
+    { "src": "tay.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,127 @@
+﻿:root {
+  font-family: Outfit, system-ui, sans-serif;
+  color: #fff1dc;
+  color-scheme: dark;
+  background: #0b0f2a;
+}
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+#game {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+}
+#game canvas { touch-action: none; }
+[hidden] { display: none !important; }
+#rotate-phone {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 28px;
+  background: radial-gradient(ellipse at 50% 25%, #361a51, #0b0f2a 70%);
+  text-align: center;
+}
+#rotate-phone svg { width: 88px; margin: 0 auto 26px; color: #ff83bc; }
+#rotate-phone h1 { font: 1.55rem/1.18 Bungee, Outfit, sans-serif; margin: 0; }
+#rotate-phone p { margin: 12px auto 24px; max-width: 29ch; color: #e9d3f1; }
+#game button, #rotate-phone button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #aa86c9;
+  border-radius: 10px;
+  background: #21183a;
+  color: #fff1dc;
+  font: 600 14px/1.17 Outfit, system-ui, sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#game button:active, #game button[aria-pressed="true"] { background: #643467; border-color: #ffd291; }
+#game button:focus-visible, #rotate-phone button:focus-visible { outline: 2px solid #ffd291; outline-offset: 2px; }
+#game button:disabled { opacity: .48; }
+#game button[aria-disabled="true"] { color: #d2bfdd; border-color: #665477; }
+#rotate-phone button { justify-self: center; padding-inline: 19px; }
+.room-touch {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  bottom: 9px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(60px, auto));
+  gap: 5px;
+}
+.room-touch .primary { color: #19102e !important; background: #ffd291 !important; border-color: #ffdfab !important; }
+.breath-touch { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 2; }
+#game .breath-touch { touch-action: none; user-select: none; min-width: 168px; }
+.room-touch-status {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 1;
+}
+.room-touch-status span {
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #15122aec;
+  color: #fff1dc;
+  font-size: 14px;
+}
+.mobile-menu {
+  position: absolute;
+  z-index: 2;
+  right: 5px;
+  top: 5px;
+  bottom: 5px;
+  width: min(385px, 53%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #a47ab6;
+  background: #151128f5;
+  box-shadow: 0 8px 28px #0706159c;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #9b71ad #21183a;
+}
+.mobile-copy { white-space: pre-wrap; color: #f8e9ff; font-size: 14px; line-height: 1.35; }
+.mobile-copy + .mobile-actions:not([hidden]) { margin-top: 9px; }
+.mobile-copy[hidden] + .mobile-actions { margin-top: 0; }
+.mobile-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mobile-actions button { white-space: pre-line; }
+.mobile-slider { grid-column: 1 / -1; font-size: 14px; display: grid; padding: 2px 4px; }
+.mobile-slider input { min-height: 44px; width: 100%; margin: 0; accent-color: #ffd291; touch-action: pan-y; }
+.mobile-menu[data-layout="dialogue"] .mobile-actions { grid-template-columns: 1fr; }
+.mobile-menu[data-layout="bottom"] {
+  top: auto;
+  left: 50%;
+  right: auto;
+  bottom: 8px;
+  width: min(560px, 98%);
+  transform: translateX(-50%);
+  padding: 7px;
+}
+.mobile-menu[data-layout="bottom"] .mobile-actions { grid-template-columns: repeat(auto-fit, minmax(55px, 1fr)); }
+.mobile-menu[data-layout="ally"] {
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  width: min(440px, 96%);
+  transform: translate(-50%, -50%);
+}
+.mobile-menu[data-layout="ally"] .mobile-copy { text-align: center; font-size: 17px; font-weight: 800; }
+.mobile-menu[data-layout="ally"] button { min-height: 54px; }
+.mobile-menu[data-layout="ally"] button:last-child { grid-column: 1 / -1; justify-self: center; min-width: 145px; }
+@media (orientation: portrait) {
+  .room-touch { bottom: max(12px, calc(50% - 250px)); }
+  .room-touch-status { top: max(8px, calc(50% - 182px)); }
+  .mobile-menu { top: calc(50% + min(28vw, 110px)); width: auto; left: 5px; }
+  .mobile-menu[data-layout="ally"] { top: 50%; left: 50%; }
+}

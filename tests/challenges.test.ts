@@ -4,7 +4,7 @@ import { challenges, completedChallenges, earnedAchievements, type Challenge } f
 const ids = Object.keys(challenges) as Challenge[];
 const clean = {
   hides: 0, throws: 0, timeSec: 99, parSec: 100, escapes: 0,
-  dancePerfect: true, cuddleCompleted: true, cuddleSeen: false,
+  dancePerfect: true, cuddleCompleted: true, cuddleSeen: false, opportunist: true,
 };
 
 describe('challenges and achievements', () => {
@@ -16,7 +16,7 @@ describe('challenges and achievements', () => {
 
   it('requires a strictly under-par time, a perfect dance, and a completed unseen cuddle', () => {
     expect(completedChallenges(ids, {
-      ...clean, hides: 1, throws: 1, timeSec: 100, escapes: 1, dancePerfect: false, cuddleSeen: true,
+      ...clean, hides: 1, throws: 1, timeSec: 100, escapes: 1, dancePerfect: false, cuddleSeen: true, opportunist: false,
     })).toEqual([]);
     expect(completedChallenges(['cuddleUnseen'], { ...clean, cuddleCompleted: false })).toEqual([]);
   });

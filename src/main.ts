@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { scenes } from './scenes';
+import { setupMobile } from './ui/mobile';
+import './ui/mobile.css';
 
 // Software WebGL can be slower than Canvas for this 2D game.
 const probe = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
@@ -22,3 +24,4 @@ const game = new Phaser.Game({
 });
 
 (window as unknown as { __game: Phaser.Game }).__game = game;
+setupMobile(game);

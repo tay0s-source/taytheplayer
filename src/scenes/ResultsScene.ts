@@ -11,6 +11,7 @@ import { stages, stageIds } from '../systems/campaign';
 import { challenges, type Achievement } from '../systems/challenges';
 import { settings } from '../systems/settings';
 import { achievementToast } from '../ui/achievementToast';
+import { mobilePanel } from '../ui/mobileMenus';
 
 export interface ResultsInit extends StageResult {
   replay?: boolean;
@@ -44,6 +45,10 @@ export class ResultsScene extends Phaser.Scene {
         save.achievements.push('wingman');
         unlocked.push('wingman');
       }
+      if (r.night?.opportunist && !save.achievements.includes('opportunist')) {
+        save.achievements.push('opportunist');
+        unlocked.push('opportunist');
+      }
       if (recordRooftop(save)) unlocked.push('rooftop');
       writeSave(save);
     }
@@ -75,10 +80,26 @@ export class ResultsScene extends Phaser.Scene {
     const m = Math.floor(r.timeSec / 60), s = Math.floor(r.timeSec % 60).toString().padStart(2, '0');
     t(438, `Time ${m}:${s}`, 22, '#ffffff');
     t(491, r.notes.join('\n'), 18, '#c0aedc');
+    if (r.night) {
+      for (const [x, heading, lines] of [
+        [142, 'EVIDENCE LEFT', r.night.left], [1138, 'TIDIED', r.night.cleaned],
+      ] as const) {
+        glass(this, x, 354, 224, 302, colors.teal, 16);
+        this.add.text(x, 231, heading, { fontFamily: fonts.display, fontSize: '16px', color: '#beffe9' }).setOrigin(0.5);
+        this.add.text(x, 264, lines.join('\n') || 'None', {
+          fontFamily: fonts.family, fontSize: '21px', color: '#f4e7ff', align: 'center', lineSpacing: 8,
+        }).setOrigin(0.5, 0);
+      }
+      t(328, `${r.night.badge}${r.night.spotless ? '  ·  Spotless +60 STYLE' : ''}`, 21, '#beffe9');
+    }
     const goals = stages.find((stage) => stage.id === r.stageId)?.challenges ?? [];
     const checks = goals.map((id) => `${r.completed?.includes(id) ? '✓' : '○'} ${challenges[id].title}`);
     if (checks.length) t(556, `${checks.join('   ·   ')}  ·  + $${r.challengeCash ?? 0}`, 17, hex(colors.gold));
     achievementToast(this, unlocked);
+    mobilePanel(this, () => [r.stageName, `${r.stars}/3 stars · +$${r.cash} · ${style} style`,
+      r.night && [r.night.badge + (r.night.spotless ? ' · Spotless' : ''),
+        `Evidence left · ${r.night.left.join(', ') || 'None'}`, `Tidied · ${r.night.cleaned.join(', ') || 'None'}`].join('\n'),
+      ...r.notes, checks.join(' · ')].filter(Boolean).join('\n'));
     const go = () => this.scene.start(r.replay ? 'Gallery' : 'StageSelect', r.replay ? { tab: 1, parent: r.parent } : undefined);
     const next = menuCard(this, W / 2, 614, 252, 44, { label: r.replay ? 'Gallery  ·  Enter' : 'Continue  ·  Enter', accent: colors.gold });
     next.group.on('pointerover', () => next.select(true)).on('pointerout', () => next.select(false))

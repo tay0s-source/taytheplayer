@@ -31,7 +31,7 @@ class Audio {
 
   /** Must run after a user gesture (browser autoplay rules). */
   unlock() {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || document.hidden) return;
     if (!this.ctx) {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
@@ -55,6 +55,14 @@ class Audio {
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     if (this.musicTimer === null) this.startMusic();
+  }
+
+  followVisibility() {
+    if (!this.ctx) return;
+    if (!document.hidden) { this.unlock(); return; }
+    if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
+    this.musicTimer = null;
+    void this.ctx.suspend();
   }
 
   toggle() {
@@ -211,4 +219,6 @@ if (typeof window !== 'undefined') {
   const go = () => sfx.unlock();
   window.addEventListener('keydown', go);
   window.addEventListener('pointerdown', go);
+  window.addEventListener('touchend', go, { passive: true });
+  document.addEventListener('visibilitychange', () => sfx.followVisibility());
 }

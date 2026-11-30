@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { daylight, type TimeOfDay } from '../systems/weather';
 import type { Light, Vec } from '../systems/detection';
 import { hex } from './theme';
+import { lowGraphics } from '../systems/graphics';
 
 /** Shared soft stamp. One upload per color, reused by lights and particles. */
 export function softLight(scene: Phaser.Scene, color = 0xffffff) {
@@ -46,9 +47,8 @@ export function drawBeam(g: Phaser.GameObjects.Graphics, origin: Vec, outline: P
   }
 }
 
-const resolution = 0.5;
-
 export class NightLighting {
+  private readonly resolution = lowGraphics() ? 0.25 : 0.5;
   private readonly tint: number;
   private readonly daylightWash: Phaser.GameObjects.Rectangle;
   private readonly darkness: Phaser.GameObjects.RenderTexture;
@@ -60,6 +60,7 @@ export class NightLighting {
   private lampState?: string;
 
   constructor(scene: Phaser.Scene, width: number, height: number, private lamps: Light[], private windows: Vec[], time: TimeOfDay = 'night') {
+    const resolution = this.resolution;
     const w = Math.ceil(width * resolution), h = Math.ceil(height * resolution);
     const key = ['night-mask', w, h, ...lamps.map((p) => p.x + ',' + p.y + ',' + p.radius),
       ...windows.map((p) => p.x + ',' + p.y)].join('-');
@@ -88,6 +89,7 @@ export class NightLighting {
   }
 
   private bakeBase() {
+    const resolution = this.resolution;
     const { context: ctx, width, height } = this.base;
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = '#181025aa';
@@ -116,12 +118,13 @@ export class NightLighting {
 
   update(tay: Vec & { hidden: boolean }, husband: Vec,
     flashlight?: { points: Phaser.Math.Vector2[]; range: number }) {
+    const resolution = this.resolution;
     const state = this.lamps.map((lamp) => lamp.on ? '1' : '0').join('');
     if (state !== this.lampState) {
       this.lampState = state;
       this.bakeBase();
     }
-    const key = [Math.round(tay.x), Math.round(tay.y), tay.hidden, state].join(':');
+    const key = [Math.round(tay.x * resolution), Math.round(tay.y * resolution), tay.hidden, state].join(':');
     if (!flashlight && this.last === key) return;
     this.last = flashlight ? '' : key;
     this.darkness.clear().drawFrame(this.base.key);

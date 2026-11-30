@@ -17,6 +17,7 @@ export class RoomCamera {
   private makingUi = false;
   private zoom = FOLLOW_ZOOM;
   private peekMs = 0;
+  private wide = false;
 
   constructor(private scene: Phaser.Scene, room: { width: number; height: number }) {
     this.main = scene.cameras.main.setBounds(0, 0, room.width, room.height).setZoom(FOLLOW_ZOOM);
@@ -46,6 +47,7 @@ export class RoomCamera {
   }
 
   peek() { this.peekMs = 1200; }
+  toggleWide() { this.wide = !this.wide; }
 
   freeCamera() {
     const { scrollX, scrollY, zoom } = this.main;
@@ -64,7 +66,7 @@ export class RoomCamera {
   update(delta: number, tay: Tay, husband: Vec, zoomScale: number, partner?: Vec) {
     const peeking = this.peekMs > 0;
     this.peekMs -= delta;
-    const tactical = this.tactical.isDown || this.scene.input.gamepad?.pad1?.buttons[11]?.pressed;
+    const tactical = this.wide || this.tactical.isDown || this.scene.input.gamepad?.pad1?.buttons[11]?.pressed;
     const ease = 1 - Math.exp(-delta / 105);
     const lead = tay.moving ? 52 : 0;
     this.ahead.x = Phaser.Math.Linear(this.ahead.x, Math.cos(tay.facing) * lead, ease);

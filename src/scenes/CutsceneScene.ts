@@ -7,13 +7,22 @@ import { bust, RYANNA_BUST, tayBust, womanBust } from '../ui/portraits';
 import { icon } from '../ui/icons';
 import { firstFrame, makeHusbandArt } from '../ui/characterArt';
 import { sceneButton } from '../ui/sceneButton';
+import { overlayMenu } from '../ui/OverlayMenu';
+import { mobilePanel } from '../ui/mobileMenus';
 import { colors, fonts, hex } from '../ui/theme';
 
 export class CutsceneScene extends Phaser.Scene {
   constructor() { super('Cutscene'); }
 
-  create(data?: { stageId?: string; wingman?: boolean }) {
+  create(data?: { stageId?: string; wingman?: boolean; opportunity?: { line: string; done(): void } }) {
     const stage = stages.find((s) => s.id === data?.stageId) ?? stages[0];
+    if (data?.opportunity) {
+      const { line, done } = data.opportunity;
+      const close = () => { this.scene.stop(); done(); };
+      overlayMenu(this, 'Meanwhile…', [{ label: () => 'Back to the room', choose: close }], close, line);
+      mobilePanel(this, () => `Meanwhile…\n${line}`, 'bottom');
+      return;
+    }
     const captions = stage.storyPanels ?? stage.story.split(/(?<=[.!?])\s+(?=[A-Z])/).reduce<string[]>((panels, part) => {
       if (panels.length < 3) panels.push(part);
       else panels[2] += ' ' + part;
@@ -110,5 +119,6 @@ export class CutsceneScene extends Phaser.Scene {
       if (button.index === 1) start();
     });
     next();
+    mobilePanel(this, () => captions[index] ?? '', 'bottom');
   }
 }

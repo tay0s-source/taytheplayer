@@ -5,6 +5,7 @@ export class NavGrid {
   readonly cols: number;
   readonly rows: number;
   readonly blocked: Uint8Array;
+  private temporary?: [number, number];
 
   constructor(width: number, height: number, readonly cell: number, solids: Rect[], pad: number) {
     this.cols = Math.ceil(width / cell);
@@ -31,8 +32,11 @@ export class NavGrid {
   }
 
   isFree(c: number, r: number): boolean {
-    return c >= 0 && r >= 0 && c < this.cols && r < this.rows && !this.blocked[r * this.cols + c];
+    return c >= 0 && r >= 0 && c < this.cols && r < this.rows && !this.blocked[r * this.cols + c]
+      && !(this.temporary && Math.abs(c - this.temporary[0]) <= 1 && Math.abs(r - this.temporary[1]) <= 1);
   }
+
+  blockAt(point?: Vec) { this.temporary = point && this.cellOf(point); }
 
   /** Closest free cell by expanding rings. */
   nearestFree(c: number, r: number): [number, number] | null {

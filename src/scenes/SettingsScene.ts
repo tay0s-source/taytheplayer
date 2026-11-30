@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { resetProgress } from '../systems/SaveSystem';
-import { actionLabels, bindableKeys, keyLabel, remap, saveSetting, settings, type Action } from '../systems/settings';
+import { actionLabels, bindableKeys, graphicsModes, keyLabel, remap, saveSetting, settings, type Action } from '../systems/settings';
 import { DIFFICULTIES } from '../systems/difficulty';
 import { overlayMenu } from '../ui/OverlayMenu';
 import { bindingFromEvent } from '../ui/playerKeys';
@@ -59,9 +59,11 @@ export class SettingsScene extends Phaser.Scene {
     };
     overlayMenu(this, 'Settings', [
       { label: () => `Music volume  ‹ ${Math.round(settings.music * 100)}% ›`,
-        choose: (direction) => sfx.setMusicVolume(change(settings.music, direction)) },
+        choose: (direction) => sfx.setMusicVolume(change(settings.music, direction)),
+        slider: { label: 'Music volume', value: () => settings.music, set: (value) => sfx.setMusicVolume(value) } },
       { label: () => `SFX volume  ‹ ${Math.round(settings.sfx * 100)}% ›`,
-        choose: (direction) => sfx.setSfxVolume(change(settings.sfx, direction)) },
+        choose: (direction) => sfx.setSfxVolume(change(settings.sfx, direction)),
+        slider: { label: 'SFX volume', value: () => settings.sfx, set: (value) => sfx.setSfxVolume(value) } },
       { label: () => `Screen shake  ${settings.shake ? 'On' : 'Off'}`, choose: () => saveSetting('shake', !settings.shake) },
       { label: () => 'Reset progress', choose: () => this.scene.restart({ parent: data?.parent, confirming: true }), enterOnly: true },
       { label: () => `Difficulty  ‹ ${settings.difficulty} ›`, choose: (direction) => {
@@ -74,6 +76,10 @@ export class SettingsScene extends Phaser.Scene {
       { label: () => `Text size  ${settings.largeText ? 'Large' : 'Normal'}`, choose: () => saveSetting('largeText', !settings.largeText) },
       { label: () => `Reduced motion  ${settings.reducedMotion ? 'On' : 'Off'}`,
         choose: () => saveSetting('reducedMotion', !settings.reducedMotion) },
+      { label: () => `Graphics  ‹ ${settings.graphics} ›`, choose: (direction) => {
+        const index = graphicsModes.indexOf(settings.graphics);
+        saveSetting('graphics', graphicsModes[(index + direction + graphicsModes.length) % graphicsModes.length]);
+      } },
       { label: () => 'Key bindings', choose: () => this.scene.restart({ parent, bindings: true }), enterOnly: true },
       { label: () => 'Back', choose: back },
     ], back);

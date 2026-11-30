@@ -4,6 +4,7 @@ import { shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import { colors, fonts, hex } from './theme';
 import { softLight } from './lighting';
+import { lowGraphics } from '../systems/graphics';
 
 export function floatLabel(scene: Phaser.Scene, x: number, y: number, text: string, color: number) {
   const label = scene.add.text(x, y, text, {
@@ -27,6 +28,7 @@ export function sparkle(scene: Phaser.Scene, x: number, y: number, tint: number 
 }
 
 export class RoomFx {
+  private readonly reduced = lowGraphics();
   private readonly edges: Record<'alert' | 'suspicious', Phaser.GameObjects.Image>;
   private nextHeartbeat = 0;
   private foot = 1;
@@ -67,7 +69,7 @@ export class RoomFx {
   footsteps(p: Vec, facing: number, mode: string, cologne: boolean) {
     const x = p.x - Math.cos(facing) * 12, y = p.y - Math.sin(facing) * 12;
     if (mode === 'run') {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < (this.reduced ? 1 : 3); i++) {
         const dust = this.scene.add.image(x + Phaser.Math.Between(-9, 9), y + Phaser.Math.Between(-6, 7), softLight(this.scene, 0xffd6c0))
           .setDisplaySize(13, 10).setAlpha(0.55).setDepth(6.5);
         this.scene.tweens.add({ targets: dust, x: dust.x - Math.cos(facing) * 14, y: dust.y - Math.sin(facing) * 14,
@@ -113,8 +115,9 @@ export class RoomFx {
     floatLabel(this.scene, p.x + 35, p.y - 23, '+' + Math.round(amount) + ' ♥', colors.gold);
     this.heartBurst(p, Math.min(8, Math.ceil(amount / 3)));
     if (amount >= 12) {
-      for (let i = 0; i < 10; i++) {
-        const a = i * Math.PI / 5;
+      const count = this.reduced ? 4 : 10;
+      for (let i = 0; i < count; i++) {
+        const a = i * Math.PI * 2 / count;
         sparkle(this.scene, p.x + Math.cos(a) * 30, p.y + Math.sin(a) * 24, i % 2 ? colors.gold : colors.magenta, 5);
       }
       this.punch(1.02, 95);
@@ -122,6 +125,7 @@ export class RoomFx {
   }
 
   heartBurst(p: Vec, count: number) {
+    if (this.reduced) count = Math.ceil(count / 2);
     for (let i = 0; i < count; i++) {
       const heart = this.scene.add.text(p.x, p.y - 10, '♥', {
         fontFamily: fonts.family, fontSize: (18 + i % 4 * 5) + 'px', color: hex(i % 2 ? colors.magenta : 0xffa5cb),
@@ -132,7 +136,7 @@ export class RoomFx {
   }
 
   full(p: Vec) {
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < (this.reduced ? 12 : 36); i++) {
       const tint = [colors.gold, colors.magenta, 0x83efde, 0xc6a1ff][i % 4];
       const bit = this.scene.add.rectangle(p.x, p.y - 30, 5, 10, tint).setDepth(24).setAngle(i * 37);
       this.scene.tweens.add({ targets: bit, x: p.x + Phaser.Math.Between(-165, 165), y: p.y + Phaser.Math.Between(-95, 115),

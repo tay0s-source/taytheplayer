@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { mobilePanel } from '../ui/mobileMenus';
 import { loadSave, recordPhoto, writeSave } from '../systems/SaveSystem';
 import { dailyDate } from '../systems/daily';
 import { colors, fonts } from '../ui/theme';
@@ -121,6 +122,9 @@ export class PhotoScene extends Phaser.Scene {
     };
     button(W - 240, H - 30, 149, 'Save PNG · S', saveImage);
     button(W - 85, H - 30, 137, 'Back · Esc', back);
+    button(756, H - 30, 98, 'Zoom out', () => this.zoom(-0.12));
+    button(865, H - 30, 98, 'Zoom in', () => this.zoom(0.12));
+    mobilePanel(this, () => 'Photo Mode · Drag to pan or select a sticker and tap the room.');
 
     target.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (sticker < 0) {

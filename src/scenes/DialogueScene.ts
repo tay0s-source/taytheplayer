@@ -7,6 +7,7 @@ import { glass, menuCard } from '../ui/menuArt';
 import { settings } from '../systems/settings';
 import { loadSave } from '../systems/SaveSystem';
 import { sceneButton } from '../ui/sceneButton';
+import { mobilePanel } from '../ui/mobileMenus';
 
 export interface DialogueInit {
   speaker: string;
@@ -100,6 +101,7 @@ export class DialogueScene extends Phaser.Scene {
     });
 
     this.show(this.init_.convo.start);
+    mobilePanel(this, () => `${this.init_.speaker}\n${this.node.text}${this.draftText ? '\n\n' + this.draftText.text : ''}`, 'dialogue');
   }
 
   private get node() { return this.init_.convo.nodes[this.nodeId]; }

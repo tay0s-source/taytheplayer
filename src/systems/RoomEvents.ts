@@ -19,22 +19,36 @@ export class RoomEvents {
   private pet?: Phaser.GameObjects.Container;
   private petPath: Vec[] = [];
   private barkAt = 0;
+  private bowlFilled = false;
+  private repathAt = 0;
 
   constructor(private scene: Phaser.Scene, private stage: StageData, private nav: NavGrid, private husband: Husband,
     private tay: Tay, private woman: Phaser.GameObjects.Sprite, private lamps: LampLight[],
     private announce: (kind: RoomEvent) => void, private noise: (p: Vec, radius: number) => void,
     seed: number, arriveAfter: number, daily = false) {
-    this.schedule = scheduleEvents(stage.events ?? [], seed, arriveAfter * 1000 + 2000, daily ? stage.events?.length : undefined);
+    const earliest = arriveAfter * 1000 + 2000;
+    const hasBowl = stage.opportunities?.some(({ effect }) => effect === 'pet');
+    const pool = stage.events ?? [];
+    this.schedule = hasBowl && !daily ? [
+      { kind: 'pet' as const, at: Math.max(20_000, earliest) },
+      ...scheduleEvents(pool.filter((kind) => kind !== 'pet'), seed, Math.max(earliest, 20_000) + roomEvents.pet.duration + 4000),
+    ] : scheduleEvents(pool, seed, earliest, daily ? pool.length : undefined);
     this.door = stage.room.exits.find((e) => e.type === 'door') ?? stage.husband.spawn;
   }
 
   get lightsOut() { return this.active?.kind === 'flicker'; }
   get neighbor() { return this.active?.kind === 'neighbor'; }
 
+  quietPet() {
+    this.bowlFilled = true;
+    if (this.active?.kind === 'pet') this.finish('pet');
+  }
+
   update(elapsed: number, delta: number, busy: boolean) {
     if (this.active && elapsed >= this.active.end) this.finish(this.active.kind);
     const next = this.schedule[0];
-    if (!this.active && next && next.at <= elapsed && !busy && this.start(next.kind)) {
+    if (next?.kind === 'pet' && this.bowlFilled) this.schedule.shift();
+    else if (!this.active && next && next.at <= elapsed && !busy && this.start(next.kind)) {
       this.schedule.shift();
       this.active = { kind: next.kind, end: elapsed + roomEvents[next.kind].duration };
       this.announce(next.kind);
@@ -46,7 +60,10 @@ export class RoomEvents {
       this.move(this.woman, this.walk, delta * 0.14);
     }
     if (!this.pet) return;
-    if (!this.petPath.length) {
+    if (!this.tay.hidden && elapsed >= this.repathAt) {
+      this.repathAt = elapsed + 1500;
+      this.petPath = this.nav.findPath(this.pet, this.tay) ?? [];
+    } else if (this.tay.hidden && !this.petPath.length) {
       const point = this.stage.husband.patrol.find((p) => dist(p, this.pet!) > 150) ?? this.tay;
       this.petPath = this.nav.findPath(this.pet, point) ?? [];
     }
@@ -72,6 +89,7 @@ export class RoomEvents {
         .fillStyle(0x231727).fillCircle(17, -4, 2.2).fillCircle(12, -8, 1.4)
         .lineStyle(2, colors.gold).lineBetween(5, 0, 9, 2);
       this.pet = this.scene.add.container(spawn.x, spawn.y, [dog]).setDepth(7);
+      this.repathAt = 0;
       this.petPath = this.nav.findPath(this.pet, this.tay) ?? [];
     } else {
       const atDoor = kind !== 'speaker';

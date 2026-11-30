@@ -15,13 +15,14 @@ npm run dev        # http://localhost:5173
 npm run build      # type-check + production build to dist/
 npm test           # unit tests (vitest)
 npx playwright install chromium
-npm run e2e        # smoke, full progression, and screenshots/ of every scene
+npm run e2e        # smoke, full progression, desktop and phone screenshots
 ```
 
 ## Controls
 
 These are the default bindings. **Settings → Key bindings** shows the current keys
-and lets you change movement, Run, Sneak, Use, Throw, Silence Phone, Phone Hub, and Pause. Selecting
+and lets you change movement, Run, Sneak, Use, Throw, Silence Phone, Phone Hub, Ask Her,
+Drop Prop, and Pause. Selecting
 a key already assigned to another action swaps the two bindings.
 
 | Action | Keyboard | Gamepad | Touch |
@@ -29,16 +30,18 @@ a key already assigned to another action swaps the two bindings.
 | Move | WASD / arrows | Left stick | Left joystick |
 | Run (loud) | Shift | R2 / B | Run toggle |
 | Sneak (quiet, slow) | C / Ctrl | L2 / X | Sneak toggle |
-| Talk, cuddle, hide, pick up, lamp, exit | E | A | Use |
+| Talk, cuddle, hide, pick up, tidy, use, leave | E | A | Context action |
 | Hop off the bed | E / Esc | B | Use or Leave in dialogue |
-| Hold for a wider tactical view | Tab | Right stick click (R3) | |
+| Wider tactical view | Hold Tab | Hold right stick click (R3) | Zoom out toggle |
 | Throw a distraction | Q | Y | Throw |
+| Ask her for cover | G | Right bumper (RB) | Ask her |
+| Drop disguise prop | R | Left stick click (L3) | Drop prop |
 | Dialogue / menus | Up/Down + Enter, or 1–3 | D-pad + A | Tap a choice |
 | Escape QTE | Space | A | Tap the escape action |
 | Hold breath / release | Space | A | Touch and hold the breath card, then release |
 | Pause | Esc | Start | Pause |
-| Silence phone | P | Left bumper (LB) | Phone |
-| Open the phone hub | F | Back / View / Select | Phone button at the top of the room |
+| Silence phone | P | Left bumper (LB) | Silence while buzzing |
+| Open the phone hub | F | Back / View / Select | Phone |
 | Dre (Player 2) | IJKL, U to knock, O to chat or sneeze | Second left stick, X to knock, Y to chat or sneeze | |
 | Dance | Arrow keys | D-pad | Tap the matching lane |
 | Comic panels | Enter / Esc to skip | A / B to skip | Next panel / Skip |
@@ -47,21 +50,42 @@ a key already assigned to another action swaps the two bindings.
 
 Touch controls appear on touch devices and can be enabled on any device in Settings.
 Settings also offers the blue, orange, and purple detection palette with dashed
-cone edges, large dialogue and HUD text, and reduced motion.
+cone edges, large dialogue and HUD text, reduced motion, and Graphics Auto, High, or Low.
+Graphics takes effect on the next room load. Auto lowers lighting resolution, shadow
+detail, and particles on smaller touch devices and systems with few CPU cores.
 
 ## How a stage works
 
 1. Talk to her (E) to fill the **charm meter**. Good lines raise it; loud ones make noise.
 2. She asks for something (wine, sunscreen...). Fetch it for a charm bonus.
-3. The husband arrives after a few seconds. He has a **vision cone**, hearing, and a
-   personality (lazy, paranoid, detective...). The **detection meter** goes
-   Calm, then Suspicious (?), then Alert (!).
+3. Follow the **night timeline**. Arrival, dinner, TV, shower and the bedtime check
+   change where he goes and how closely he looks. The HUD shows the next phase and
+   the time left in the current one. Use the shower to cross open floor.
 4. Hide in rated spots (bed, closet, curtains, tub... ★1-5). Safer spots take longer to get
    into, and overused spots get checked.
 5. Turn lamps off for darkness, sneak past creaky boards, throw shoes to lure him away.
 6. Caught? Pick an escape: mash to break free, smooth-talk, dive for a window, or a distraction.
 7. Charm full, then leave through a glowing exit. You earn stars (alert, par time, escapes),
    cash, and the next stage.
+
+- **Your accomplice** can lure him away, block a doorway, stall him, or explain a
+  noise she heard nearby. More charm raises her maximum patience. Each favor
+  has a cost and cooldown that reflects her strengths. Repeated loud noises and
+  alerts drain her patience, and at zero she'll take a breather. Ryanna's reach
+  chapter has no accomplice.
+- **Evidence** includes shoes, drink glasses, jackets, phone charms, wet footprints,
+  and lingering cologne. Approach the clue and tidy it with the context action.
+  Husbands notice different clues depending on personality. Each discovery raises
+  his suspicion floor for the rest of the attempt. Three discoveries start a Hunt.
+  Clean every clue for **Spotless** and 60 STYLE.
+- **Disguises** give you a chance to bluff a husband who sees you. Pick up a prop,
+  then answer his questions when he approaches. He remembers repeat disguises and
+  gets harder to convince once he has found clues. You can carry one prop. Picking
+  up another drops the one you were carrying.
+- **Opportunities** change a later phase if you use an object during its window.
+  Look for hints in her dialogue or under **Tonight’s texts** on the room phone.
+  Use them all in a room and clear it to earn **Opportunist**. Results list the clues
+  left and tidied and award a Ghost, Smooth Talker, Mastermind, or Wingwoman badge.
 
 Spend cash in the **Wardrobe**: outfits change charm, stealth, speed, escape, and perks
 (cologne, silent sneakers, the delivery-guy bluff).
@@ -118,6 +142,20 @@ Earn three stars in each campaign room, across any mix of difficulties, and get 
 Music adds percussion at Suspicious and a faster synth at Alert. Dialogue and cuddling bring in a soft layer.
 Synthesized barks give the characters distinct voices. The Music and SFX sliders control their respective audio.
 
+## Play and install on a phone
+
+Turn the phone sideways or choose **Continue in portrait** to play with a
+letterboxed room. The first touch unlocks sound and requests fullscreen and
+landscape when the browser supports them. Audio pauses in a hidden tab.
+Use the left stick to move and the labeled buttons to act. Swipe across the City
+map or tap a stage, then tap **Go**. Menus have a scrollable touch panel when their
+controls need more space.
+
+Open the hosted game over HTTPS. In Safari on iOS, tap **Share → Add to Home Screen**.
+In Chrome on Android, open the browser menu and choose **Install app** or **Add to Home screen**.
+Launch from the new icon for the standalone experience. The game itself is served
+from the website.
+
 ## Project layout
 
 ```
@@ -131,6 +169,7 @@ tests/       unit tests (detection math, outfit stats, charm, escape, trust, sta
 e2e/         Playwright: smoke, full progression, scene screenshots
 ```
 
-New stages are data only. Add an entry with `storyPanels`, `events`, and `challenges`
-in `stages.json` and its dialogue in `dialogue.json`. `tests/stages.test.ts` checks
-room layout, reachability, rated hiding spots, exit counts, and the difficulty curve.
+New stages are data only. Add `storyPanels`, `events`, `challenges`, `ally`, `evidence`,
+`props`, `timeline`, and `opportunities` to `stages.json` and add the dialogue to
+`dialogue.json`. Bluff questions and husband profiles live in `bluffs-social.json`.
+The stage and night tests check layout, game-object reachability and phase windows.

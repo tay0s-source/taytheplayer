@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { mobileControl } from './mobileMenus';
 import { colors, fonts, hex } from './theme';
 import { settings } from '../systems/settings';
 
@@ -48,6 +49,10 @@ export function menuCard(scene: Phaser.Scene, x: number, y: number, w: number, h
   group.on('pointerdown', () => animate(0.97));
   group.on('pointerup', () => animate(selected ? 1.025 : 1));
   group.on('pointerout', () => animate(selected ? 1.025 : 1));
+  mobileControl(scene, group, () => text.text, () => {
+    group.emit('pointerdown');
+    if (group.scene) group.emit('pointerup');
+  });
   return {
     group, text,
     select(on: boolean) {

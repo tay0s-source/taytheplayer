@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { breathPhase, breathWindow } from '../systems/breath';
 import { colors, fonts, hex } from './theme';
-import { settings } from '../systems/settings';
+import { settings, useTouch } from '../systems/settings';
 
 export class BreathChallenge {
   private panel: Phaser.GameObjects.Container;
@@ -15,6 +15,7 @@ export class BreathChallenge {
   private nextBeat = 0;
   private finish?: (success: boolean) => void;
   private pressed: number | null = null;
+  private readonly touch: HTMLButtonElement;
 
   constructor(private scene: Phaser.Scene) {
     const label = (y: number, text: string, size: number) => scene.add.text(0, y, text, {
@@ -28,9 +29,25 @@ export class BreathChallenge {
       this.bars, this.title, label(-24, 'HEARTBEAT · SUSPICION', 14), label(34, 'AIR LEFT', 14),
     ]).setDepth(46).setVisible(false);
     this.keys = scene.input.keyboard!.addKey('SPACE');
+    this.touch = document.createElement('button');
+    this.touch.type = 'button';
+    this.touch.className = 'breath-touch';
+    this.touch.hidden = true;
+    document.querySelector('#game')!.append(this.touch);
+    this.touch.addEventListener('pointerdown', (event) => {
+      this.touch.setPointerCapture(event.pointerId);
+      this.pressed = -1;
+    });
+    this.touch.addEventListener('lostpointercapture', () => { this.pressed = null; });
+    const hide = () => { this.touch.hidden = true; this.pressed = null; };
+    scene.events.on(Phaser.Scenes.Events.PAUSE, hide);
     const release = (p: Phaser.Input.Pointer) => { if (p.id === this.pressed) this.pressed = null; };
     scene.input.on('pointerup', release).on('pointerupoutside', release);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.off('pointerup', release).off('pointerupoutside', release));
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.touch.remove();
+      scene.events.off(Phaser.Scenes.Events.PAUSE, hide);
+      scene.input.off('pointerup', release).off('pointerupoutside', release);
+    });
   }
 
   get active() { return !!this.finish; }
@@ -56,6 +73,7 @@ export class BreathChallenge {
       const finish = this.finish;
       this.finish = undefined;
       this.panel.setVisible(false);
+      this.touch.hidden = true;
       finish(phase === 'success');
       return;
     }
@@ -66,6 +84,9 @@ export class BreathChallenge {
       sfx.play('beat');
     }
     this.title.setText(phase === 'release' ? 'BREATHE! Release now' : 'Touch and hold / SPACE / A');
+    this.touch.hidden = !useTouch(this.scene.game.device.input.touch);
+    const instruction = phase === 'release' ? 'Release now' : 'Hold your breath';
+    if (this.touch.textContent !== instruction) this.touch.textContent = instruction;
     this.bars.clear()
       .fillStyle(0x352849).fillRect(-175, -5, 350, 14).fillRect(-175, 52, 350, 14)
       .fillStyle(colors.red, settings.reducedMotion ? 0.9 : 0.65 + 0.35 * Math.cos(this.elapsed / 54)).fillRect(-175, -5, 350 * suspicion, 14)

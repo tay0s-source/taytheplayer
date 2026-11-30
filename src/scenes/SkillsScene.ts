@@ -6,6 +6,7 @@ import { menuFocus } from '../ui/menuFocus';
 import { returnTo } from '../ui/menuParent';
 import { loadSave, writeSave } from '../systems/SaveSystem';
 import { branches, buySkill, defaultRanks, earnedSkillPoints, skillTree, spentSkillPoints } from '../systems/skills';
+import { mobileControl, mobilePanel } from '../ui/mobileMenus';
 
 export class SkillsScene extends Phaser.Scene {
   constructor() { super('Skills'); }
@@ -41,6 +42,7 @@ export class SkillsScene extends Phaser.Scene {
           paint();
         };
         const card = sceneButton(this, x, y, 346, '', run, 39);
+        mobileControl(this, card.group, () => `${card.text.text}\n${tier.detail}`, run);
         this.add.text(x - 171, y + 25, tier.detail, {
           fontFamily: fonts.family, fontSize: '16px', color: '#ded0ed', wordWrap: { width: 344 },
         });
@@ -69,6 +71,7 @@ export class SkillsScene extends Phaser.Scene {
     };
     const navigable = rankCards[0].flatMap((_, row) => rankCards.map((column) => column[row]));
     menuFocus(this, [...navigable, { card: close, run: back }, { card: reset, run: respec }], 3, back);
+    mobilePanel(this, () => `Charm Skills · ${balance.text}\nEarn 1 skill point per 150 lifetime STYLE.`);
     paint();
   }
 }

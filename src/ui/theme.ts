@@ -8,6 +8,7 @@ export const colors = {
   magenta: 0xff3fa4,
   gold: 0xffc94a,
   green: 0x3ddc84,
+  teal: 0x62e6cf,
   yellow: 0xffd23f,
   red: 0xff4d5e,
   lavender: 0xc9b8ff,

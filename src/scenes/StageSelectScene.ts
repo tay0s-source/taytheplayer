@@ -15,6 +15,7 @@ import { sceneButton } from '../ui/sceneButton';
 import { MAX_HEAT, paranoiaMultiplier } from '../systems/reputation';
 import { unreadMessages } from '../systems/messages';
 import { openChild } from '../ui/menuParent';
+import { mobileControl, mobilePanel } from '../ui/mobileMenus';
 
 interface MapNode { x: number; y: number; order: number; stage: StageData }
 
@@ -67,7 +68,9 @@ export class StageSelectScene extends Phaser.Scene {
 
     // Nodes along a zigzag path
     this.nodes = stages.map((stage, i) => ({ x: 130 + i * 145, y: i % 2 ? 330 : 210, order: stage.order, stage }));
+    const map = this.add.container(0, 0);
     const path = this.add.graphics();
+    map.add(path);
     for (let i = 1; i < this.nodes.length; i++) {
       const a = this.nodes[i - 1], b = this.nodes[i];
       const open = this.unlocked(b.order);
@@ -86,9 +89,12 @@ export class StageSelectScene extends Phaser.Scene {
         .setStrokeStyle(3, open ? (final ? colors.gold : colors.magenta) : 0x3a3360);
       const face = bustThumbnail(this, n.x, n.y - 2, final ? RYANNA_BUST : womanBust(n.stage.woman), open, r * 1.86);
       const name = n.stage.woman.name;
-      this.add.text(n.x, n.y + r + 16, open ? name : '???', {
+      const label = this.add.text(n.x, n.y + r + 16, open ? name : '???', {
         fontFamily: fonts.family, fontSize: '17px', color: open ? hex(colors.gold) : '#b5a2d3',
       }).setOrigin(0.5);
+      map.add(c);
+      if (face) map.add(face);
+      map.add(label);
       const faceScaleX = face?.scaleX ?? 1, faceScaleY = face?.scaleY ?? 1;
       const scale = (value: number) => {
         if (settings.reducedMotion) return;
@@ -101,14 +107,20 @@ export class StageSelectScene extends Phaser.Scene {
       };
       c.on('pointerover', () => scale(1.09));
       c.on('pointerout', () => scale(1)).on('pointerdown', () => scale(0.96));
-      if (stars) this.add.text(n.x, n.y + r + 36, '★'.repeat(stars) + '☆'.repeat(3 - stars), {
+      if (stars) map.add(this.add.text(n.x, n.y + r + 36, '★'.repeat(stars) + '☆'.repeat(3 - stars), {
         fontFamily: fonts.family, fontSize: '16px', color: hex(colors.gold),
-      }).setOrigin(0.5);
-      if (this.save.medals[n.stage.id]?.length) icon(this, 'medal', n.x + r, n.y - r + 4, colors.gold, 25);
-      c.setInteractive({ useHandCursor: true }).on('pointerup', () => { this.sel = n.order - 1; this.refresh(); });
+      }).setOrigin(0.5));
+      if (this.save.medals[n.stage.id]?.length) map.add(icon(this, 'medal', n.x + r, n.y - r + 4, colors.gold, 25));
+      c.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        if (Math.abs(map.x) > 20) return;
+        this.sel = n.order - 1;
+        this.refresh();
+      });
+      mobileControl(this, c, () => this.unlocked(n.order) ? n.stage.name : '');
     });
 
     this.ring = this.add.circle(0, 0, 46).setStrokeStyle(3, colors.gold, 1);
+    map.add(this.ring);
     if (!settings.reducedMotion) this.tweens.add({ targets: this.ring, scale: 1.15, alpha: 0.5, yoyo: true, repeat: -1, duration: 600 });
 
     glass(this, W / 2, 547, W - 120, 190, colors.magenta, 18);
@@ -119,6 +131,20 @@ export class StageSelectScene extends Phaser.Scene {
     sceneButton(this, 847, 597, 115, 'Skills', () => open('Skills'));
     sceneButton(this, 984, 597, 139, 'Wardrobe', () => open('Wardrobe'));
     sceneButton(this, 1129, 597, 118, 'Title', () => this.scene.start('Title'));
+    mobilePanel(this, () => `${this.infoTitle.text}\n${this.info.text}`);
+    let swipeX: number | undefined;
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      swipeX = pointer.wasTouch && pointer.y > 102 && pointer.y < 448 ? pointer.x : undefined;
+    });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (swipeX !== undefined) map.setX(Phaser.Math.Clamp(pointer.x - swipeX, -100, 100));
+    });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (swipeX !== undefined && Math.abs(pointer.x - swipeX) >= 54) this.move(pointer.x < swipeX ? 1 : -1);
+      swipeX = undefined;
+      map.setX(0);
+    });
+    this.input.on('pointerupoutside', () => { swipeX = undefined; map.setX(0); });
 
     vignette(this, 50, 0.5);
     this.sel = Phaser.Math.Clamp(this.save.lastStage || this.save.unlockedStage, 1, Math.min(this.save.unlockedStage, finalOrder)) - 1;

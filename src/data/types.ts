@@ -5,6 +5,10 @@ import type { Challenge } from '../systems/challenges';
 import type { RoomEvent } from '../systems/events';
 import type { Weather, TimeOfDay } from '../systems/weather';
 import type { Voice } from '../systems/audio';
+import type { AllyData } from '../systems/ally';
+import type { EvidenceData } from '../systems/evidence';
+import type { PropData } from '../systems/socialStealth';
+import type { Opportunity, Phase } from '../systems/timeline';
 
 export interface Furniture extends Rect { type: string }
 
@@ -23,6 +27,7 @@ export interface SpotData {
 
 export type RoutineData = { ms: number } & (
   | { kind: 'couch'; point: Vec; facing: Vec }
+  | { kind: 'dinner'; point: Vec; facing: Vec }
   | { kind: 'pushups'; point: Vec }
   | { kind: 'phone'; point: Vec; lines: string[] }
   | { kind: 'bathroom'; point: Vec }
@@ -74,6 +79,11 @@ export interface StageData {
   storyPanels?: string[];
   events?: RoomEvent[];
   challenges?: Challenge[];
+  ally?: AllyData;
+  evidence?: EvidenceData[];
+  props?: PropData[];
+  timeline?: Phase[];
+  opportunities?: Opportunity[];
   /** Final-stage stealth: no charm, just reach the woman / an exit. */
   reach?: boolean;
   room: RoomData;

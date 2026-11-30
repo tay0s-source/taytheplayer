@@ -8,6 +8,7 @@ import { bust, tayBust } from '../ui/portraits';
 import { glass, menuCard } from '../ui/menuArt';
 import { sceneButton } from '../ui/sceneButton';
 import { colors, fonts, hex } from '../ui/theme';
+import { mobileControl, mobilePanel } from '../ui/mobileMenus';
 
 const categories = [
   { key: 'skin', title: 'Skin tone', options: Object.keys(skinTones) },
@@ -40,8 +41,10 @@ export class BarberScene extends Phaser.Scene {
       const y = 210 + i * 90;
       const row = menuCard(this, 904, y, 358, 54, { fontSize: 20 });
       row.group.on('pointerup', () => { selected = i; cycle(1); });
-      sceneButton(this, 680, y, 69, '‹', () => { selected = i; cycle(-1); });
-      sceneButton(this, 1128, y, 69, '›', () => { selected = i; cycle(1); });
+      const prev = sceneButton(this, 680, y, 69, '‹', () => { selected = i; cycle(-1); });
+      const next = sceneButton(this, 1128, y, 69, '›', () => { selected = i; cycle(1); });
+      prev.group.setData('mobileHidden', true);
+      next.group.setData('mobileHidden', true);
       return { row, title, key };
     });
     const swatches = Object.entries(skinTones).map(([skin, color], i) =>
@@ -53,6 +56,8 @@ export class BarberScene extends Phaser.Scene {
         }));
 
     const randomize = () => { look = randomLook(); persist(); };
+    swatches.forEach((swatch, i) => mobileControl(this, swatch, () => `Skin tone ${i + 1}`));
+    mobilePanel(this, () => 'Barber & Style · Tap a setting to change it.');
     const finish = () => {
       if (data?.onboarding) {
         save.started = true;

@@ -2,19 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0f2a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="%BASE_URL%tay.svg" />
     <title>TayThePlayer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
-    <style>
-      html, body { margin: 0; height: 100%; background: #0b0f2a; overflow: hidden; }
-      #game { width: 100%; height: 100%; }
-      #game canvas { touch-action: none; }
-    </style>
   </head>
   <body>
     <div id="game"></div>
+    <section id="rotate-phone" aria-labelledby="rotate-heading" hidden>
+      <svg viewBox="0 0 96 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="16" width="56" height="34" rx="6" />
+        <path d="M53 28v10M71 10c11 2 17 11 17 21m-8-6 8 7 6-9" />
+      </svg>
+      <h1 id="rotate-heading">Rotate your phone</h1>
+      <p>Turn sideways for a wider view of the room and more space for the controls.</p>
+      <button type="button">Continue in portrait</button>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -4,6 +4,7 @@ import { defaultLook, parseLook, type TayLook } from './look';
 import { stageIds } from './campaign';
 import { defaultRanks, type SkillRanks } from './skills';
 import type { DailyBest } from './daily';
+import type { Playstyle } from './timeline';
 
 export interface StageResult {
   stageId: string;
@@ -18,6 +19,7 @@ export interface StageResult {
   mode?: Difficulty;
   completed?: Challenge[];
   challengeCash?: number;
+  night?: { left: string[]; cleaned: string[]; spotless: boolean; opportunist: boolean; badge: Playstyle };
 }
 
 interface LegacySave {

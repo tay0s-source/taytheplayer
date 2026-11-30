@@ -8,6 +8,7 @@ import { glass } from '../ui/menuArt';
 import { sceneButton } from '../ui/sceneButton';
 import { menuFocus } from '../ui/menuFocus';
 import { colors, fonts, hex } from '../ui/theme';
+import { mobilePanel } from '../ui/mobileMenus';
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
@@ -47,5 +48,9 @@ export class DailyScene extends Phaser.Scene {
       label(1029, y, best ? clock(best.timeSec) : '—');
     });
     menuFocus(this, [{ card: play, run: start }, { card: close, run: back }], 1, back);
+    mobilePanel(this, () => [layout.name, day, modifiers[daily.modifier],
+      data?.run && `Clear! ${data.run.style} STYLE in ${clock(data.run.timeSec)}`,
+      ...recentDays(day).flatMap((date) => save.daily[date] ? [`${date} · ${save.daily[date].style} STYLE · ${clock(save.daily[date].timeSec)}`] : []),
+    ].filter(Boolean).join('\n'));
   }
 }

@@ -11,7 +11,149 @@
     "story": "Tay's phone buzzes. Jasmine: \"Marcus is out bowling. Come through?\" Easy night. Easy money. Easy everything.",
     "storyPanels": ["Tay's phone buzzes.", "Jasmine: \"Marcus is out bowling. Come through?\"", "Easy night. Easy money. Easy everything."],
     "events": ["pizza", "pet", "flicker"],
-    "challenges": ["neverHide", "noEscapes", "cuddleUnseen"],
+    "challenges": ["neverHide", "noEscapes", "cuddleUnseen", "opportunist"],
+    "props": [
+      {
+        "kind": "apron",
+        "x": 576,
+        "y": 606
+      },
+      {
+        "kind": "pizza",
+        "x": 1100,
+        "y": 560
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 9
+      },
+      {
+        "kind": "dinner",
+        "seconds": 14,
+        "point": {
+          "x": 975,
+          "y": 392
+        },
+        "facing": {
+          "x": 975,
+          "y": 430
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 790,
+          "y": 440
+        },
+        "facing": {
+          "x": 870,
+          "y": 400
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "tea",
+        "label": "Swap in chamomile",
+        "hint": "Swap the energy drink for chamomile before TV time.",
+        "cutaway": "Three sips later, the remote is holding HIM.",
+        "before": "arrival",
+        "when": "tv",
+        "effect": "nap",
+        "seconds": 19,
+        "x": 1080,
+        "y": 320
+      },
+      {
+        "id": "note",
+        "label": "Leave a delivery note",
+        "hint": "Leave a fake delivery note before bedtime check. He’ll wait for a package after he gets out.",
+        "cutaway": "He is now personally tracking a package that does not exist.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 19,
+        "x": 610,
+        "y": 290
+      }
+    ],
+    "ally": {
+      "patience": 55,
+      "strengths": [
+        "distract",
+        "story"
+      ],
+      "distract": {
+        "x": 1080,
+        "y": 320
+      },
+      "doorway": {
+        "x": 640,
+        "y": 300
+      },
+      "lines": {
+        "distract": [
+          "Babe, come look at this!",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "Hang on, I’m looking for an earring."
+        ],
+        "stall": [
+          "Quick question: matching mugs or matching socks?"
+        ],
+        "story": [
+          "My phone slipped. That was me."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 680,
+        "y": 610
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 414,
+        "y": 572
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 660,
+        "y": 365
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -258,7 +400,155 @@
     "story": "At the gym juice bar, somebody mentions a woman named Ryanna. \"She doesn't play games,\" they laugh. Tay laughs too. Mostly.",
     "storyPanels": ["At the gym juice bar, somebody mentions a woman named Ryanna.", "\"She doesn't play games,\" they laugh.", "Tay laughs too. Mostly."],
     "events": ["speaker", "pizza", "neighbor"],
-    "challenges": ["underPar", "dancePerfect", "noThrows"],
+    "challenges": ["underPar", "dancePerfect", "noThrows", "opportunist"],
+    "props": [
+      {
+        "kind": "gymBag",
+        "x": 320,
+        "y": 615
+      },
+      {
+        "kind": "apron",
+        "x": 268,
+        "y": 510
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 10
+      },
+      {
+        "kind": "dinner",
+        "seconds": 15,
+        "point": {
+          "x": 600,
+          "y": 540
+        },
+        "facing": {
+          "x": 656,
+          "y": 500
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 530,
+          "y": 516
+        },
+        "facing": {
+          "x": 610,
+          "y": 476
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "bowl",
+        "label": "Fill the pet bowl",
+        "hint": "Fill the pet bowl before TV time. A full bowl buys you quiet during the show.",
+        "cutaway": "The squeaky toy is out. The dinner bowl is in.",
+        "before": "arrival",
+        "when": "tv",
+        "effect": "pet",
+        "seconds": 16,
+        "x": 865,
+        "y": 420
+      },
+      {
+        "id": "alarm",
+        "label": "Set the game-night alarm",
+        "hint": "Before bedtime check, set his alarm to ‘game night.’ He’ll go looking for the guys after his shower.",
+        "cutaway": "He heads out with a bag of chips. Game night is next Tuesday.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 24,
+        "x": 240,
+        "y": 495
+      }
+    ],
+    "ally": {
+      "patience": 48,
+      "strengths": [
+        "stall",
+        "block"
+      ],
+      "distract": {
+        "x": 865,
+        "y": 420
+      },
+      "doorway": {
+        "x": 680,
+        "y": 400
+      },
+      "lines": {
+        "distract": [
+          "Quick, settle a fitness bet for me!",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "Hold it! Mid-stretch."
+        ],
+        "stall": [
+          "Rate my new workout split."
+        ],
+        "story": [
+          "My shaker lid hit the floor."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 400,
+        "y": 630
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 594,
+        "y": 282
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 530,
+        "y": 455
+      },
+      {
+        "kind": "footprints",
+        "trigger": "start",
+        "x": 1195,
+        "y": 343
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -502,7 +792,149 @@
     "story": "Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party. He doesn't scroll back. ...He scrolls back.",
     "storyPanels": ["Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party.", "He doesn't scroll back.", "...He scrolls back."],
     "events": ["pet", "neighbor", "speaker"],
-    "challenges": ["noThrows", "cuddleUnseen"],
+    "challenges": ["noThrows", "cuddleUnseen", "opportunist"],
+    "props": [
+      {
+        "kind": "toolbox",
+        "x": 172,
+        "y": 167
+      },
+      {
+        "kind": "flowers",
+        "x": 950,
+        "y": 220
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 11
+      },
+      {
+        "kind": "dinner",
+        "seconds": 16,
+        "point": {
+          "x": 722,
+          "y": 439
+        },
+        "facing": {
+          "x": 757,
+          "y": 440
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 620,
+          "y": 309
+        },
+        "facing": {
+          "x": 700,
+          "y": 269
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "router",
+        "label": "Unplug the router",
+        "hint": "Unplug the router during dinner. The buffering wheel will do the rest.",
+        "cutaway": "?Have you tried turning it back on?? He has not.",
+        "before": "dinner",
+        "when": "tv",
+        "effect": "away",
+        "seconds": 23,
+        "x": 1020,
+        "y": 490
+      },
+      {
+        "id": "note",
+        "label": "Leave a delivery note",
+        "hint": "Leave a fake delivery note before bedtime check. He’ll wait for a package after he gets out.",
+        "cutaway": "He is now personally tracking a package that does not exist.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 19,
+        "x": 958,
+        "y": 125
+      }
+    ],
+    "ally": {
+      "patience": 57,
+      "strengths": [
+        "story",
+        "distract"
+      ],
+      "distract": {
+        "x": 1020,
+        "y": 490
+      },
+      "doorway": {
+        "x": 328,
+        "y": 339
+      },
+      "lines": {
+        "distract": [
+          "Babe, check out the surf report!",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "Whoa, traffic jam."
+        ],
+        "stall": [
+          "Pick a beach: sunrise or sunset?"
+        ],
+        "story": [
+          "That was me. Dropped the wax."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 200,
+        "y": 110
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 754,
+        "y": 282
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 555,
+        "y": 220
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -755,7 +1187,155 @@
     "story": "Sofia paints portraits. \"Who's that?\" Tay asks. \"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\" Huh.",
     "storyPanels": ["Sofia paints portraits. \"Who's that?\" Tay asks.", "\"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\"", "Huh."],
     "events": ["neighbor", "flicker", "speaker"],
-    "challenges": ["neverHide", "underPar", "noEscapes"],
+    "challenges": ["neverHide", "underPar", "noEscapes", "opportunist"],
+    "props": [
+      {
+        "kind": "brush",
+        "x": 230,
+        "y": 580
+      },
+      {
+        "kind": "clipboard",
+        "x": 728,
+        "y": 357
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 9
+      },
+      {
+        "kind": "dinner",
+        "seconds": 14,
+        "point": {
+          "x": 513,
+          "y": 178
+        },
+        "facing": {
+          "x": 510,
+          "y": 220
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 350,
+          "y": 179
+        },
+        "facing": {
+          "x": 430,
+          "y": 139
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "router",
+        "label": "Unplug the router",
+        "hint": "Unplug the router during dinner. The buffering wheel will do the rest.",
+        "cutaway": "?Have you tried turning it back on?? He has not.",
+        "before": "dinner",
+        "when": "tv",
+        "effect": "away",
+        "seconds": 23,
+        "x": 901,
+        "y": 165
+      },
+      {
+        "id": "alarm",
+        "label": "Set the game-night alarm",
+        "hint": "Before bedtime check, set his alarm to ‘game night.’ He’ll go looking for the guys after his shower.",
+        "cutaway": "He heads out with a bag of chips. Game night is next Tuesday.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 24,
+        "x": 708,
+        "y": 446
+      }
+    ],
+    "ally": {
+      "patience": 46,
+      "strengths": [
+        "distract",
+        "stall"
+      ],
+      "distract": {
+        "x": 901,
+        "y": 165
+      },
+      "doorway": {
+        "x": 558,
+        "y": 364
+      },
+      "lines": {
+        "distract": [
+          "Come see what this lighting does to the blue!",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "Wait, the paint’s wet."
+        ],
+        "stall": [
+          "What does this color make you think of?"
+        ],
+        "story": [
+          "My brush jar tipped. Mystery solved."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 240,
+        "y": 610
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 834,
+        "y": 332
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 350,
+        "y": 115
+      },
+      {
+        "kind": "footprints",
+        "trigger": "start",
+        "x": 1195,
+        "y": 163
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1009,7 +1589,149 @@
     "story": "Silk sheets, gold faucets, a chandelier the size of a car. And Tay feels... nothing. Funny how the biggest rooms feel the emptiest.",
     "storyPanels": ["Silk sheets, gold faucets, a chandelier the size of a car.", "And Tay feels... nothing. Funny how the biggest rooms feel the emptiest."],
     "events": ["pizza", "flicker", "pet"],
-    "challenges": ["noEscapes", "dancePerfect"],
+    "challenges": ["noEscapes", "dancePerfect", "opportunist"],
+    "props": [
+      {
+        "kind": "clipboard",
+        "x": 601,
+        "y": 600
+      },
+      {
+        "kind": "toolbox",
+        "x": 888,
+        "y": 226
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 10
+      },
+      {
+        "kind": "dinner",
+        "seconds": 15,
+        "point": {
+          "x": 916,
+          "y": 345
+        },
+        "facing": {
+          "x": 964,
+          "y": 338
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 275,
+          "y": 417
+        },
+        "facing": {
+          "x": 355,
+          "y": 377
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "note",
+        "label": "Leave a delivery note",
+        "hint": "Leave a fake delivery note before bedtime check. He’ll wait for a package after he gets out.",
+        "cutaway": "He is now personally tracking a package that does not exist.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 19,
+        "x": 873,
+        "y": 583
+      },
+      {
+        "id": "alarm",
+        "label": "Set the game-night alarm",
+        "hint": "Before bedtime check, set his alarm to ‘game night.’ He’ll go looking for the guys after his shower.",
+        "cutaway": "He heads out with a bag of chips. Game night is next Tuesday.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 24,
+        "x": 1110,
+        "y": 182
+      }
+    ],
+    "ally": {
+      "patience": 43,
+      "strengths": [
+        "block",
+        "story"
+      ],
+      "distract": {
+        "x": 873,
+        "y": 583
+      },
+      "doorway": {
+        "x": 468,
+        "y": 294
+      },
+      "lines": {
+        "distract": [
+          "Come sign for this before they charge me twice.",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "This hallway is temporarily reserved."
+        ],
+        "stall": [
+          "Is this piano in tune or just rich?"
+        ],
+        "story": [
+          "I dropped an earring. Again."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 640,
+        "y": 630
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 1014,
+        "y": 332
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 260,
+        "y": 495
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1263,7 +1985,155 @@
     "story": "Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\" Rude. Accurate.",
     "storyPanels": ["Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\"", "Rude. Accurate."],
     "events": ["pet", "speaker", "neighbor"],
-    "challenges": ["noThrows", "underPar", "cuddleUnseen"],
+    "challenges": ["noThrows", "underPar", "cuddleUnseen", "opportunist"],
+    "props": [
+      {
+        "kind": "flowers",
+        "x": 603,
+        "y": 647
+      },
+      {
+        "kind": "apron",
+        "x": 350,
+        "y": 228
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 11
+      },
+      {
+        "kind": "dinner",
+        "seconds": 16,
+        "point": {
+          "x": 614,
+          "y": 542
+        },
+        "facing": {
+          "x": 668,
+          "y": 540
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 510,
+          "y": 281
+        },
+        "facing": {
+          "x": 590,
+          "y": 241
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "tea",
+        "label": "Swap in chamomile",
+        "hint": "Swap the energy drink for chamomile before TV time.",
+        "cutaway": "Three sips later, the remote is holding HIM.",
+        "before": "arrival",
+        "when": "tv",
+        "effect": "nap",
+        "seconds": 19,
+        "x": 235,
+        "y": 400
+      },
+      {
+        "id": "note",
+        "label": "Leave a delivery note",
+        "hint": "Leave a fake delivery note before bedtime check. He’ll wait for a package after he gets out.",
+        "cutaway": "He is now personally tracking a package that does not exist.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 19,
+        "x": 764,
+        "y": 474
+      }
+    ],
+    "ally": {
+      "patience": 59,
+      "strengths": [
+        "story",
+        "stall"
+      ],
+      "distract": {
+        "x": 235,
+        "y": 400
+      },
+      "doorway": {
+        "x": 816,
+        "y": 260
+      },
+      "lines": {
+        "distract": [
+          "I need a second opinion on twelve across.",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "One minute. I dropped a page."
+        ],
+        "stall": [
+          "Defend your crossword answer."
+        ],
+        "story": [
+          "It was my bookmark. It’s a very loud book."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 600,
+        "y": 650
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 634,
+        "y": 412
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 435,
+        "y": 310
+      },
+      {
+        "kind": "footprints",
+        "trigger": "start",
+        "x": 300,
+        "y": 73
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1509,7 +2379,155 @@
     "story": "Last party of the season. Somebody says Ryanna will be at the gallery Friday. Tay already knows he's going. He just has to get through tonight.",
     "storyPanels": ["Last party of the season. Somebody says Ryanna will be at the gallery Friday.", "Tay already knows he's going.", "He just has to get through tonight."],
     "events": ["flicker", "speaker", "pizza"],
-    "challenges": ["neverHide", "noEscapes", "dancePerfect"],
+    "challenges": ["neverHide", "noEscapes", "dancePerfect", "opportunist"],
+    "props": [
+      {
+        "kind": "headset",
+        "x": 397,
+        "y": 602
+      },
+      {
+        "kind": "gymBag",
+        "x": 658,
+        "y": 485
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 9
+      },
+      {
+        "kind": "dinner",
+        "seconds": 14,
+        "point": {
+          "x": 643,
+          "y": 513
+        },
+        "facing": {
+          "x": 608,
+          "y": 540
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 808,
+          "y": 403
+        },
+        "facing": {
+          "x": 888,
+          "y": 363
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "bowl",
+        "label": "Fill the pet bowl",
+        "hint": "Fill the pet bowl before TV time. A full bowl buys you quiet during the show.",
+        "cutaway": "The squeaky toy is out. The dinner bowl is in.",
+        "before": "arrival",
+        "when": "tv",
+        "effect": "pet",
+        "seconds": 16,
+        "x": 665,
+        "y": 218
+      },
+      {
+        "id": "note",
+        "label": "Leave a delivery note",
+        "hint": "Leave a fake delivery note before bedtime check. He’ll wait for a package after he gets out.",
+        "cutaway": "He is now personally tracking a package that does not exist.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 19,
+        "x": 1078,
+        "y": 325
+      }
+    ],
+    "ally": {
+      "patience": 48,
+      "strengths": [
+        "stall",
+        "distract"
+      ],
+      "distract": {
+        "x": 665,
+        "y": 218
+      },
+      "doorway": {
+        "x": 590,
+        "y": 348
+      },
+      "lines": {
+        "distract": [
+          "Babe, tell me if this bass sounds weird.",
+          "Hey, come here a second?"
+        ],
+        "block": [
+          "Hold on, cable crossing."
+        ],
+        "stall": [
+          "What song would you open with?"
+        ],
+        "story": [
+          "That was me. Dropped a cable."
+        ],
+        "refuse": [
+          "You’re on your own, Romeo."
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 460,
+        "y": 630
+      },
+      {
+        "kind": "glass",
+        "trigger": "task",
+        "x": 454,
+        "y": 332
+      },
+      {
+        "kind": "jacket",
+        "trigger": "cuddle",
+        "x": 810,
+        "y": 335
+      },
+      {
+        "kind": "footprints",
+        "trigger": "start",
+        "x": 60,
+        "y": 413
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,
@@ -1756,7 +2774,104 @@
     "story": "",
     "storyPanels": ["Friday. Tay makes it to the gallery before he can talk himself out of it.", "Across the room, Ryanna looks up from a painting.", "\"Tay, right?\" For once, he hasn't planned what to say."],
     "events": ["flicker", "speaker", "neighbor"],
-    "challenges": ["noThrows", "noEscapes", "underPar"],
+    "challenges": ["noThrows", "noEscapes", "underPar", "opportunist"],
+    "props": [
+      {
+        "kind": "flowers",
+        "x": 280,
+        "y": 599
+      },
+      {
+        "kind": "toolbox",
+        "x": 560,
+        "y": 260
+      }
+    ],
+    "timeline": [
+      {
+        "kind": "arrival",
+        "seconds": 10
+      },
+      {
+        "kind": "dinner",
+        "seconds": 15,
+        "point": {
+          "x": 698,
+          "y": 383
+        },
+        "facing": {
+          "x": 715,
+          "y": 445
+        }
+      },
+      {
+        "kind": "tv",
+        "seconds": 22,
+        "point": {
+          "x": 414,
+          "y": 250
+        },
+        "facing": {
+          "x": 494,
+          "y": 210
+        }
+      },
+      {
+        "kind": "shower",
+        "seconds": 20
+      },
+      {
+        "kind": "check",
+        "seconds": 19
+      },
+      {
+        "kind": "patrol",
+        "seconds": 18
+      }
+    ],
+    "opportunities": [
+      {
+        "id": "router",
+        "label": "Unplug the router",
+        "hint": "Unplug the router during dinner. The buffering wheel will do the rest.",
+        "cutaway": "?Have you tried turning it back on?? He has not.",
+        "before": "dinner",
+        "when": "tv",
+        "effect": "away",
+        "seconds": 23,
+        "x": 669,
+        "y": 166
+      },
+      {
+        "id": "alarm",
+        "label": "Set the game-night alarm",
+        "hint": "Before bedtime check, set his alarm to ‘game night.’ He’ll go looking for the guys after his shower.",
+        "cutaway": "He heads out with a bag of chips. Game night is next Tuesday.",
+        "before": "tv",
+        "when": "check",
+        "effect": "away",
+        "seconds": 24,
+        "x": 986,
+        "y": 515
+      }
+    ],
+    "evidence": [
+      {
+        "kind": "shoes",
+        "trigger": "start",
+        "x": 290,
+        "y": 630
+      },
+      {
+        "kind": "phone",
+        "trigger": "buzz"
+      },
+      {
+        "kind": "cologne",
+        "trigger": "trail",
+        "lifetime": 24000
+      }
+    ],
     "room": {
       "width": 1280,
       "height": 720,

@@ -7,8 +7,9 @@ import { menuFocus } from '../ui/menuFocus';
 import { openChild } from '../ui/menuParent';
 import { settings } from '../systems/settings';
 import { bindingFromEvent } from '../ui/playerKeys';
+import { mobilePanel } from '../ui/mobileMenus';
 
-interface PhoneInit { parent?: 'StageSelect' | 'Room'; overlays?: string[]; inbox?: boolean; message?: number }
+interface PhoneInit { parent?: 'StageSelect' | 'Room'; overlays?: string[]; inbox?: boolean; message?: number; hints?: string[]; from?: string; tips?: boolean }
 
 export class PhoneScene extends Phaser.Scene {
   constructor() { super('Phone'); }
@@ -54,13 +55,24 @@ export class PhoneScene extends Phaser.Scene {
       this.scene.start('StageSelect');
     };
     const inbox = () => this.scene.restart({ ...data, inbox: true, message: 0 });
-    const home = () => this.scene.restart({ ...data, inbox: false });
+    const home = () => this.scene.restart({ ...data, inbox: false, tips: false });
     const all = availableMessages(clearedRooms(save)).reverse();
 
+    if (data.tips) {
+      mobilePanel(this, () => `${data.from ?? ''}\n${data.hints?.join('\n\n') ?? ''}`);
+      headline('TONIGHT’S TEXTS');
+      this.add.text(x - 188, 190, data.from ?? '', { fontFamily: fonts.family, fontSize: '26px', color: hex(colors.gold) });
+      this.add.text(x - 188, 240, data.hints?.join('\n\n') ?? '', {
+        fontFamily: fonts.family, fontSize: '24px', color: '#f5e7fa', wordWrap: { width: 376 }, lineSpacing: 4,
+      });
+      menuFocus(this, [{ card: sceneButton(this, x, 590, 194, 'Home · Esc', home), run: home }], 1, home);
+      return;
+    }
     if (data.inbox) {
       headline('MESSAGES');
       const index = data.message ?? 0;
       const message = all[index];
+      mobilePanel(this, () => message ? `${message.from}\n${message.text}\n\n${index + 1} of ${all.length}` : 'Your inbox is quiet. Clear a room to get your first text.');
       if (message && !save.readMessages.includes(message.id)) {
         save.readMessages.push(message.id);
         writeSave(save);
@@ -100,7 +112,12 @@ export class PhoneScene extends Phaser.Scene {
     const actions = apps.map((app, i) => ({
       ...app, card: sceneButton(this, x + (i % 2 === 0 ? -106 : 106), 209 + Math.floor(i / 2) * 92, 193, app.label, app.run, 65),
     }));
-    menuFocus(this, [...actions, { card: sceneButton(this, x + 106, 485, 193, 'Close · Esc', close, 65), run: close }], 2, close);
+    actions.push({ label: 'Close', card: sceneButton(this, x + 106, 485, 193, 'Close · Esc', close, 65), run: close });
+    if (data.hints?.length) {
+      const tips = () => this.scene.restart({ ...data, tips: true });
+      actions.push({ label: 'Tonight’s texts', card: sceneButton(this, x, 574, 405, 'Tonight’s texts', tips, 65), run: tips });
+    }
+    menuFocus(this, actions, 2, close);
 
   }
 }

@@ -1,0 +1,279 @@
+{
+  "profiles": {
+    "default": {
+      "default": 0.58,
+      "props": {
+        "flowers": 0.78,
+        "clipboard": 0.7
+      },
+      "question": {
+        "prompt": "So, {role}. Who asked you to drop by?",
+        "right": "She booked the visit.",
+        "wrong": [
+          "Your neighbor’s parrot.",
+          "A fortune cookie."
+        ]
+      },
+      "success": "Fine. If you see my keys, pretend you didn’t."
+    },
+    "lazy": {
+      "default": 0.66,
+      "props": {
+        "apron": 0.97,
+        "pizza": 0.99,
+        "toolbox": 0.75
+      },
+      "question": {
+        "prompt": "Can this be handled without me getting off the couch?",
+        "right": "Sure. I can take it from here.",
+        "wrong": [
+          "Get up and do ten laps.",
+          "First, carry me around the room."
+        ]
+      },
+      "success": "Great. Put it on the other side of the remote."
+    },
+    "gym": {
+      "default": 0.49,
+      "props": {
+        "gymBag": 0.99,
+        "apron": 0.76
+      },
+      "question": {
+        "prompt": "You ever skip leg day?",
+        "right": "I schedule recovery days.",
+        "wrong": [
+          "I skip the legs themselves.",
+          "Only every leg day."
+        ]
+      },
+      "success": "Respect. Don’t forget to hydrate."
+    },
+    "paranoid": {
+      "default": 0.41,
+      "props": {
+        "toolbox": 0.68,
+        "flowers": 0.65
+      },
+      "question": {
+        "prompt": "Did anyone give you a key?",
+        "right": "No, I knocked and she let me in.",
+        "wrong": [
+          "I have keys to all your rooms.",
+          "I came down the chimney."
+        ]
+      },
+      "success": "Okay. I’m still checking the coat rack."
+    },
+    "detective": {
+      "default": 0.24,
+      "props": {
+        "brush": 0.48,
+        "clipboard": 0.33
+      },
+      "question": {
+        "prompt": "What should match the name on the appointment?",
+        "right": "The name on my work order.",
+        "wrong": [
+          "The day on your calendar.",
+          "The room number on my invoice."
+        ]
+      },
+      "success": "Your story checks out. That is deeply inconvenient."
+    },
+    "security": {
+      "default": 0.31,
+      "props": {
+        "clipboard": 0.68,
+        "toolbox": 0.54
+      },
+      "question": {
+        "prompt": "What happens after you finish the visit?",
+        "right": "I check out with the person who booked it.",
+        "wrong": [
+          "I copy the door code into my notes.",
+          "I leave the service door propped open."
+        ]
+      },
+      "success": "All right. I’ll strike “unaccounted-for clipboard” from the log."
+    },
+    "early": {
+      "default": 0.6,
+      "props": {
+        "flowers": 0.84,
+        "apron": 0.82
+      },
+      "question": {
+        "prompt": "Will this be done before my alarm goes off?",
+        "right": "I can wrap up before then.",
+        "wrong": [
+          "I’ll ring the doorbell at dawn.",
+          "Let’s make the alarm louder."
+        ]
+      },
+      "success": "Good. I’m already late for sleep."
+    },
+    "jealous": {
+      "default": 0.36,
+      "props": {
+        "headset": 0.72,
+        "gymBag": 0.2
+      },
+      "question": {
+        "prompt": "Did she book you for anything else?",
+        "right": "Just this appointment.",
+        "wrong": [
+          "Ask me after our anniversary.",
+          "We have matching jackets."
+        ]
+      },
+      "success": "Fine. I’m keeping an eye on that calendar."
+    }
+  },
+  "questions": {
+    "apron": [
+      {
+        "prompt": "Chef, huh? What goes in an omelet first?",
+        "right": "Beaten eggs.",
+        "wrong": [
+          "Frozen chips.",
+          "A whole lemon."
+        ]
+      },
+      {
+        "prompt": "How do you fix a salty soup?",
+        "right": "Add unsalted stock.",
+        "wrong": [
+          "Reduce it until it’s thicker.",
+          "Add a splash of soy sauce."
+        ]
+      }
+    ],
+    "toolbox": [
+      {
+        "prompt": "Plumber, huh? What’s a P-trap for?",
+        "right": "Water in the bend keeps sewer odors out.",
+        "wrong": [
+          "It catches hair before the stopper.",
+          "It regulates the faucet pressure."
+        ]
+      },
+      {
+        "prompt": "What do you do before replacing a leaking supply line?",
+        "right": "Shut off the water.",
+        "wrong": [
+          "Open the line at full pressure.",
+          "Turn the water heater temperature up."
+        ]
+      }
+    ],
+    "gymBag": [
+      {
+        "prompt": "Trainer, huh? How should a beginner warm up?",
+        "right": "Start with easy movement.",
+        "wrong": [
+          "Start with a maximum lift.",
+          "Hold your breath until you sweat."
+        ]
+      },
+      {
+        "prompt": "When should you add weight?",
+        "right": "After you can do the reps with good form.",
+        "wrong": [
+          "When your form starts to break.",
+          "Whenever you feel a sharp pain."
+        ]
+      }
+    ],
+    "clipboard": [
+      {
+        "prompt": "Inspector, huh? What do you record on a site visit?",
+        "right": "The condition and location of each issue.",
+        "wrong": [
+          "The color of everyone’s shoes.",
+          "Only what can be fixed today."
+        ]
+      },
+      {
+        "prompt": "You find a blocked exit. What do you report?",
+        "right": "A safety issue that needs clearing.",
+        "wrong": [
+          "A useful storage upgrade.",
+          "A minor cosmetic defect."
+        ]
+      }
+    ],
+    "pizza": [
+      {
+        "prompt": "Delivery? How do I keep the bottom from getting soggy?",
+        "right": "Let steam escape from the box.",
+        "wrong": [
+          "Wrap the box in a wet towel.",
+          "Put it on a cold puddle."
+        ]
+      },
+      {
+        "prompt": "What do you verify before handing over the box?",
+        "right": "The address and order.",
+        "wrong": [
+          "The oven temperature back at the shop.",
+          "The customer’s preferred music."
+        ]
+      }
+    ],
+    "brush": [
+      {
+        "prompt": "Art tutor? What colors make orange?",
+        "right": "Red and yellow.",
+        "wrong": [
+          "Red and blue.",
+          "Blue and yellow."
+        ]
+      },
+      {
+        "prompt": "What should you do between watercolor washes for a sharp edge?",
+        "right": "Let the first wash dry.",
+        "wrong": [
+          "Rewet the first wash.",
+          "Tilt the wet paper so they run together."
+        ]
+      }
+    ],
+    "headset": [
+      {
+        "prompt": "DJ? What does BPM stand for?",
+        "right": "Beats per minute.",
+        "wrong": [
+          "Bass per mix.",
+          "Bars per melody."
+        ]
+      },
+      {
+        "prompt": "What helps two tracks blend rhythmically?",
+        "right": "Line up the beats and match the tempos.",
+        "wrong": [
+          "Match the track lengths.",
+          "Put both faders at the same height."
+        ]
+      }
+    ],
+    "flowers": [
+      {
+        "prompt": "Florist? How do you prep stems for a vase?",
+        "right": "Trim the ends and remove submerged leaves.",
+        "wrong": [
+          "Leave all the leaves underwater.",
+          "Seal the ends with tape."
+        ]
+      },
+      {
+        "prompt": "What keeps cut flowers fresher?",
+        "right": "Clean water and a cool spot.",
+        "wrong": [
+          "A sunny radiator.",
+          "A warm windowsill next to ripe fruit."
+        ]
+      }
+    ]
+  }
+}

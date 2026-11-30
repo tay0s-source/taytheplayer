@@ -5,6 +5,7 @@ export const challenges = {
   noEscapes: { title: 'No escapes', cash: 30 },
   dancePerfect: { title: 'Dance perfect', cash: 55 },
   cuddleUnseen: { title: 'Cuddle unseen', cash: 45 },
+  opportunist: { title: 'Opportunist', cash: 55 },
 } as const;
 
 export type Challenge = keyof typeof challenges;
@@ -17,6 +18,7 @@ export interface AttemptStats {
   dancePerfect: boolean;
   cuddleCompleted: boolean;
   cuddleSeen: boolean;
+  opportunist?: boolean;
 }
 
 export function completedChallenges(ids: readonly Challenge[], s: AttemptStats): Challenge[] {
@@ -24,11 +26,13 @@ export function completedChallenges(ids: readonly Challenge[], s: AttemptStats):
     neverHide: s.hides === 0, noThrows: s.throws === 0, underPar: s.timeSec < s.parSec,
     noEscapes: s.escapes === 0, dancePerfect: s.dancePerfect,
     cuddleUnseen: s.cuddleCompleted && !s.cuddleSeen,
+    opportunist: s.opportunist === true,
   };
   return [...new Set(ids)].filter((id) => met[id]);
 }
 
 export const achievements = {
+  opportunist: { title: 'Opportunist', detail: 'Use every opportunity in one campaign room and clear it.' },
   wingman: { title: 'Two to Tango', detail: 'Clear a room with Dre as your wingman.' },
   rooftop: { title: 'First Light', detail: 'Earn 3 stars in each room and reach the good ending with Ryanna.' },
   smoothOperator: { title: 'Smooth Operator', detail: 'Earn 3 stars on every room stage in one difficulty.' },

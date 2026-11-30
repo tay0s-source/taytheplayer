@@ -51,6 +51,7 @@ function meterTexture(scene: Phaser.Scene, color: number) {
 }
 
 export class Hud {
+  private readonly desktop: Phaser.GameObjects.Container;
   private readonly detection: ReturnType<typeof meter>;
   private readonly charm: ReturnType<typeof meter>;
   private readonly charmText: Phaser.GameObjects.Text;
@@ -76,6 +77,7 @@ export class Hud {
 
   constructor(private scene: Phaser.Scene) {
     const { width: W, height: H } = scene.scale;
+    const start = scene.children.list.length;
     const style = { fontFamily: fonts.family, fontSize: '16px', color: '#f4e9ff' };
     const label = (x: number, y: number, text: string, color = '#f4e9ff') => {
       const node = scene.add.text(x, y, text, { ...style, color }).setOrigin(0, 0.5).setDepth(31);
@@ -101,6 +103,7 @@ export class Hud {
     this.throws = label(147, H - 23, '', hex(colors.gold));
     this.status = label(221, H - 23, '');
     this.controls = label(W - 38, H - 23, '', '#dbc7f4').setOrigin(1, 0.5);
+    this.desktop = scene.add.container(0, 0, scene.children.list.slice(start)).setDepth(30);
 
     const call = glass(scene, 0, 0, 248, 41, colors.gold, 12, true);
     const callIcon = icon(scene, 'phone', -103, 0, colors.gold, 24);
@@ -123,7 +126,10 @@ export class Hud {
   }
 
   updatePreferences(touch: boolean) {
-    this.controls.setVisible(!touch);
+    this.desktop.setVisible(!touch);
+    this.banner.setVisible(!touch);
+    this.eventToast.setVisible(!touch);
+    this.map?.view.setY(touch ? 92 : 0);
     if (this.bindings !== settings.bindings) {
       this.bindings = settings.bindings;
       const b = this.bindings;
@@ -148,19 +154,20 @@ export class Hud {
     }
   }
 
-  private map?: { dots: Phaser.GameObjects.Graphics; x: number; y: number; s: number; w: number; h: number };
+  private map?: { view: Phaser.GameObjects.Container; dots: Phaser.GameObjects.Graphics; x: number; y: number; s: number; w: number; h: number };
 
   initMinimap(room: { width: number; height: number }, rects: Rect[], exits: Vec[]) {
     const s = 0.116, w = room.width * s, h = room.height * s;
     const x = this.scene.scale.width / 2 - w / 2, y = 18;
-    glass(this.scene, x + w / 2, y + h / 2, Math.ceil(w) + 12, Math.ceil(h) + 12, colors.purple, 10).setDepth(30);
+    const bezel = glass(this.scene, x + w / 2, y + h / 2, Math.ceil(w) + 12, Math.ceil(h) + 12, colors.purple, 10);
     const bg = this.scene.add.graphics().setDepth(30);
     bg.fillStyle(0x130f29).fillRoundedRect(x, y, w, h, 5);
     bg.fillStyle(0x7a679d, 0.69);
     rects.forEach((r) => bg.fillRect(x + r.x * s, y + r.y * s, Math.max(1, r.w * s), Math.max(1, r.h * s)));
     bg.fillStyle(colors.gold);
     exits.forEach((e) => bg.fillCircle(x + e.x * s, y + e.y * s, 2.4));
-    this.map = { dots: this.scene.add.graphics().setDepth(31), x, y, s, w, h };
+    const dots = this.scene.add.graphics();
+    this.map = { view: this.scene.add.container(0, 0, [bezel, bg, dots]).setDepth(30), dots, x, y, s, w, h };
   }
 
   updateMinimap(view: Phaser.Geom.Rectangle, people: { x: number; y: number; color: number; r?: number; hidden?: boolean }[]) {
@@ -180,10 +187,11 @@ export class Hud {
 
   setOutfit(key: string, name: string) {
     const x = this.scene.scale.width - 286, y = 69;
-    this.scene.add.image(x, y, key, firstFrame).setDisplaySize(25, 25).setDepth(31);
+    this.desktop.add(this.scene.add.image(x, y, key, firstFrame).setDisplaySize(25, 25));
     const text = this.scene.add.text(x + 16, y, name, { fontFamily: fonts.family, fontSize: settings.largeText ? '17px' : '14px', color: '#e4d4fb' })
       .setOrigin(0, 0.5).setDepth(31);
     this.labels.push({ text, size: 14 });
+    this.desktop.add(text);
   }
 
   setCharm(value: number, name: string) {
@@ -199,6 +207,7 @@ export class Hud {
 
   setStyle(score: number) { this.style.setText('STYLE  ' + score); }
   setPhone(buzzing: boolean) { this.phone.setVisible(buzzing); }
+  get notice() { return this.banner.alpha > 0 ? this.banner.text : this.eventToast.alpha > 0 ? this.eventText.text : ''; }
 
   flash(text: string, color: number = colors.magenta, hold = 1400) {
     this.scene.tweens.killTweensOf(this.banner);

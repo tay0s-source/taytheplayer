@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { mobilePanel } from '../ui/mobileMenus';
 import { shakeEnabled } from '../systems/settings';
 import { sfx } from '../systems/audio';
 import bluffs from '../data/bluffs.json';
@@ -102,6 +103,7 @@ export class EscapeScene extends Phaser.Scene {
     if (shakeEnabled()) this.cameras.main.shake(250, 0.01);
     sfx.play('caught');
     this.showMenu();
+    mobilePanel(this, () => `${this.title.text}\n${this.sub.text}`);
   }
 
   private setOptions(opts: { label: string; run: () => void }[]) {

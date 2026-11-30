@@ -11,6 +11,7 @@ const hints = {
   hiding: () => `${keyLabel(settings.bindings.use)} / A or tap Use to hide. More stars mean a safer spot.`,
   cuddle: () => 'At 50% charm, use the bed to invite her to cuddle. Watch for creaks!',
   arrival: 'He’s home! Stay clear of his vision cone.',
+  ally: () => `${keyLabel(settings.bindings.ally)} / RB or tap Ask her when you need cover.`,
   suspicious: 'Suspicious! Break line of sight and keep quiet.',
   lamp: 'Use a lamp to switch it off and blend into the dark.',
   throw: () => `${keyLabel(settings.bindings.throw)} / Y or tap Throw to toss a distraction in the direction you face.`,

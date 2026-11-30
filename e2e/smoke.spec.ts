@@ -241,7 +241,7 @@ test.describe('touch gameplay', () => {
     await active('Room');
     await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').touch.visible);
 
-    await tap(1208, 516);
+    await page.getByRole('button', { name: 'Run', exact: true }).tap();
     await startTouch(170, 560);
     await page.waitForFunction(() => {
       const room = (window as any).__game.scene.getScene('Room');
@@ -250,24 +250,24 @@ test.describe('touch gameplay', () => {
     await endTouch();
     await page.waitForFunction(() => !(window as any).__game.scene.getScene('Room').tay.moving);
 
-    await tap(980, 516);
+    await page.getByRole('button', { name: 'Pause', exact: true }).tap();
     await active('Pause');
-    await tap(640, 412);
+    await page.getByRole('button', { name: 'Settings', exact: true }).tap();
     await active('Settings');
-    await tap(640, 492); // large text
+    await page.getByRole('button', { name: 'Text size Normal' }).tap();
     const settingsTitle = (title: string) => page.waitForFunction((text) => (window as any).__game.scene.getScene('Settings')
       .children.list.some((child: any) => child.text === text), title);
-    await tap(640, 590); // key bindings
+    await page.getByRole('button', { name: 'Key bindings', exact: true }).tap();
     await settingsTitle('KEY BINDINGS');
-    await tap(640, 418); // Use in the expanded key bindings menu
+    await page.getByRole('button', { name: 'Use' , exact: true }).tap();
     await settingsTitle('USE');
-    await tap(400, 341); // R
+    await page.getByRole('button', { name: 'R', exact: true }).tap();
     await settingsTitle('KEY BINDINGS');
-    await tap(640, 663); // back from key bindings
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
     await settingsTitle('SETTINGS');
-    await tap(640, 639); // back
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
     await active('Pause');
-    await tap(640, 304);
+    await page.getByRole('button', { name: 'Resume', exact: true }).tap();
     await active('Room');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taytheplayer.settings')!)))
       .toMatchObject({ largeText: true, bindings: { use: 'R' } });
@@ -277,7 +277,7 @@ test.describe('touch gameplay', () => {
       room.husband.arriveAt = 1e12;
       room.tay.body.reset(room.woman.x, room.woman.y + 60);
     });
-    await tap(1208, 600);
+    await page.getByRole('button', { name: 'Talk', exact: true }).tap();
     await active('Dialogue');
     const top = await page.evaluate(() => (window as any).__game.scene.getScene('Dialogue').panelY);
     await tap(640, top + 78);

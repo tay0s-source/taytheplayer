@@ -24,6 +24,11 @@ const husbands = {
 } as const;
 export type HusbandLook = keyof typeof husbands;
 
+export function husbandPalette(look: HusbandLook = 'tank') {
+  const [outfit, accent, skin] = husbands[look];
+  return { outfit, accent, skin, hair: '#261821' };
+}
+
 const motions: Record<Gait, { steps: number[]; rate: number }> = {
   idle: { steps: [0, 0], rate: 2 }, walk: { steps: [-4, 0, 4, 0], rate: 9 },
   run: { steps: [-7, 1, 7, -1], rate: 13 }, sneak: { steps: [-3, 0, 3, 0], rate: 7 },

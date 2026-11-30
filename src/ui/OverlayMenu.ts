@@ -2,17 +2,23 @@ import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
 import { colors, fonts } from './theme';
 import { glass, menuCard } from './menuArt';
+import { mobilePanel, mobileSlider } from './mobileMenus';
 
-interface Item { label: () => string; choose: (direction: number) => void; enterOnly?: boolean }
+interface Item {
+  label: () => string;
+  choose: (direction: number) => void;
+  enterOnly?: boolean;
+  slider?: { label: string; value(): number; set(value: number): void };
+}
 
 export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], back: () => void, message?: string, initial = 0) {
   const { width, height } = scene.scale;
   const x = width / 2, y = height / 2;
-  const stride = items.length > 8 ? 49 : 54;
+  const stride = items.length > 12 ? 40 : items.length > 8 ? 49 : 54;
   const panelHeight = Math.max(message ? 304 : 352, (message ? 170 : 120) + (items.length - 1) * stride + 53);
   const top = y - panelHeight / 2;
   scene.add.rectangle(x, y, width, height, 0x050518, 0.56).setInteractive();
-  glass(scene, x, y, 520, panelHeight, colors.magenta, 18, true);
+  glass(scene, x, y, message ? 700 : 520, panelHeight, colors.magenta, 18, true);
   scene.add.text(x, top + 52, title.toUpperCase(), { fontFamily: fonts.display, fontSize: '32px', color: '#ffe4d3' }).setOrigin(0.5);
   scene.add.rectangle(x, top + 80, 77, 2, colors.magenta);
   if (message) {
@@ -20,11 +26,14 @@ export function overlayMenu(scene: Phaser.Scene, title: string, items: Item[], b
   }
   let selected = initial;
   const rows = items.map((_, i) => {
-    const row = menuCard(scene, x, top + (message ? 170 : 120) + i * stride, 408, 43, { fontSize: 21, accent: colors.gold });
+    const row = menuCard(scene, x, top + (message ? 170 : 120) + i * stride, 408, Math.min(43, stride - 4), { fontSize: 21, accent: colors.gold });
     row.group.on('pointerover', () => { selected = i; paint(); })
       .on('pointerdown', () => { selected = i; choose(1); });
+    const slider = items[i].slider;
+    if (slider) mobileSlider(scene, row.group, slider.label, slider.value, (value) => { slider.set(value); paint(); });
     return row;
   });
+  mobilePanel(scene, () => [title, message].filter(Boolean).join('\n'));
   function paint() {
     rows.forEach((row, i) => { row.text.setText(items[i].label()); row.select(i === selected); });
   }

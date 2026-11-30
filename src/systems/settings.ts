@@ -1,14 +1,17 @@
 import { parseDifficulty, type Difficulty } from './difficulty';
 
+export const graphicsModes = ['Auto', 'High', 'Low'] as const;
+
 const KEY = 'taytheplayer.settings';
 export const defaultBindings = {
   up: 'W', left: 'A', down: 'S', right: 'D', run: 'SHIFT', sneak: 'C',
-  use: 'E', throw: 'Q', phone: 'P', pause: 'ESC', hub: 'F',
+  use: 'E', throw: 'Q', phone: 'P', pause: 'ESC', hub: 'F', ally: 'G', drop: 'R',
 } as const;
 export type Action = keyof typeof defaultBindings;
 export const actionLabels: Record<Action, string> = {
   up: 'Move up', left: 'Move left', down: 'Move down', right: 'Move right',
   run: 'Run', sneak: 'Sneak', use: 'Use', throw: 'Throw', phone: 'Silence phone', pause: 'Pause', hub: 'Phone hub',
+  ally: 'Ask her', drop: 'Drop prop',
 };
 export const bindableKeys = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'0123456789',
   'UP', 'LEFT', 'DOWN', 'RIGHT', 'SHIFT', 'CTRL', 'SPACE', 'ESC'] as const;
@@ -18,6 +21,7 @@ export const keyLabel = (key: string) =>
 const defaults = {
   music: 1, sfx: 1, shake: true, difficulty: 'Normal' as Difficulty,
   touch: false, colorblind: false, largeText: false, reducedMotion: false,
+  graphics: 'Auto' as typeof graphicsModes[number],
   bindings: { ...defaultBindings } as Record<Action, string>,
 };
 export type Settings = typeof defaults;
@@ -30,9 +34,10 @@ function load(): Settings {
     for (const action of Object.keys(bindings) as Action[]) {
       if ((bindableKeys as readonly string[]).includes(saved.bindings?.[action])) bindings[action] = saved.bindings[action];
     }
-    if (saved.bindings?.hub === undefined) {
-      const assigned = Object.entries(bindings).filter(([action]) => action !== 'hub').map(([, key]) => key);
-      if (assigned.includes(bindings.hub)) bindings.hub = bindableKeys.find((key) => !assigned.includes(key))!;
+    for (const action of ['hub', 'ally', 'drop'] as const) {
+      if (saved.bindings?.[action] !== undefined) continue;
+      const assigned = Object.entries(bindings).filter(([id]) => id !== action).map(([, key]) => key);
+      if (assigned.includes(bindings[action])) bindings[action] = bindableKeys.find((key) => !assigned.includes(key))!;
     }
     return {
       music: Number.isFinite(saved.music) ? volume(saved.music) : defaults.music,
@@ -41,6 +46,7 @@ function load(): Settings {
       difficulty: parseDifficulty(saved.difficulty), touch: saved.touch === true,
       colorblind: saved.colorblind === true, largeText: saved.largeText === true,
       reducedMotion: saved.reducedMotion === true, bindings,
+      graphics: graphicsModes.includes(saved.graphics) ? saved.graphics : defaults.graphics,
     };
   } catch {
     return { ...defaults };

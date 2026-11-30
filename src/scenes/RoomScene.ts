@@ -18,7 +18,7 @@ import { RoomFx, floatLabel } from '../ui/fx';
 import { icon } from '../ui/icons';
 import { tayBust, womanBust, type BustStyle } from '../ui/portraits';
 import { NightLighting } from '../ui/lighting';
-import { animateCharacter, firstFrame, makeWomanArt } from '../ui/characterArt';
+import { animateCharacter, firstFrame, husbandPalette, makeWomanArt } from '../ui/characterArt';
 import { colors, fonts, hex } from '../ui/theme';
 import type { DialogueInit } from './DialogueScene';
 import type { ResultsInit } from './ResultsScene';
@@ -45,6 +45,10 @@ import { dailyStage, recordDaily, type DailyChallenge } from '../systems/daily';
 import { unreadMessages } from '../systems/messages';
 import { sceneButton } from '../ui/sceneButton';
 import { Dre } from '../entities/Dre';
+import { NightRoom } from '../systems/NightRoom';
+import { AllyMenu } from '../ui/AllyMenu';
+import { NightHud } from '../ui/NightHud';
+import type { CoverAction } from '../systems/ally';
 
 export interface RoomInit { stageId?: string; seed?: number; daily?: DailyChallenge; wingman?: boolean }
 
@@ -117,6 +121,9 @@ export class RoomScene extends Phaser.Scene {
   private sneezeReady = 0;
   private thunder = { flash: false, masksNoise: false };
   private phoneButton!: ReturnType<typeof sceneButton>;
+  private night!: NightRoom;
+  private nightHud!: NightHud;
+  private allyMenu?: AllyMenu;
 
   constructor() { super('Room'); }
 
@@ -209,6 +216,8 @@ export class RoomScene extends Phaser.Scene {
       weather: this.stage.weather, stormFlash: () => this.thunder.flash, thunderMasks: () => this.thunder.masksNoise,
       onCaught: (why) => this.caught(why),
       onSearchOccupied: (spot) => this.checkBreath(spot),
+      onDisguise: () => this.night.canDisguise(this.nightBusy),
+      onBluffClose: () => this.night.bluff(this.nightBusy),
       onArrive: () => {
         sfx.play('arrive');
         if (!settings.reducedMotion) this.roomCamera.peek();
@@ -219,12 +228,38 @@ export class RoomScene extends Phaser.Scene {
       },
     }, this.mode);
     this.physics.add.collider(this.husband, built.solids);
+    this.night = new NightRoom(this, this.stage, this.mode, nav, this.tay, this.woman, this.husband, this.perks.includes('cologne'), {
+      message: (message) => this.hud.flash(message, colors.teal, 1400),
+      line: (point, line) => this.floatText(point.x, point.y - 41, line, colors.teal),
+      noise: (point, radius) => this.emitNoise(point, radius),
+      cutaway: (line) => this.showOpportunity(line),
+      quietPet: () => this.randomEvents.quietPet(),
+      bluff: (_prop, convo, end) => {
+        let correct = 0;
+        if (this.stage.reach) this.bluffs++;
+        this.closeAlly();
+        this.talking = true;
+        this.tay.locked = true;
+        this.scene.launch('Dialogue', {
+          speaker: `${this.husband.cfg.name} · Bluff`, convo, tay: this.tayBust,
+          top: this.tay.y > this.cameras.main.worldView.centerY,
+          portrait: husbandPalette(this.husband.cfg.look),
+          onChoice: (choice) => { correct += choice.charm; },
+          onEnd: (finished) => {
+            this.talking = this.tay.locked = false;
+            end(correct, finished);
+          },
+        } satisfies DialogueInit);
+      },
+    });
 
     this.lighting.update(this.tay, this.husband);
     const indicators = this.roomCamera.ui(() => {
       this.hud = new Hud(this);
-      this.phoneButton = sceneButton(this, 818, 48, 172, 'Phone · F', () => this.openPhone(), 40);
-      this.phoneButton.group.setDepth(35);
+      this.nightHud = new NightHud(this, !!this.night.patience);
+      this.allyMenu = this.night.patience ? new AllyMenu(this, (action) => this.chooseCover(action), () => this.closeAlly()) : undefined;
+      this.phoneButton = sceneButton(this, 869, 48, 172, 'Phone · F', () => this.openPhone(), 40);
+      this.phoneButton.group.setDepth(35).setData('mobileHidden', true);
       this.refreshPhoneBadge();
       if (this.dre) this.add.text(31, 100, 'DRE   IJKL · U knock · O talk / sneeze', {
         fontFamily: fonts.family, fontSize: '16px', color: '#c4ffeb', backgroundColor: '#141835', padding: { x: 8, y: 4 },
@@ -235,6 +270,8 @@ export class RoomScene extends Phaser.Scene {
       this.touch = new TouchControls(this, {
         use: () => this.interact(), throw: () => this.throwDistraction(),
         phone: () => this.phone.silence(), pause: () => this.openPause(),
+        hub: () => this.openPhone(), ask: this.allyMenu && (() => this.openAlly()),
+        drop: () => this.dropProp(), zoom: () => this.roomCamera.toggleWide(),
       });
       this.tutorial = this.stage.id === 'stage1' ? new TutorialToast(this) : undefined;
       return { husband: new EdgeIndicator(this, this.husband.texture.key), woman: new EdgeIndicator(this, this.woman.texture.key) };
@@ -246,7 +283,7 @@ export class RoomScene extends Phaser.Scene {
         if (kind === 'pizza' || kind === 'neighbor') sfx.play('knock');
         this.roomCamera.ui(() => this.hud.event(roomEvents[kind].title, roomEvents[kind].icon));
       },
-      (point, radius) => { sfx.play('bark'); this.floatText(point.x, point.y - 20, 'Woof!', colors.gold); this.emitNoise(point, radius); },
+      (point, radius) => { sfx.play('bark'); this.floatText(point.x, point.y - 20, 'Woof!', colors.gold); this.emitNoise(point, radius, false, false); },
       data.daily?.seed ?? data.seed ?? Phaser.Math.Between(0, 0x7fffffff), arrival, !!data.daily);
     this.roomCamera.follow(this.tay, (view) => {
       const husband = indicators.husband.update(view, this.husband, !this.husband.offMap, this.husband.level);
@@ -266,6 +303,7 @@ export class RoomScene extends Phaser.Scene {
         kiss: (at) => this.effects.heartBurst(at, 8),
         creak: (at, radius) => this.emitNoise(at, radius),
         cutaway: () => {
+          this.night.spawn('cuddle', this.tay);
           if (data.daily) return;
           const current = loadSave();
           if (!current.gallery.cuddles.includes(this.stage.id)) {
@@ -292,8 +330,19 @@ export class RoomScene extends Phaser.Scene {
     kb.on('keydown', (event: KeyboardEvent) => {
       if (event.repeat) return;
       const key = bindingFromEvent(event);
+      if (this.allyMenu?.visible) {
+        event.stopPropagation();
+        if (key === settings.bindings.pause || key === settings.bindings.ally) this.closeAlly();
+        else if (key === 'UP' || key === 'DOWN') this.allyMenu.move(key === 'UP' ? -2 : 2);
+        else if (key === 'LEFT' || key === 'RIGHT') this.allyMenu.move(key === 'LEFT' ? -1 : 1);
+        else if (key === 'ENTER' || key === settings.bindings.use) this.allyMenu.pick();
+        else if (/^[1-4]$/.test(key)) this.allyMenu.pick(Number(key) - 1);
+        return;
+      }
       if (this.dre && (key === 'U' || key === 'O')) return this.wingmanAction(key === 'U');
       const bindings = settings.bindings;
+      if (key === bindings.ally) return this.openAlly();
+      if (key === bindings.drop) return this.dropProp();
       if (key === bindings.hub) return this.openPhone();
       if (key === bindings.use) this.interact();
       if (key === bindings.throw) this.throwDistraction();
@@ -312,6 +361,14 @@ export class RoomScene extends Phaser.Scene {
         if (btn.index === 2 || btn.index === 3) this.wingmanAction(btn.index === 2);
         return;
       }
+      if (this.allyMenu?.visible) {
+        if (btn.index === 0) this.allyMenu.pick();
+        if (btn.index === 1 || btn.index === 5 || btn.index === 9) this.closeAlly();
+        if (btn.index >= 12 && btn.index <= 15) this.allyMenu.move([-2, 2, -1, 1][btn.index - 12]);
+        return;
+      }
+      if (btn.index === 5) this.openAlly();
+      if (btn.index === 10) this.dropProp();
       if (btn.index === 8) this.openPhone();
       if (btn.index === 0 && !this.talking) this.interact();
       if (btn.index === 1 && this.cuddle?.active && !this.talking) this.leaveCuddle();
@@ -329,6 +386,44 @@ export class RoomScene extends Phaser.Scene {
 
   photoCamera() { return this.roomCamera.freeCamera(); }
 
+  private get nightBusy() {
+    return this.over || this.talking || this.dancing || this.breath.active || !!this.cuddle?.active || this.night.tidying;
+  }
+
+  private openAlly() {
+    if (!this.allyMenu || this.nightBusy || this.tay.locked || this.tay.hidden || this.randomEvents.neighbor) return;
+    this.allyMenu.open();
+    this.tay.locked = true;
+    this.updateAllyMenu();
+  }
+
+  private updateAllyMenu() {
+    if (this.allyMenu?.visible) this.allyMenu.update(this.stage.woman.name,
+      this.night.patience!.value(this.charm), this.night.options(this.charm));
+  }
+
+  private closeAlly() {
+    if (!this.allyMenu?.visible) return;
+    this.allyMenu.close();
+    this.tay.locked = false;
+  }
+
+  private chooseCover(action: CoverAction) {
+    if (this.night.ask(action, this.charm) || !this.night.patience?.willing(this.charm, this.elapsed)) this.closeAlly();
+  }
+
+  private dropProp() {
+    if (!this.nightBusy && !this.tay.locked && !this.tay.hidden && this.husband.state !== 'disguised') this.night.drop();
+  }
+
+  private showOpportunity(line: string) {
+    if (this.stage.reach) this.cheapTricks++;
+    this.tay.setVelocity(0, 0);
+    this.scene.pause();
+    this.scene.launch('Cutscene', { stageId: this.stage.id, opportunity: { line, done: () => this.scene.resume() } });
+    this.scene.bringToTop('Cutscene');
+  }
+
   private refreshPhoneBadge() {
     const save = loadSave();
     const count = unreadMessages(clearedRooms(save), save.readMessages);
@@ -341,7 +436,7 @@ export class RoomScene extends Phaser.Scene {
     const overlays = this.activeOverlays();
     overlays.forEach((key) => this.scene.pause(key));
     this.scene.pause();
-    this.scene.launch('Phone', { parent: 'Room', overlays });
+    this.scene.launch('Phone', { parent: 'Room', overlays, hints: this.night.hints, from: this.stage.woman.name });
     this.scene.bringToTop('Phone');
   }
 
@@ -420,7 +515,7 @@ export class RoomScene extends Phaser.Scene {
 
   private get lampsUnavailable() { return this.attempt.daily?.modifier === 'dark' || this.randomEvents.lightsOut; }
 
-  private nearWoman() { return !this.randomEvents.neighbor && dist(this.tay, this.woman) < TALK_REACH; }
+  private nearWoman() { return !this.night.allyBusy && !this.randomEvents.neighbor && dist(this.tay, this.woman) < TALK_REACH; }
   private nearTask() {
     const t = this.pendingTask;
     return t && !this.carrying && dist(this.tay, t) < REACH ? t : null;
@@ -435,6 +530,7 @@ export class RoomScene extends Phaser.Scene {
     if (!this.over && this.cuddle?.active) return this.leaveCuddle();
     if (this.over || this.tay.locked || this.talking || this.breath.active) return;
     if (this.inSpot) return this.exitSpot();
+    if (this.husband.tryBluff()) return;
     if (this.nearWoman()) return this.stage.reach ? this.win(this.stage.room.exits[0]) : this.talk();
     const task = this.nearTask();
     if (task) {
@@ -446,7 +542,9 @@ export class RoomScene extends Phaser.Scene {
     }
     const exit = this.nearExit();
     if (exit) return this.win(exit);
-    if (!this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase') && this.cuddle.start()) {
+    const nightAction = this.night.nearestAction();
+    if (nightAction) return nightAction.use();
+    if (!this.night.allyBusy && !this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase') && this.cuddle.start()) {
       this.womanName.setVisible(false);
       this.tweens.killTweensOf(this.blush);
       this.blush.setAlpha(0);
@@ -497,8 +595,9 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
-  private emitNoise(origin: { x: number; y: number }, radius: number, urgent = false) {
+  private emitNoise(origin: { x: number; y: number }, radius: number, urgent = false, fromTay = true) {
     this.effects.noise(origin, radius);
+    if (fromTay) this.night.noise(this.charm, radius >= 115);
     this.husband.hearNoise(origin, radius, urgent);
     this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
   }
@@ -543,6 +642,7 @@ export class RoomScene extends Phaser.Scene {
       this.carrying = null;
       this.pendingTask = null;
       this.floatText(this.woman.x, this.woman.y - 40, 'My hero!', colors.gold);
+      this.night.spawn('task', this.woman);
       this.addCharm(t.charm);
       return;
     }
@@ -554,6 +654,8 @@ export class RoomScene extends Phaser.Scene {
       // Out of scripted convos: small talk keeps the meter reachable after weaker choices.
       const lines = ['*wink*', 'Nice earrings.', 'You laugh like music.', 'Tell me more.'];
       this.floatText(this.tay.x, this.tay.y - 30, Phaser.Utils.Array.GetRandom(lines), colors.gold);
+      const hint = this.night.nextHint();
+      if (hint) this.hud.flash(`${name}: ${hint}`, colors.teal, 3500);
       this.talkReadyAt = this.time.now + 2500;
       return this.addCharm(5);
     }
@@ -585,6 +687,8 @@ export class RoomScene extends Phaser.Scene {
         const task = this.stage.tasks.find((t) => t.id === taskId);
         if (task) this.offerTask(task);
         if (danceCharm !== undefined) this.startDance(danceCharm);
+        const hint = this.night.nextHint();
+        if (hint) this.hud.flash(`${name}: ${hint}`, colors.teal, 3800);
       },
     };
     this.scene.launch('Dialogue', init);
@@ -652,10 +756,10 @@ export class RoomScene extends Phaser.Scene {
     this.style += points;
     const save = loadSave();
     save.lifetimeStyle += points;
-    if (!this.attempt.daily) save.repHeat = changeHeat(save.repHeat, event === 'escape' ? { escapes: 1 } : { closeCalls: 1 });
+    if (!this.attempt.daily && event !== 'spotless') save.repHeat = changeHeat(save.repHeat, event === 'escape' ? { escapes: 1 } : { closeCalls: 1 });
     writeSave(save);
     this.hud.setStyle(this.style);
-    this.floatText(this.tay.x, this.tay.y - 35, `Close call! +${points} STYLE`, colors.gold);
+    this.floatText(this.tay.x, this.tay.y - 35, `${event === 'spotless' ? 'Spotless!' : 'Close call!'} +${points} STYLE`, colors.gold);
   }
 
   private trackConePass() {
@@ -695,7 +799,13 @@ export class RoomScene extends Phaser.Scene {
 
   private caught(why: 'spotted' | 'found') {
     if (this.over) return;
+    this.closeAlly();
+    this.night.cancelTidy();
     this.over = true;
+    if (this.husband.level === 'alert') {
+      this.alerted = true;
+      this.reactToDetection();
+    }
     this.touch.update(this.touchDetected, false);
     this.suspicious = true;
     this.cuddleSeen ||= this.tay.cuddling;
@@ -809,6 +919,7 @@ export class RoomScene extends Phaser.Scene {
       onComplete: () => {
         this.floatText(p.x, p.y - 10, 'THUD!', colors.gold);
         this.effects.noise(p, 450);
+        this.night.noise(this.charm, true);
         if (dist(this.husband, p) <= 450 * this.stage.husband.hearing * difficulty[this.mode].hearing) {
           this.husband.distractTo(p);
           this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
@@ -822,6 +933,8 @@ export class RoomScene extends Phaser.Scene {
     sfx.play('win');
     this.over = true;
     const timeSec = this.elapsed / 1000;
+    const night = this.night.summary();
+    if (night.spotless) this.awardStyle('spotless');
     if (this.attempt.daily) {
       const { day } = this.attempt.daily;
       const save = loadSave();
@@ -834,6 +947,7 @@ export class RoomScene extends Phaser.Scene {
     const completed = completedChallenges(this.stage.challenges ?? [], {
       hides: this.hides, throws: this.throws, timeSec, parSec: this.stage.parTime, escapes: this.escapes,
       dancePerfect: this.dancePerfect, cuddleCompleted: this.cuddleCompleted, cuddleSeen: this.cuddleSeen,
+      opportunist: night.opportunist,
     });
     const challengeCash = completed.reduce((sum, id) => sum + challenges[id].cash, 0);
     if (this.stage.reach) {
@@ -859,7 +973,7 @@ export class RoomScene extends Phaser.Scene {
     const init: ResultsInit = {
       stageId: this.stage.id, stageName: this.stage.name, order: this.stage.order, woman: this.stage.woman.name,
       stars: s, cash: cashFor(s, this.stage.order) + styleCash(this.style) + challengeCash, style: this.style, timeSec, notes,
-      mode: this.mode, completed, challengeCash, ghost: !this.suspicious, wingman: !!this.dre,
+      mode: this.mode, completed, challengeCash, ghost: !this.suspicious, wingman: !!this.dre, night,
     };
     this.cameras.main.fadeOut(400, 11, 15, 42);
     this.time.delayedCall(420, () => this.scene.start('Results', init));
@@ -878,8 +992,9 @@ export class RoomScene extends Phaser.Scene {
       if (thunder.flash !== this.thunder.flash && !settings.reducedMotion) this.lighting.setFlash(thunder.flash);
       this.thunder = thunder;
     }
-    this.touch.update(this.touchDetected, !this.talking && !this.dancing && !this.breath.active);
+    this.touch.update(this.touchDetected, !this.talking && !this.dancing && !this.breath.active && !this.allyMenu?.visible);
     if (!this.cuddle?.active) this.tay.update();
+    this.night.update(this.elapsed, delta, this.nightBusy);
     this.husband.update(time, delta);
     this.alerted ||= this.husband.level === 'alert' || this.husband.meter >= ALERT_AT;
     this.reactToDetection();
@@ -889,7 +1004,7 @@ export class RoomScene extends Phaser.Scene {
     this.cuddleSeen ||= this.tay.cuddling && this.husband.seesTay;
     this.breath.update(delta);
     if (this.over) return;
-    this.randomEvents.update(this.elapsed, delta, this.talking || this.dancing || this.breath.active || !!this.cuddle?.active);
+    this.randomEvents.update(this.elapsed, delta, this.nightBusy || this.night.allyBusy || !!this.allyMenu?.visible);
     this.cuddle?.update(delta);
     this.womanName.setPosition(this.woman.x, this.woman.y - 36);
     this.roomCamera.update(delta, this.tay, this.husband, this.effects.zoomScale, this.dre?.bailed ? undefined : this.dre);
@@ -905,11 +1020,13 @@ export class RoomScene extends Phaser.Scene {
     }
     const phone = this.phone.update(delta);
     if (phone) sfx.play(phone);
+    if (phone === 'buzz') this.night.spawn('buzz', this.tay);
     if (phone === 'ring') this.emitNoise(this.tay, 320, true);
-    this.hud.setPhone(this.phone.buzzing);
+    this.hud.setPhone(this.phone.buzzing && !this.touch.visible);
     if (this.tutorial) {
       if (this.tay.moving) this.tutorial.show('move');
       if (this.nearWoman()) this.tutorial.show('woman');
+      if (this.nearWoman() && this.night.patience) this.tutorial.show('ally');
       if (this.nearest(this.stage.room.hidingSpots) && !this.cuddle?.active
         && !this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) this.tutorial.show('hiding');
       if (this.charm >= CUDDLE_CHARM_REQUIRED) this.tutorial.show('cuddle');
@@ -940,6 +1057,7 @@ export class RoomScene extends Phaser.Scene {
         this.tutorial?.show('suspicious');
       }
       if (this.husband.level === 'alert') {
+        this.night.alert(this.charm);
         sfx.play('alert');
         sfx.bark('hey', this.stage.husband.voice);
         sfx.stinger('alert');
@@ -957,11 +1075,22 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private updateHud() {
+    const patience = this.night.patience;
+    this.nightHud.update(patience?.value(this.charm) ?? 0, patience?.max(this.charm) ?? 0,
+      this.husband.baseline, this.night.phaseText, this.night.propText, this.touch.visible);
+    this.updateAllyMenu();
+    this.phoneButton.group.setVisible(!this.touch.visible);
+    this.touch.setContext(this.touchVerb(), !!this.night.carried, this.phone.buzzing, this.distractionsLeft, [
+      `${this.stage.reach ? 'Trust' : 'Charm'} ${Math.round(this.stage.reach ? this.registry.get('ryanna')?.trust ?? 0 : this.charm)}%`,
+      `${this.husband.hunting ? 'Hunt' : this.husband.level} · ${Math.floor(this.husband.meter)}%`,
+      patience ? `Patience ${patience.value(this.charm)}/${patience.max(this.charm)}` : '',
+      this.night.phaseText, this.night.propText, this.promptText().replace(/^E[: ]+/, ''), this.hud.notice,
+    ]);
     this.hud.updatePreferences(this.touch.visible);
     this.hud.setDetection(this.husband.meter, this.husband.level);
     if (this.stage.reach) this.hud.setCharm((this.registry.get('ryanna')?.trust as number) ?? 0, 'Trust');
     else this.hud.setCharm(this.charm, this.stage.woman.name);
-    this.hud.setPrompt(this.promptText().replace(/\bE(?=[: /])/g, keyLabel(settings.bindings.use))
+    this.hud.setPrompt((this.touch.visible ? '' : this.promptText()).replace(/\bE(?=[: /])/g, keyLabel(settings.bindings.use))
       .replace(' / Esc', ' / ' + keyLabel(settings.bindings.pause)));
     const secs = Math.floor(this.elapsed / 1000);
     const state = this.husband.state === 'away' ? 'not home yet' : this.husband.state;
@@ -975,7 +1104,8 @@ export class RoomScene extends Phaser.Scene {
 
   private promptText(): string {
     if (this.cuddle?.active) return this.talking ? '' : 'E / Esc: Hop off the bed';
-    if (this.talking || this.dancing || this.breath.active) return '';
+    if (this.night.tidying) return 'Tidying…';
+    if (this.nightBusy || this.allyMenu?.visible) return '';
     if (this.inSpot) return `Hiding: ${this.inSpot.data.label}  ${stars(this.inSpot.data.security)}   E: leave`;
     if (this.nearWoman()) {
       if (this.stage.reach) return `E: Join ${this.stage.woman.name}`;
@@ -985,10 +1115,23 @@ export class RoomScene extends Phaser.Scene {
     if (task) return `E: Pick up ${task.label}`;
     const exit = this.nearExit();
     if (exit) return `E: Leave via ${exit.label}`;
-    if (!this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) return 'E: Invite her to cuddle';
+    const action = this.night.nearestAction();
+    if (action) return `E: ${action.label}`;
+    if (this.husband.state === 'disguised') return 'He wants a word…';
+    if (!this.night.allyBusy && !this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) return 'E: Invite her to cuddle';
     const s = this.nearest(this.spots.map((sp) => ({ x: sp.data.x, y: sp.data.y, sp })));
     if (s) return `E: Hide - ${s.sp.data.label}  ${stars(s.sp.data.security)}${s.sp.overused ? '  (he may check here)' : ''}`;
     const lamp = this.nearest(this.lamps);
     return lamp && !this.lampsUnavailable ? `E: Turn lamp ${lamp.on ? 'off' : 'on'}` : '';
+  }
+
+  private touchVerb() {
+    if (this.cuddle?.active || this.inSpot || this.nearExit()) return 'Leave';
+    if (this.nearWoman()) return this.carrying ? 'Give' : 'Talk';
+    if (this.nearTask()) return 'Pick up';
+    const action = this.night.nearestAction();
+    if (action) return action.verb;
+    if (this.husband.state === 'disguised') return 'Bluff';
+    return this.nearest(this.stage.room.hidingSpots) ? 'Hide' : 'Use';
   }
 }
