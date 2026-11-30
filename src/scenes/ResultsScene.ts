@@ -16,6 +16,7 @@ import { sceneButton } from '../ui/sceneButton';
 import { recordGossip, type Gossip } from '../systems/campaignExtras';
 import type { ReplayData } from '../systems/replay';
 import { mobilePanel } from '../ui/mobileMenus';
+import { availableChallenges, unlockedSystems } from '../systems/unlocks';
 
 export interface ResultsInit extends StageResult {
   replay?: boolean;
@@ -35,9 +36,11 @@ export class ResultsScene extends Phaser.Scene {
       stageId: 'stage1', stageName: 'Test', order: 1, woman: '...', stars: 0, cash: 0, timeSec: 0, notes: [],
     };
     const mode = r.mode ?? settings.difficulty;
+    const save = loadSave();
+    const goals = availableChallenges(stages.find((stage) => stage.id === r.stageId)?.challenges,
+      unlockedSystems(save, { night2: r.night2 }));
     let unlocked: Achievement[] = [];
     if (data?.stageId && !data.replay && !data.practice) {
-      const save = loadSave();
       const { ghost, wingman, replay: _replay, parent: _parent, run, gossip, ...result } = r;
       save.cash += r.cash;
       const best = r.night2 ? (save.nightStars[mode] ??= {}) : starsFor(save, mode);
@@ -113,7 +116,6 @@ export class ResultsScene extends Phaser.Scene {
       }
       t(328, `${r.night.badge}${r.night.spotless ? '  ·  Spotless +60 STYLE' : ''}`, 21, '#beffe9');
     }
-    const goals = stages.find((stage) => stage.id === r.stageId)?.challenges ?? [];
     const checks = goals.map((id) => `${r.completed?.includes(id) ? '✓' : '○'} ${challenges[id].title}`);
     if (checks.length) t(556, `${checks.join('   ·   ')}  ·  + $${r.challengeCash ?? 0}`, 17, hex(colors.gold));
     achievementToast(this, unlocked);

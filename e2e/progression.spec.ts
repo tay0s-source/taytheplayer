@@ -1,5 +1,7 @@
 import { test, expect } from './fixtures';
 
+test.use({ forceUnlocks: false });
+
 // Walks the real scene flow: Title -> map -> every stage (charm, task, exit, results) -> Ryanna -> good ending.
 // Threat AI is held in place after arrival so the run is deterministic; systems are unit-tested separately.
 test('play from title through every stage to the Ryanna ending', async ({ page }) => {
@@ -41,6 +43,15 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
       await until(() => g.scene.isActive('Room'));
       await sleep(200);
       const room = g.scene.getScene('Room');
+      if (order <= 3) {
+        const unlocked = order === 3;
+        if (!!room.phone !== unlocked || !!room.stage.room.doors.length !== unlocked
+          || !!room.night.mapEvidence.length !== unlocked || room.night.mapProps.length || room.allyMenu || room.distractionsLeft) {
+          throw new Error('Unexpected room systems at stage ' + order);
+        }
+        const save = JSON.parse(localStorage.getItem('taytheplayer.save.slot.1')!);
+        if (save.unlocksSeen.includes('doors') !== unlocked) throw new Error('Unexpected doors card at stage ' + order);
+      }
       room.arrival.surprise = undefined;
       room.arrival.sleeping = room.arrival.entered = false;
 
@@ -84,7 +95,8 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     expect(result.unlocked, `stage${n} unlock`).toBe(n + 1);
     expect(result.stars, `stage${n} stars`).toBe(3);
     expect(result.resultMode).toBe('Normal');
-    expect(result.medals.length).toBeGreaterThan(0);
+    if (n === 3) expect(result.medals).toEqual([]);
+    else expect(result.medals.length).toBeGreaterThan(0);
   }
 
   // Ryanna: honest choices, clean stealth run, good ending.

@@ -24,6 +24,7 @@ export interface EscapeInit {
   escapeStat: number;
   perks: string[];
   distractions: number;
+  canBluff?: boolean;
   route: ExitData;
   routeDistance: number;
   odds?: number;
@@ -147,9 +148,9 @@ export class EscapeScene extends Phaser.Scene {
     const c = this.cfg;
     const opts = [
       { label: 'Break free  (mash Space)', run: () => this.startMash() },
-      { label: 'Smooth-talk your way out', run: () => this.showBluffs() },
-      { label: `Dive for the ${c.route.label}  (timed press)`, run: () => this.startDive() },
     ];
+    if (c.canBluff !== false) opts.push({ label: 'Smooth-talk your way out', run: () => this.showBluffs() });
+    opts.push({ label: `Dive for the ${c.route.label}  (timed press)`, run: () => this.startDive() });
     if (c.distractions > 0) {
       opts.push({ label: `Distraction: set off her phone alarm  (${c.distractions} left)`, run: () => this.distract() });
     }

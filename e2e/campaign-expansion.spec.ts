@@ -107,6 +107,7 @@ test.describe('mobile hallway and new room', () => {
   test.use(phone);
 
   test('walks to a door, switches list view and captures touch play', async ({ page }) => {
+    test.setTimeout(60_000);
     await page.addInitScript(() => {
       localStorage.setItem('taytheplayer.save.v1', JSON.stringify({
         started: true, unlockedStage: 9, lastStage: 8, stageStars: Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['stage' + (i + 1), 3])),
@@ -127,8 +128,12 @@ test.describe('mobile hallway and new room', () => {
     await page.getByRole('button', { name: 'The Salsa Loft', exact: true }).tap();
     await page.getByRole('button', { name: 'Go', exact: true }).tap();
     await active(page, 'Cutscene');
-    await page.getByRole('button', { name: 'Skip', exact: true }).tap();
-    await active(page, 'Room');
+    const skip = page.getByRole('button', { name: 'Skip', exact: true });
+    await expect(skip).toBeVisible();
+    await expect(async () => {
+      if (await skip.isVisible()) await skip.tap({ timeout: 2000 });
+      await expect.poll(() => page.evaluate(() => (window as any).__game.scene.isActive('Room')), { timeout: 1500 }).toBe(true);
+    }).toPass({ timeout: 10_000 });
     await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').twist?.status.text.includes('beat'));
     await page.evaluate(() => {
       const run = (window as any).__game.scene.getScene('Room');

@@ -10,6 +10,7 @@ import type { Prep } from './roomPrep';
 import type { FinalChoice } from './lateCampaign';
 import type { Memory } from './relationshipMemories';
 import type { Playstyle } from './timeline';
+import type { Unlock } from './unlocks';
 
 export interface StageResult {
   stageId: string;
@@ -54,6 +55,7 @@ export interface SaveData extends LegacySave {
   endingChoices: Partial<Record<"good" | "quiet", FinalChoice>>;
   tutorial?: "complete" | "skipped";
   tipsSeen: string[];
+  unlocksSeen: Unlock[];
   dreAssists: number;
   hireDre: boolean;
   dreUpgrades: import('./wingmanAI').DreUpgrade[];
@@ -98,7 +100,7 @@ export const defaultSave = (): SaveData => ({
   stageStars: {},
   started: false,
   memories: {}, replyCharm: {}, repliedTexts: [], prep: {}, intel: [], bestRuns: {},
-  ngPlus: 0, endingChoices: {}, tipsSeen: [], dreAssists: 0, hireDre: false, dreUpgrades: [],
+  ngPlus: 0, endingChoices: {}, tipsSeen: [], unlocksSeen: [], dreAssists: 0, hireDre: false, dreUpgrades: [],
   apartmentAttempted: false,
   lifetimeStyle: 0,
   skills: defaultRanks(),
@@ -132,6 +134,7 @@ function normalize(data: Partial<SaveData>): SaveData {
     skills: { ...base.skills, ...data.skills },
     modeStars: { ...base.modeStars, ...data.modeStars },
     achievements: [...(data.achievements ?? base.achievements)],
+    unlocksSeen: [...(data.unlocksSeen ?? base.unlocksSeen)],
     gallery: { ...base.gallery, ...data.gallery, endings: { ...data.gallery?.endings } },
   };
   if (!data.bestRuns) {

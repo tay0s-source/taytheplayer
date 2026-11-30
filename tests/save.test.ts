@@ -59,16 +59,18 @@ describe('SaveSystem', () => {
     expect(starsFor(migrated, 'Easy')).toEqual({});
   });
 
-  it('keeps slots, stars, gallery unlocks, and looks independent', () => {
+  it('keeps slots, stars, gallery unlocks, tutorial cards, and looks independent', () => {
     const storage = memStorage();
     const original = defaultSave();
     original.modeStars.Hard.stage1 = 3;
     original.gallery.cuddles.push('stage1');
+    original.unlocksSeen.push('doors');
     original.look.hair = 'twists';
     writeSave(original, storage);
     selectSlot(3, storage);
     writeSave({ ...defaultSave(), cash: 900 }, storage);
     expect(loadSave(storage).cash).toBe(900);
+    expect(loadSave(storage).unlocksSeen).toEqual([]);
     expect(readSlot(1, storage)).toEqual(original);
     resetProgress(storage);
     expect(readSlot(3, storage)).toBeUndefined();

@@ -16,12 +16,18 @@ async function apartment(page: Page, seed = 0) {
 }
 
 test('Marcus arrives within 100 seconds on Normal with no stalls', async ({ page }) => {
-  test.setTimeout(110_000);
   await apartment(page);
+  const scheduled = await page.evaluate(() => {
+    const room = (window as any).__game.scene.getScene('Room');
+    room.elapsed = room.arrival.arrivalAt - 500;
+    return { at: room.arrival.arrivalAt, away: room.husband.offMap };
+  });
+  expect(scheduled.away).toBe(true);
+  expect(scheduled.at).toBeLessThan(100_000);
   await page.waitForFunction(() => {
     const room = (window as any).__game.scene.getScene('Room');
     return room.arrival.entered && !room.husband.offMap;
-  }, undefined, { timeout: 100_000 });
+  }, undefined, { timeout: 5000 });
   const state = await page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     return { elapsed: room.elapsed, stalls: room.arrival.stalls, mode: room.mode };

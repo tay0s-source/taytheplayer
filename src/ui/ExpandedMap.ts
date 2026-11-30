@@ -1,13 +1,14 @@
 ﻿import type Phaser from 'phaser';
 import type { StageData } from '../data/types';
 import type { Vec } from '../systems/detection';
+import type { UnlockedSystems } from '../systems/unlocks';
 import { glass } from './menuArt';
 import { sceneButton } from './sceneButton';
 import { colors, fonts } from './theme';
 
 const layers = [
-  ['Doors', colors.teal], ['Hiding spots', colors.magenta], ['Evidence', colors.lavender],
-  ['Props', 0xffad69], ['Exits', colors.gold], ['Husband route', colors.red],
+  ['Doors', colors.teal, 'doors'], ['Hiding spots', colors.magenta], ['Evidence', colors.lavender, 'evidence'],
+  ['Props', 0xffad69, 'disguise'], ['Exits', colors.gold], ['Husband route', colors.red],
 ] as const;
 
 interface MapState {
@@ -30,7 +31,8 @@ export class ExpandedMap {
   private readonly origin: Vec;
   private next = 0;
 
-  constructor(scene: Phaser.Scene, room: StageData['room'], rects: readonly { x: number; y: number; w: number; h: number }[]) {
+  constructor(scene: Phaser.Scene, room: StageData['room'], rects: readonly { x: number; y: number; w: number; h: number }[],
+    available: UnlockedSystems) {
     this.scale = Math.min(880 / room.width, 429 / room.height);
     this.origin = { x: (1280 - room.width * this.scale) / 2, y: 148 + (429 - room.height * this.scale) / 2 };
     const veil = scene.add.rectangle(640, 360, 1280, 720, 0x0c0a20, 0.78).setInteractive();
@@ -43,9 +45,10 @@ export class ExpandedMap {
     for (const r of rects) walls.fillRect(this.origin.x + r.x * this.scale, this.origin.y + r.y * this.scale, r.w * this.scale, r.h * this.scale);
     this.route = scene.add.graphics();
     const close = sceneButton(scene, 1030, 105, 144, 'Close map', () => this.toggle());
-    const legend = layers.map(([name, color], index) => scene.add.text(193 + index * 150, 601, name, {
-      fontFamily: fonts.family, fontSize: '19px', color: '#' + color.toString(16).padStart(6, '0'),
-    }));
+    const legend = layers.filter(([, , feature]) => !feature || available.has(feature))
+      .map(([name, color], index) => scene.add.text(193 + index * 150, 601, name, {
+        fontFamily: fonts.family, fontSize: '19px', color: '#' + color.toString(16).padStart(6, '0'),
+      }));
     this.panel = scene.add.container(0, 0, [veil, frame, label, this.phase, walls, this.route, close.group, ...legend])
       .setDepth(62).setVisible(false);
   }

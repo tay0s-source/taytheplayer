@@ -76,7 +76,7 @@ export class Hud {
   private previousMeter = 0;
   private previousLevel?: Level;
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene, canThrow: boolean) {
     const { width: W, height: H } = scene.scale;
     const start = scene.children.list.length;
     const style = { fontFamily: fonts.family, fontSize: '16px', color: '#f4e9ff' };
@@ -101,7 +101,7 @@ export class Hud {
     glass(scene, W / 2, H - 23, W - 48, 34, colors.purple, 12).setDepth(30).setAlpha(0.93);
     icon(scene, 'clock', 46, H - 23, colors.gold, 17).setDepth(31);
     this.timer = label(61, H - 23, '0:00', hex(colors.gold));
-    icon(scene, 'shoe', 130, H - 23, colors.gold, 20).setDepth(31);
+    if (canThrow) icon(scene, 'shoe', 130, H - 23, colors.gold, 20).setDepth(31);
     this.throws = label(147, H - 23, '', hex(colors.gold));
     this.status = label(221, H - 23, '');
     this.controls = label(W - 38, H - 23, '', '#dbc7f4').setOrigin(1, 0.5);
@@ -206,9 +206,9 @@ export class Hud {
   }
 
   setPrompt(text: string) { this.prompt.setText(text).setVisible(!!text); }
-  setStatus(time: string, text: string, remaining: number) {
+  setStatus(time: string, text: string, remaining?: number) {
     this.timer.setText(time); this.status.setText(text);
-    this.throws.setText(keyLabel(settings.bindings.throw) + '  ' + remaining);
+    this.throws.setText(remaining === undefined ? '' : keyLabel(settings.bindings.throw) + '  ' + remaining);
   }
 
   setStyle(score: number) { this.style.setText('STYLE  ' + score); }

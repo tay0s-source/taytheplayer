@@ -1,6 +1,5 @@
 ﻿import type { Page } from '@playwright/test';
 import { devices } from '@playwright/test';
-import { writeFile } from 'node:fs/promises';
 import { expect, test } from './fixtures';
 
 const key = 'taytheplayer.save.slot.1';
@@ -10,11 +9,32 @@ const active = (page: Page, name: string) => expect.poll(
 ).toContain(name);
 const slot = (page: Page) => page.evaluate((id) => JSON.parse(localStorage.getItem(id)!), key);
 
+function sceneText(page: Page, name: string, label: string) {
+  return expect.poll(() => page.evaluate(([key, text]) => {
+    const scene = (window as any).__game.scene.getScene(key);
+    return scene.scene.isActive() && scene.children.list.some((item: any) => item.text === text);
+  }, [name, label]), { message: 'Expected ' + label + ' in ' + name }).toBe(true);
+}
+
+async function clickCard(page: Page, name: string, label: string) {
+  const point = await page.waitForFunction(([key, text]) => {
+    const game = (window as any).__game;
+    const scene = game.scene.getScene(key);
+    if (!scene.scene.isActive()) return false;
+    const card = scene.children.list.find((item: any) =>
+      item.visible && item.list?.some((child: any) => child.text === text));
+    if (!card) return false;
+    const bounds = game.canvas.getBoundingClientRect();
+    return { x: bounds.left + card.x * bounds.width / game.scale.width,
+      y: bounds.top + card.y * bounds.height / game.scale.height };
+  }, [name, label], { timeout: 5000 });
+  const { x, y } = await point.jsonValue();
+  await point.dispose();
+  await page.mouse.click(x, y);
+}
+
 async function screenshot(page: Page, name: string) {
-  const pixels = await page.evaluate(() => new Promise<string>((resolve) => {
-    (window as any).__game.renderer.snapshot((frame: HTMLImageElement) => resolve(frame.src.split(',')[1]));
-  }));
-  await writeFile('screenshots/' + name + '.png', Buffer.from(pixels, 'base64'));
+  await page.locator('#game canvas').screenshot({ path: test.info().outputPath(name + '.png'), timeout: 5000 });
 }
 
 async function seed(page: Page, data: object) {
@@ -36,7 +56,7 @@ async function moveNear(page: Page, target: string) {
 }
 
 test('buys apartment Prep and Intel, replies to a text, and exports the Results reel', async ({ page }) => {
-  test.setTimeout(100_000);
+  test.setTimeout(60_000);
   await seed(page, { started: true, cash: 300, unlockedStage: 2, lastStage: 1, stageStars: { stage1: 2 }, achievements: ['ghost', 'solo'] });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
@@ -59,18 +79,19 @@ test('buys apartment Prep and Intel, replies to a text, and exports the Results 
   await active(page, 'StageSelect');
   await page.keyboard.press('KeyF');
   await active(page, 'Phone');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('Phone').children.list.some((item: any) => item.text === 'MESSAGES'));
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('Phone').children.list.some((item: any) => item.text === 'Jasmine'));
-  await page.keyboard.press('Enter');
+  await clickCard(page, 'Phone', 'Messages (2)');
+  await sceneText(page, 'Phone', 'MESSAGES');
+  await clickCard(page, 'Phone', 'Older');
+  await sceneText(page, 'Phone', 'Jasmine');
+  await clickCard(page, 'Phone', 'Text back');
   await active(page, 'TextBack');
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('TextBack').children.list.some((item: any) => item.text?.startsWith('Reply in')));
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('TextBack').children.list.some((item: any) => item.text?.startsWith('Reply in')),
+    undefined, { timeout: 5000 });
   await screenshot(page, '40-text-back');
-  await page.keyboard.press('Enter');
+  await clickCard(page, 'TextBack', 'You have got to tell me the rest of that story.');
   await expect.poll(async () => (await slot(page)).replyCharm.stage1).toBe(10);
-  await page.keyboard.press('Escape');
+  await sceneText(page, 'TextBack', '+10 charm next visit');
+  await clickCard(page, 'TextBack', 'Back to Messages');
   await active(page, 'Phone');
   await page.keyboard.press('KeyF');
   await active(page, 'StageSelect');
@@ -91,7 +112,10 @@ test('buys apartment Prep and Intel, replies to a text, and exports the Results 
     const room = (window as any).__game.scene.getScene('Room');
     room.arrival.arrivalAt = 0;
   });
-  await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').arrival.entered);
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').arrival.entered, undefined, { timeout: 5000 });
+  // Results only offers a reel after the recorder has sampled more than one frame.
+  await page.waitForFunction(() => !!(window as any).__game.scene.getScene('Room').replay.snapshot(),
+    undefined, { timeout: 5000 });
   await page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     room.replay.event('near');
@@ -102,9 +126,10 @@ test('buys apartment Prep and Intel, replies to a text, and exports the Results 
   await page.keyboard.press('KeyE');
   await active(page, 'Results');
   await screenshot(page, '42-highlight-reel');
-  const downloaded = page.waitForEvent('download');
-  await page.mouse.click(1100, 635);
-  const file = await downloaded;
+  const [file] = await Promise.all([
+    page.waitForEvent('download', { timeout: 12_000 }),
+    clickCard(page, 'Results', 'Save reel'),
+  ]);
   expect(file.suggestedFilename()).toBe('tay-stage1-highlights.png');
   expect(await file.failure()).toBeNull();
 });
@@ -119,11 +144,10 @@ test('opens the final choice and starts NG+ in the same slot after a good ending
   await active(page, 'Title');
   await page.keyboard.press('Enter');
   await active(page, 'StageSelect');
-  await page.keyboard.press('Enter');
+  await clickCard(page, 'StageSelect', 'Go  ·  Enter');
   await active(page, 'FinalChoice');
   await screenshot(page, '43-final-choice');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await clickCard(page, 'FinalChoice', 'Go as you are');
   await active(page, 'Cutscene');
   expect((await slot(page)).finalChoice).toBe('honest');
   await page.evaluate(() => {
@@ -135,12 +159,12 @@ test('opens the final choice and starts NG+ in the same slot after a good ending
   await page.keyboard.press('KeyN');
   await active(page, 'NewGamePlus');
   await screenshot(page, '44-new-game-plus');
-  await page.mouse.click(640, 406);
+  await clickCard(page, 'NewGamePlus', 'Start New Game+');
   await active(page, 'StageSelect');
   expect(await slot(page)).toMatchObject({ unlockedStage: 1, ngPlus: 1, ownedOutfits: ['classic', 'suit'], achievements: ['reformed'] });
-  await page.keyboard.press('Enter');
+  await clickCard(page, 'StageSelect', 'Go  ·  Enter');
   await active(page, 'Cutscene');
-  await page.keyboard.press('Escape');
+  await clickCard(page, 'Cutscene', 'Skip  ·  Esc');
   await active(page, 'Room');
   expect(await page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
@@ -203,6 +227,16 @@ test('completes ten Practice Night lessons with keyboard inputs', async ({ page 
   await screenshot(page, '45-practice-movement');
   const goal = (n: number) => expect.poll(() => page.evaluate(() => (window as any).__game?.scene.getScene('Room').guide?.completed),
     { timeout: 12_000, message: 'Finish practice goal ' + n }).toBeGreaterThanOrEqual(n);
+  const cover = async (key: string) => {
+    const open = () => page.evaluate(() => (window as any).__game.scene.getScene('Room').allyMenu.visible as boolean);
+    await expect.poll(async () => {
+      if (await open()) return true;
+      await page.keyboard.press('KeyG');
+      return false;
+    }).toBe(true);
+    await page.keyboard.press(key);
+    await goal(1);
+  };
   await page.keyboard.down('KeyD');
   await goal(1);
   await page.keyboard.down('KeyC');
@@ -226,16 +260,25 @@ test('completes ten Practice Night lessons with keyboard inputs', async ({ page 
   await page.keyboard.press('KeyE');
   await moveNear(page, 'coach');
   await page.keyboard.press('KeyE');
+  await goal(1);
   await page.keyboard.press('KeyT');
   await page.waitForFunction(() => !!(window as any).__game.scene.getScene('Room').date);
   await screenshot(page, '46-practice-date');
-  for (const code of ['Digit1', 'Digit2', 'Digit1']) await page.keyboard.press(code);
+  for (const [i, code] of ['Digit1', 'Digit2', 'Digit1'].entries()) {
+    await expect.poll(async () => {
+      const hits = await page.evaluate(() => {
+        const room = (window as any).__game.scene.getScene('Room');
+        return room.guide.done ? 3 : room.date?.successes ?? -1;
+      });
+      if (hits === i) await page.keyboard.press(code);
+      return hits;
+    }, { timeout: 4000, message: 'Hit practice date cue ' + (i + 1) }).toBe(i + 1);
+  }
   await next(3);
-  await page.keyboard.press('KeyG');
-  await page.keyboard.press('Digit2');
+  await cover('Digit2');
   await next(4);
-  await page.keyboard.press('KeyG');
-  await page.keyboard.press('Digit3');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').arrival.act === 'warning');
+  await cover('Digit3');
   await moveNear(page, 'evidence');
   await page.keyboard.press('KeyE');
   await goal(2);
@@ -318,7 +361,7 @@ test.describe('mobile additions', () => {
     await active(page, 'TextBack');
     const reply = page.getByRole('button', { name: 'I had fun. How are you holding up?' });
     await expect(reply).toBeVisible();
-    await page.screenshot({ path: 'screenshots/48-mobile-text-back.png', timeout: 5000 });
+    await page.screenshot({ path: test.info().outputPath('48-mobile-text-back.png'), timeout: 5000 });
     await reply.tap();
     await expect.poll(async () => (await slot(page)).replyCharm.stage1).toBe(15);
   });

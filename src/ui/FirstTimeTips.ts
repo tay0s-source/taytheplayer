@@ -9,7 +9,7 @@ export function coachMarks(scene: Phaser.Scene) {
   if (!settings.contextualTips || save.tipsSeen.includes('touch-coach')) return;
   const body = scene.add.rectangle(640, 292, 486, 182, 0x15112e, 0.97).setStrokeStyle(2, colors.teal);
   const copy = scene.add.text(420, 216,
-    'MOVE  ·  Drag the stick\nACTION  ·  Use the highlighted object\nMORE  ·  Phone, cover and distractions', {
+    'MOVE  ·  Drag the stick\nACTION  ·  Use the highlighted object\nMORE  ·  Room map and overview', {
       fontFamily: fonts.family, fontSize: '22px', color: '#f9efff', lineSpacing: 9,
     });
   const dismiss = sceneButton(scene, 640, 355, 155, 'Got it', () => {

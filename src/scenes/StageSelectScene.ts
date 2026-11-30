@@ -17,12 +17,14 @@ import { MAX_HEAT, paranoiaMultiplier } from '../systems/reputation';
 import { unreadMessages } from '../systems/messages';
 import { openChild } from '../ui/menuParent';
 import { mobilePanel } from '../ui/mobileMenus';
+import { availableChallenges, unlockedSystems, type UnlockedSystems } from '../systems/unlocks';
 
 interface MapNode { order: number; stage: StageData }
 
 /** Apartment corridor. Ryanna waits on the roof. */
 export class StageSelectScene extends Phaser.Scene {
   private save!: SaveData;
+  private available!: UnlockedSystems;
   private nodes: MapNode[] = [];
   private sel = 0;
   private hallway!: Hallway;
@@ -43,6 +45,7 @@ export class StageSelectScene extends Phaser.Scene {
 
   create() {
     this.save = loadSave();
+    this.available = unlockedSystems(this.save);
     const { width: W, height: H } = this.scale;
     const bestStars = starsFor(this.save, settings.difficulty);
 
@@ -56,7 +59,9 @@ export class StageSelectScene extends Phaser.Scene {
       fontFamily: fonts.family, fontSize: '15px', color: '#9a8cc9',
     }).setOrigin(0.5);
 
-    const open = (key: string) => openChild(this, key);
+    const open = (key: string) => {
+      if (key !== 'Phone' || this.available.has('phone')) openChild(this, key);
+    };
     this.prepButton = sceneButton(this, 807, 465, 86, 'Prep', () => this.openStageTool('Prep'), 42);
     this.intelButton = sceneButton(this, 903, 465, 86, 'Intel', () => this.openStageTool('Intel'), 42);
     this.goButton = sceneButton(this, 1080, 530, 184, 'Go  ·  Enter', () => this.go());
@@ -125,7 +130,10 @@ export class StageSelectScene extends Phaser.Scene {
       else if (b.index === 0) this.go();
       else if (b.index === 2) open('Skills');
       else if (b.index === 3) this.toggleWingman();
+      else if (b.index === 4) this.openStageTool('Prep');
+      else if (b.index === 5) this.openStageTool('Intel');
       else if (b.index === 8) open('Phone');
+      else if (b.index === 11) this.go(true);
       else if (b.index === 1) this.scene.start('Title');
     });
     this.refresh();
@@ -133,7 +141,7 @@ export class StageSelectScene extends Phaser.Scene {
 
   private openStageTool(key: 'Prep' | 'Intel' | 'Wingman') {
     const node = this.nodes[this.sel];
-    if (!this.unlocked(node.order) || node.stage.reach) return;
+    if (!this.available.has(key === 'Wingman' ? 'dre' : 'prep') || !this.unlocked(node.order) || node.stage.reach) return;
     this.scene.pause();
     this.scene.launch(key, { parent: 'StageSelect', stageId: node.stage.id });
     this.scene.bringToTop(key);
@@ -141,12 +149,14 @@ export class StageSelectScene extends Phaser.Scene {
 
   private reloadSave() {
     this.save = loadSave();
+    this.available = unlockedSystems(this.save);
     this.cashLabel.setText("$" + this.save.cash);
     this.updatePhoneBadge();
     this.refresh(true);
   }
 
   private updatePhoneBadge() {
+    this.phoneButton.group.setVisible(this.available.has('phone'));
     const unread = unreadMessages(clearedRooms(this.save), this.save.readMessages);
     this.phoneButton.text.setText(unread ? `Phone · F   ${unread} new` : 'Phone · F');
   }
@@ -184,23 +194,24 @@ export class StageSelectScene extends Phaser.Scene {
     this.hallway.refresh(n.stage, stages, this.save, (order) => this.unlocked(order), (order) => {
       this.sel = order - 1;
       this.refresh();
-    }, redraw);
+    }, this.available.has('night2'), redraw);
     const floor = floorOf(n.order);
     this.elevatorUp.group.setVisible(floor < 3 && this.unlocked((floor + 1) * 4 + 1));
     this.elevatorDown.group.setVisible(floor > 0);
-    const canReturn = !n.stage.reach && clearedRooms(this.save).includes(n.stage.id);
+    const canReturn = this.available.has('night2') && !n.stage.reach && clearedRooms(this.save).includes(n.stage.id);
     const nightStars = this.save.nightStars[settings.difficulty]?.[n.stage.id] ?? 0;
     this.nightButton.group.setVisible(canReturn);
     this.nightButton.text.setText(nightStars ? 'Night 2  ' + '★'.repeat(nightStars) : 'Night 2 · N');
     const open = this.unlocked(n.order);
     this.goButton.group.setAlpha(open ? 1 : 0.5).setData('mobileInactive', !open);
     const s = n.stage;
-    this.wingmanButton.group.setVisible(open && !s.reach);
-    this.prepButton.group.setVisible(open && !s.reach).setDepth(3);
-    this.intelButton.group.setVisible(open && !s.reach).setDepth(3);
+    this.wingmanButton.group.setVisible(open && !s.reach && this.available.has('dre'));
+    const canPrep = open && !s.reach && this.available.has('prep');
+    this.prepButton.group.setVisible(canPrep).setDepth(3);
+    this.intelButton.group.setVisible(canPrep).setDepth(3);
     this.wingmanButton.text.setText(this.save.wingman ? 'Dre · Local co-op' : 'Bring Dre? $' + wingmanFee(s.order, settings.difficulty) + (this.save.hireDre ? ' ✓' : ''));
     const medals = this.save.medals[s.id] ?? [];
-    const goals = (s.challenges ?? []).map((id) => `${challenges[id].title}${medals.includes(id) ? ' ✓' : ''}`).join('  ·  ');
+    const goals = availableChallenges(s.challenges, this.available).map((id) => `${challenges[id].title}${medals.includes(id) ? ' ✓' : ''}`).join('  ·  ');
     if (s.reach) {
       this.infoTitle.setText(open ? 'Ryanna' : '??? - The one everyone talks about');
       this.info.setText(open
@@ -217,13 +228,14 @@ export class StageSelectScene extends Phaser.Scene {
     this.infoTitle.setText(`${n.order}. ${s.name}  -  ${s.woman.name}`);
     const record = this.save.bestRuns[s.id + ':' + settings.difficulty];
     const bestTime = record ? ' · ' + Math.floor(record.time / 60) + ':' + String(Math.floor(record.time % 60)).padStart(2, '0') + (record.ghost ? ' · Ghost run' : '') : '';
+    const throws = this.available.has('combo') ? `   |   Distractions ${distractionCount(s.distractions, settings.difficulty)}` : '';
     this.info.setText([
       `${s.woman.name}: ${s.woman.personality}`,
       (s.husbands ?? [s.husband]).map((actor) => actor.name + ': ' + actor.personality).join(' · '),
-      `Best: ${best ? '★'.repeat(best) + '☆'.repeat(3 - best) : 'not cleared'}${bestTime}   |   Par ${Math.floor(s.parTime / 60)}:${String(s.parTime % 60).padStart(2, '0')}   |   Distractions ${distractionCount(s.distractions, settings.difficulty)}`,
-      `Challenges  ·  ${goals}`,
+      `Best: ${best ? '★'.repeat(best) + '☆'.repeat(3 - best) : 'not cleared'}${bestTime}   |   Par ${Math.floor(s.parTime / 60)}:${String(s.parTime % 60).padStart(2, '0')}${throws}`,
+      goals && `Challenges  ·  ${goals}`,
       `${s.weather ?? 'clear'} · ${(s.time ?? 'night').replace('-', ' ')}`,
-    ].join('\n'));
+    ].filter(Boolean).join('\n'));
   }
 
   private go(night2 = false) {
@@ -232,7 +244,7 @@ export class StageSelectScene extends Phaser.Scene {
       if (shakeEnabled()) this.cameras.main.shake(120, 0.004);
       return;
     }
-    if (night2 && (n.stage.reach || !clearedRooms(this.save).includes(n.stage.id))) return;
+    if (night2 && (!this.available.has('night2') || n.stage.reach || !clearedRooms(this.save).includes(n.stage.id))) return;
     sfx.play('select');
     this.save.started = true;
     this.save.lastStage = n.order;
@@ -241,6 +253,7 @@ export class StageSelectScene extends Phaser.Scene {
       this.scene.start('FinalChoice', { stageId: n.stage.id });
       return;
     }
-    this.scene.start('Cutscene', { stageId: n.stage.id, night2, wingman: this.save.wingman && !n.stage.reach, hireDre: this.save.hireDre && !n.stage.reach });
+    const canBringDre = !n.stage.reach && this.available.has('dre');
+    this.scene.start('Cutscene', { stageId: n.stage.id, night2, wingman: canBringDre && this.save.wingman, hireDre: canBringDre && this.save.hireDre });
   }
 }

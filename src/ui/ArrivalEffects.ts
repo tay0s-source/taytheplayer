@@ -14,8 +14,8 @@ export class ArrivalEffects {
     private message: (text: string, color: number, hold: number) => void,
     private ripple: (point: Vec, radius: number) => void) {}
 
-  cue(cue: ArrivalCue) {
-    sfx.approach(cue.kind);
+  cue(cue: ArrivalCue, phoneUnlocked: boolean) {
+    if (cue.kind !== 'text' || phoneUnlocked) sfx.approach(cue.kind);
     this.message(cue.text, colors.gold, 2800);
     if (cue.kind === 'headlights' || cue.kind === 'carMusic') this.headlights();
     if (cue.kind === 'hallway' || cue.kind === 'keys' || cue.kind === 'creak') {

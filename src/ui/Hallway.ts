@@ -30,7 +30,7 @@ export class Hallway {
   }
 
   refresh(stage: StageData, stages: StageData[], save: SaveData, unlocked: (order: number) => boolean,
-    select: (order: number) => void, redraw = false) {
+    select: (order: number) => void, night2: boolean, redraw = false) {
     const floor = floorOf(stage.order);
     const changed = floor !== this.floor;
     this.floor = floor;
@@ -54,7 +54,7 @@ export class Hallway {
         this.doors!.add(rectangle);
         const name = open ? door.woman.name : 'Locked';
         const rating = '★'.repeat(stars[door.id] ?? 0) + '☆'.repeat(3 - (stars[door.id] ?? 0));
-        const night = clear.includes(door.id) ? 'Night 2' : '';
+        const night = night2 && clear.includes(door.id) ? 'Night 2' : '';
         const plaque = this.scene.add.text(x, this.list ? y - 10 : 209,
           this.list ? door.order + '  ·  ' + name + '  ·  ' + door.name : name,
           { fontFamily: fonts.display, fontSize: '19px', color: open ? '#fff0da' : '#d4bfe9' }).setOrigin(0.5);

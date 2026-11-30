@@ -1,7 +1,7 @@
 import { clampZoom, defaultRoomZoom } from '../systems/cameraFraming';
 import Phaser from 'phaser';
 import { sfx } from '../systems/audio';
-import { resetProgress } from '../systems/SaveSystem';
+import { loadSave, resetProgress } from '../systems/SaveSystem';
 import { actionLabels, bindableKeys, graphicsModes, keyLabel, remap, saveSetting, settings, type Action } from '../systems/settings';
 import { DIFFICULTIES } from '../systems/difficulty';
 import { overlayMenu } from '../ui/OverlayMenu';
@@ -9,6 +9,10 @@ import { bindingFromEvent } from '../ui/playerKeys';
 import { glass } from '../ui/menuArt';
 import { sceneButton } from '../ui/sceneButton';
 import { colors, fonts } from '../ui/theme';
+import { unlockedSystems, type Unlock } from '../systems/unlocks';
+import type { RoomScene } from './RoomScene';
+
+const bindingUnlocks: Partial<Record<Action, Unlock>> = { phone: 'phone', hub: 'phone', ally: 'ally', drop: 'disguise', throw: 'combo' };
 
 export class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
@@ -49,6 +53,8 @@ export class SettingsScene extends Phaser.Scene {
       this.scene.stop();
     };
     const parent = data?.parent;
+    const available = this.scene.isPaused('Room')
+      ? (this.scene.get('Room') as RoomScene).available : unlockedSystems(loadSave());
     if (data?.binding) {
       this.pickBinding(data.binding, parent);
       return;
@@ -56,7 +62,10 @@ export class SettingsScene extends Phaser.Scene {
     if (data?.bindings) {
       const done = () => this.scene.restart({ parent });
       overlayMenu(this, 'Key bindings', [
-        ...(Object.keys(actionLabels) as Action[]).map((action) => ({
+        ...(Object.keys(actionLabels) as Action[]).filter((action) => {
+          const required = bindingUnlocks[action];
+          return !required || available.has(required);
+        }).map((action) => ({
           label: () => `${actionLabels[action]}  ·  ${keyLabel(settings.bindings[action])}`,
           choose: () => this.scene.restart({ parent, binding: action }), enterOnly: true,
         })),
@@ -75,7 +84,9 @@ export class SettingsScene extends Phaser.Scene {
       { label: () => `Room zoom  ‹ ${zoom().toFixed(2)}× ›`,
         choose: (direction) => saveSetting('zoom', clampZoom(zoom() + direction * 0.05)),
         slider: { label: 'Room zoom', value: zoom, min: 1, max: 1.9, step: 0.05, set: (value) => saveSetting('zoom', clampZoom(value)) } },
-      { label: () => `Seasonal events  ${settings.seasonal ? 'On' : 'Off'}`, choose: () => saveSetting('seasonal', !settings.seasonal) },
+      ...(available.has('events') ? [
+        { label: () => `Seasonal events  ${settings.seasonal ? 'On' : 'Off'}`, choose: () => saveSetting('seasonal', !settings.seasonal) },
+      ] : []),
       { label: () => `Mobile haptics  ${settings.haptics ? 'On' : 'Off'}`, choose: () => saveSetting('haptics', !settings.haptics) },
       { label: () => `First-time tips  ${settings.contextualTips ? 'On' : 'Off'}`, choose: () => saveSetting('contextualTips', !settings.contextualTips) },
         { label: () => 'Reset adaptive zoom', choose: () => saveSetting('zoom', null) },

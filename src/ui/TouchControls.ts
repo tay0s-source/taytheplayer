@@ -6,12 +6,11 @@ import { TouchHud, type TouchStatus } from './TouchHud';
 
 interface TouchActions {
   use(): void;
-  throw(): void;
-  phone(): void;
+  throw?: () => void;
+  phone?: { silence(): void; open(): void };
   pause(): void;
-  hub(): void;
   ask?: () => void;
-  drop(): void;
+  drop?: () => void;
   zoom(active: boolean): void;
   map?: () => void;
   dre?: () => void;
@@ -35,10 +34,10 @@ export class TouchControls {
   private readonly use: HTMLButtonElement;
   private readonly useIcon: HTMLImageElement;
   private readonly useLabel: HTMLElement;
-  private readonly drop: HTMLButtonElement;
-  private readonly phone: HTMLButtonElement;
-  private readonly throwButton: HTMLButtonElement;
-  private readonly throwCount: HTMLElement;
+  private readonly drop?: HTMLButtonElement;
+  private readonly phone?: HTMLButtonElement;
+  private readonly throwButton?: HTMLButtonElement;
+  private readonly throwCount?: HTMLElement;
   private readonly more: HTMLButtonElement;
   private readonly fan: HTMLElement;
   private readonly release: () => void;
@@ -97,16 +96,22 @@ export class TouchControls {
     };
     this.more = button('More actions', 'more', 'touch-more', () => this.expand(!!this.fan.hidden));
     this.more.setAttribute('aria-expanded', 'false');
-    this.throwButton = button('Throw', 'shoe', 'touch-throw', actions.throw, true);
-    this.throwCount = document.createElement('span');
-    this.throwCount.className = 'touch-count';
-    this.throwButton.append(this.throwCount);
+    if (actions.throw) {
+      this.throwButton = button('Throw', 'shoe', 'touch-throw', actions.throw, true);
+      this.throwCount = document.createElement('span');
+      this.throwCount.className = 'touch-count';
+      this.throwButton.append(this.throwCount);
+    }
     if (actions.map) button('Room map', 'map', 'touch-map', actions.map, true);
     if (actions.dre) button('Dre commands', 'talk', 'touch-dre', actions.dre, true);
     if (actions.ask) button('Ask her', 'talk', 'touch-ask', actions.ask, true);
-    this.phone = button('Phone', 'phone', 'touch-phone', () => this.phone.dataset.ringing === 'true' ? actions.phone() : actions.hub(), true);
-    this.drop = button('Drop prop', 'drop', 'touch-drop', actions.drop, true);
-    this.drop.disabled = true;
+    const phone = actions.phone;
+    if (phone) this.phone = button('Phone', 'phone', 'touch-phone', () =>
+      this.phone?.dataset.ringing === 'true' ? phone.silence() : phone.open(), true);
+    if (actions.drop) {
+      this.drop = button('Drop prop', 'drop', 'touch-drop', actions.drop, true);
+      this.drop.disabled = true;
+    }
     const zoom = button('Hold for overview', 'zoom', 'touch-zoom', () => {}, true);
     const view = (active: boolean) => {
       actions.zoom(active);
@@ -162,14 +167,18 @@ export class TouchControls {
       this.use.setAttribute('aria-label', verb);
       setIconImage(this.scene, this.useIcon, actionIcons[verb] ?? 'hand');
     }
-    this.drop.disabled = !info.prop;
-    const count = String(Math.max(0, throws));
-    if (this.throwCount.textContent !== count) this.throwCount.textContent = count;
-    this.throwButton.disabled = throws <= 0;
-    this.phone.dataset.ringing = String(ringing);
+    if (this.drop) this.drop.disabled = !info.prop;
+    if (this.throwButton && this.throwCount) {
+      const count = String(Math.max(0, throws));
+      if (this.throwCount.textContent !== count) this.throwCount.textContent = count;
+      this.throwButton.disabled = throws <= 0;
+    }
     this.more.dataset.ringing = String(ringing);
-    this.phone.setAttribute('aria-label', ringing ? 'Silence phone' : 'Phone');
-    this.phone.title = ringing ? 'Silence phone' : 'Phone';
+    if (this.phone) {
+      this.phone.dataset.ringing = String(ringing);
+      this.phone.setAttribute('aria-label', ringing ? 'Silence phone' : 'Phone');
+      this.phone.title = ringing ? 'Silence phone' : 'Phone';
+    }
     if (this.hudVisible) this.hud.update(info);
   }
 

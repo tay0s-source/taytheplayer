@@ -11,6 +11,7 @@ import { sceneButton } from '../ui/sceneButton';
 import { colors, fonts } from '../ui/theme';
 import { ownKey } from '../ui/playerKeys';
 import { returnTo } from '../ui/menuParent';
+import { unlockedSystems } from '../systems/unlocks';
 
 const tabs = ['Cuddle cards', 'Results', 'Ryanna', 'Endings', 'Photos', 'His side'];
 type Moment = { label: string; play?: () => void };
@@ -21,11 +22,13 @@ export class GalleryScene extends Phaser.Scene {
   create(data?: { tab?: number; cutaway?: string; parent?: string }) {
     const { width: W } = this.scale;
     const save = loadSave();
-    const tab = data?.tab ?? 0;
+    const canCuddle = unlockedSystems(save).has('cuddle');
+    const visibleTabs = tabs.map((_, i) => i).filter((i) => i !== 0 || canCuddle);
+    const tab = data?.tab !== undefined && visibleTabs.includes(data.tab) ? data.tab : visibleTabs[0];
     const parent = data?.parent;
     const back = () => returnTo(this, parent);
     const backLabel = parent ? 'Phone · Esc' : 'Title · Esc';
-    if (save.finalChoice !== 'quit' && data?.cutaway && save.gallery.cuddles.includes(data.cutaway)) {
+    if (canCuddle && save.finalChoice !== 'quit' && data?.cutaway && save.gallery.cuddles.includes(data.cutaway)) {
       const talk = (script as Record<string, { pillowTalk: PillowTalk }>)[data.cutaway]?.pillowTalk;
       if (talk) {
         cutawayCard(this, talk.cutaway);
@@ -39,9 +42,13 @@ export class GalleryScene extends Phaser.Scene {
     drawCity(this, 'scene-gallery', { moon: true });
     glass(this, W / 2, 360, 970, 579, colors.magenta, 18);
     this.add.text(W / 2, 114, 'GALLERY', { fontFamily: fonts.display, fontSize: '44px', color: '#ffe5d6' }).setOrigin(0.5);
-    const changeTab = (next: number) => this.scene.restart({ tab: (next + tabs.length) % tabs.length, parent });
-    tabs.forEach((label, i) => {
-      const button = menuCard(this, 253 + i * 155, 183, 146, 53, { label, accent: colors.gold });
+    const changeTab = (next: number) => this.scene.restart({ tab: next, parent });
+    const stepTab = (step: number) => changeTab(visibleTabs[
+      (visibleTabs.indexOf(tab) + step + visibleTabs.length) % visibleTabs.length
+    ]);
+    visibleTabs.forEach((i, position) => {
+      const x = W / 2 + (position - (visibleTabs.length - 1) / 2) * 155;
+      const button = menuCard(this, x, 183, 146, 53, { label: tabs[i], accent: colors.gold });
       button.select(i === tab);
       button.group.on('pointerup', () => { if (i !== tab) changeTab(i); });
     });
@@ -69,11 +76,11 @@ export class GalleryScene extends Phaser.Scene {
         loaded.forEach((key) => this.textures.remove(key));
       });
       sceneButton(this, W / 2, 610, 192, backLabel, back);
-      this.input.keyboard?.on('keydown-LEFT', ownKey(() => changeTab(tab - 1))).on('keydown-RIGHT', ownKey(() => changeTab(tab + 1)))
+      this.input.keyboard?.on('keydown-LEFT', ownKey(() => stepTab(-1))).on('keydown-RIGHT', ownKey(() => stepTab(1)))
         .on('keydown-ESC', ownKey(back));
       this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => {
-        if (b.index === 14) changeTab(tab - 1);
-        if (b.index === 15) changeTab(tab + 1);
+        if (b.index === 14) stepTab(-1);
+        if (b.index === 15) stepTab(1);
         if (b.index === 1) back();
       });
       return;
@@ -135,13 +142,13 @@ export class GalleryScene extends Phaser.Scene {
     };
     const play = () => moments[selected].play?.();
     sceneButton(this, W / 2, 610, 192, backLabel, back);
-    this.input.keyboard?.on('keydown-LEFT', ownKey(() => changeTab(tab - 1))).on('keydown-RIGHT', ownKey(() => changeTab(tab + 1)))
+    this.input.keyboard?.on('keydown-LEFT', ownKey(() => stepTab(-1))).on('keydown-RIGHT', ownKey(() => stepTab(1)))
       .on('keydown-UP', () => move(-1)).on('keydown-DOWN', () => move(1)).on('keydown-ENTER', ownKey(play)).on('keydown-ESC', ownKey(back));
     this.input.gamepad?.on('down', (_pad: unknown, b: Phaser.Input.Gamepad.Button) => {
       if (b.index === 12) move(-1);
       if (b.index === 13) move(1);
-      if (b.index === 14) changeTab(tab - 1);
-      if (b.index === 15) changeTab(tab + 1);
+      if (b.index === 14) stepTab(-1);
+      if (b.index === 15) stepTab(1);
       if (b.index === 0) play();
       if (b.index === 1) back();
     });
