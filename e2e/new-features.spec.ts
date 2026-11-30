@@ -46,6 +46,8 @@ test('map and Wardrobe open Skills, and the phone reads texts and returns to the
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as any).__game.scene.getScene('Phone').children.list.some((c: any) => c.text === 'TAY’S PHONE'));
   await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Phone').children.list
+    .some((card: any) => card.list?.[2]?.text === 'Closet' && card.list[1].alpha === 1));
   await page.keyboard.press('Enter');
   await active('Wardrobe');
   await page.keyboard.press('Escape');

@@ -37,9 +37,13 @@ test.describe('landscape phone', () => {
     await expect.poll(x).toBeLessThan(initialX - 32);
     await stopStick();
     await button('Pick up').tap();
-    await expect(page.locator('.room-touch-status')).toContainText('the chef');
-    await expect(button('Drop prop')).toBeEnabled();
+    await expect(page.getByAltText('Disguise: the chef')).toBeVisible();
+    await expect(page.getByRole('meter', { name: 'Detection' })).toBeHidden();
+    await expect(page.locator('.room-phase')).toHaveText('Date');
     await page.screenshot({ path: 'screenshots/30-mobile-landscape.png' });
+    await button('More actions').tap();
+    await expect(button('Drop prop')).toBeEnabled();
+    await page.screenshot({ path: 'screenshots/35-mobile-more.png' });
 
     await button('Ask her').tap();
     const block = button(/Block the door/);
@@ -50,8 +54,14 @@ test.describe('landscape phone', () => {
     await page.screenshot({ path: 'screenshots/32-mobile-ally.png' });
     await block.tap();
     await expect(block).toBeHidden();
-    await expect(page.locator('.room-touch-status')).toContainText('Patience 37/55');
+    await expect(page.getByRole('meter', { name: 'Patience' })).toHaveAttribute('aria-valuenow', '37');
     await page.waitForFunction(() => !(window as any).__game.scene.getScene('Room').night.allyBusy);
+    const arrival = () => page.evaluate(() => (window as any).__game.scene.getScene('Room').arrival.arrivalAt);
+    const initialArrival = await arrival();
+    await button('More actions').tap();
+    await button('Ask her').tap();
+    await button(/Stall him/).tap();
+    expect(await arrival()).toBe(initialArrival + 38_000);
 
     await startStick(72, 552);
     await expect(button('Talk')).toBeVisible({ timeout: 3500 });

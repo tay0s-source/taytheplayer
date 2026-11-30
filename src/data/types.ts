@@ -9,6 +9,8 @@ import type { AllyData } from '../systems/ally';
 import type { EvidenceData } from '../systems/evidence';
 import type { PropData } from '../systems/socialStealth';
 import type { Opportunity, Phase } from '../systems/timeline';
+import type { ArrivalData } from '../systems/arrival';
+import type { DoorData } from '../systems/doors';
 
 export interface Furniture extends Rect { type: string }
 
@@ -46,7 +48,6 @@ export interface HusbandData {
   paranoia: number; // 0..1
   checkEvery: number; // seconds between random spot checks
   searchMs: number;
-  arriveAfter: number; // seconds
   spawn: Vec;
   patrol: Vec[];
   routines?: RoutineData[];
@@ -61,12 +62,13 @@ export interface RoomData {
   hidingSpots: SpotData[];
   creaky: Rect[];
   exits: ExitData[];
+  doors: DoorData[];
 }
 
 export interface WomanData { voice?: Voice; look?: WomanLook; name: string; personality: string; x: number; y: number; color: string }
 export interface TaskData { id: string; label: string; icon?: string; x: number; y: number; charm: number }
 
-export interface StageData {
+export interface StageData extends ArrivalData {
   weather?: Weather;
   time?: TimeOfDay;
   theme?: RoomTheme;

@@ -4,11 +4,12 @@ import type { Husband } from '../entities/Husband';
 import type { Tay } from '../entities/Tay';
 import { actionIds, coverActions, Patience, type CoverAction } from './ally';
 import { dist, type Vec } from './detection';
-import { difficulty, type Difficulty } from './difficulty';
+import type { Difficulty } from './difficulty';
+import type { Arrival } from './arrival';
 import { evidenceDetails, exposureChance, noticingChance, type EvidenceKind, type EvidenceTrigger } from './evidence';
 import type { NavGrid } from './pathfinding';
 import { believability, bluffConversation, bluffOutcome, bluffSuccessLine, propNames, type PropKind } from './socialStealth';
-import { opportunityReady, phaseLabels, playstyle, schedule, type Opportunity, type Phase } from './timeline';
+import { opportunityReady, phaseDuration, phaseLabels, playstyle, schedule, type Opportunity, type Phase } from './timeline';
 import { animateCharacter } from '../ui/characterArt';
 import { colors, fonts } from '../ui/theme';
 
@@ -28,6 +29,8 @@ interface Hooks {
   noise(point: Vec, radius: number): void;
   cutaway(text: string): void;
   quietPet(): void;
+  stallText(request: string, reply: string, seconds: number): void;
+  followDoor(actor: Vec, next: Vec): void;
   bluff(prop: PropKind, script: ReturnType<typeof bluffConversation>, end: (correct: number, finished: boolean) => void): void;
 }
 
@@ -39,8 +42,8 @@ export class NightRoom {
   private readonly chances: Chance[] = [];
   private readonly worn: Phaser.GameObjects.Text;
   private readonly encounters = new Map<PropKind, number>();
-  private readonly arrival: number;
   private readonly timeline;
+  private readonly homeOffset: number;
   private phaseIndex = -2;
   private phaseState;
   private reward?: { phase: Phase; until: number; label: string };
@@ -57,11 +60,14 @@ export class NightRoom {
 
   constructor(private scene: Phaser.Scene, private stage: StageData, private mode: Difficulty, private nav: NavGrid,
     private tay: Tay, private woman: Phaser.GameObjects.Sprite, private husband: Husband, private cologne: boolean,
-    private hooks: Hooks) {
+    readonly arrival: Arrival, private hooks: Hooks) {
     if (stage.ally && !stage.reach) this.patience = new Patience(stage.ally);
-    this.arrival = stage.husband.arriveAfter * difficulty[mode].arriveDelay * 1000;
     this.timeline = stage.timeline ?? [];
-    this.phaseState = schedule(this.timeline, -this.arrival, mode);
+    const couch = this.timeline.findIndex((phase) => phase.kind === 'tv');
+    this.homeOffset = arrival.sleeping && couch > 0
+      ? this.timeline.slice(0, couch).reduce((sum, phase) => sum + phaseDuration(phase, mode), 0)
+      : 0;
+    this.phaseState = schedule(this.timeline, arrival.homeTime, mode);
     this.worn = scene.add.text(0, 0, '', {
       fontFamily: fonts.family, fontSize: '18px', color: '#ffd292', stroke: '#171030', strokeThickness: 4,
     }).setDepth(9).setOrigin(0.5).setVisible(false);
@@ -105,10 +111,11 @@ export class NightRoom {
   }
 
   get phaseText() {
+    const prelude = this.arrival.chip(this.now);
+    if (prelude) return prelude;
     if (this.reward && this.now < this.reward.until) return `${this.reward.label} · ${Math.ceil((this.reward.until - this.now) / 1000)}s`;
     const { current, next, remaining } = this.phaseState;
-    const active = current ? `${phaseMarks[current.kind]} ${phaseLabels[current.kind]} · ${Math.ceil(remaining / 1000)}s`
-      : next ? `Home in ${Math.ceil(remaining / 1000)}s` : 'Late-night patrol';
+    const active = current ? `${phaseLabels[current.kind]} · ${Math.ceil(remaining / 1000)}s` : 'Late-night patrol';
     return next ? `${active}  →  ${phaseMarks[next.kind]} ${phaseLabels[next.kind]}` : active;
   }
 
@@ -137,6 +144,11 @@ export class NightRoom {
     else if (this.allyMove) status = 'Already helping';
     else if (wait) status = `Ready in ${Math.ceil(wait / 1000)}s`;
     else if (patience.value(charm) < cost) status = `Needs ${cost} patience`;
+    else if (action === 'stall') {
+      const text = patience.data.stalls[this.arrival.stalls];
+      status = this.arrival.entered ? 'He already came home' : text ? '' : 'Both texts sent';
+      return { cost, status, enabled: !status, detail: text && !status ? `+${text.seconds}s · ${2 - this.arrival.stalls} left` : undefined };
+    }
     else if (action !== 'block' && this.husband.offMap) status = 'He’s away';
     else if (action !== 'block' && !this.husband.canTakeCover) status = 'Wait for an opening';
     else if (action === 'story' && !this.husband.canCoverStory(this.woman)) status = 'No noise nearby';
@@ -157,12 +169,13 @@ export class NightRoom {
       if (!this.husband.excuseNoise(this.woman)) return false;
       this.allyLine(action);
     } else if (action === 'stall') {
-      if (!this.husband.allyCover(this.woman, coverActions.stall.duration, true)) return false;
-      this.allyLine(action);
+      const text = patience.data.stalls[this.arrival.stalls];
+      if (!text || !this.arrival.stall(this.now, text)) return false;
+      this.hooks.stallText(text.request, text.reply, text.seconds);
     } else {
       const point = action === 'block' ? patience.data.doorway : patience.data.distract;
       const path = this.nav.findPath(this.woman, point);
-      if (!path || (action === 'distract' && !this.husband.allyCover(point, coverActions.distract.duration, false))) return false;
+      if (!path || (action === 'distract' && !this.husband.allyCover(point, coverActions.distract.duration))) return false;
       if (action === 'distract') this.allyLine(action);
       this.walkAlly(action, path, false);
     }
@@ -187,6 +200,7 @@ export class NightRoom {
     const { action, path } = move;
     if (path.length) {
       const target = path[0];
+      this.hooks.followDoor(this.woman, target);
       const distance = dist(this.woman, target);
       const step = delta * 0.21;
       animateCharacter(this.woman, 'walk', Math.atan2(target.y - this.woman.y, target.x - this.woman.x));
@@ -271,7 +285,7 @@ export class NightRoom {
   }
 
   private ready(chance: Chance) {
-    return opportunityReady(this.timeline, chance.data, this.phaseIndex);
+    return opportunityReady(this.timeline, chance.data, this.arrival.entered ? this.phaseIndex : 0);
   }
 
   private arm(chance: Chance) {
@@ -281,7 +295,8 @@ export class NightRoom {
   }
 
   private updateTimeline() {
-    this.phaseState = schedule(this.timeline, this.now - this.arrival, this.mode);
+    if (this.arrival.sleeping || this.arrival.returning) return;
+    this.phaseState = schedule(this.timeline, this.arrival.homeTime + this.homeOffset, this.mode);
     const { index, current, remaining } = this.phaseState;
     if (index !== this.phaseIndex) {
       this.phaseIndex = index;
@@ -303,12 +318,14 @@ export class NightRoom {
       this.reward = undefined;
       this.phaseApplied = false;
     }
-    if (!this.phaseApplied) this.phaseApplied = this.husband.setPhase(this.reward?.phase ?? current,
+    if (!this.phaseApplied && this.arrival.entered) this.phaseApplied = this.husband.setPhase(this.reward?.phase ?? current,
       this.reward ? this.reward.until - this.now : remaining);
     for (const chance of this.chances) {
       if (!chance.used) chance.view.setVisible(this.ready(chance) && dist(this.tay, chance.point) < 145);
     }
   }
+
+  reapplyPhase() { this.phaseApplied = false; }
 
   update(now: number, delta: number, busy: boolean) {
     this.now = now;

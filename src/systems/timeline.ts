@@ -21,7 +21,7 @@ export interface Opportunity extends Vec {
 }
 
 export const phaseLabels: Record<PhaseKind, string> = {
-  arrival: 'Arrival', dinner: 'Dinner', tv: 'TV time', shower: 'Shower', check: 'Bedtime check', patrol: 'Patrol', nap: 'Napping',
+  arrival: 'Arrival', dinner: 'Kitchen', tv: 'TV time', shower: 'Shower', check: 'Bedtime check', patrol: 'Patrol', nap: 'Napping',
 };
 
 export function phaseDuration(phase: Phase, mode: Difficulty) {

@@ -41,6 +41,10 @@ export class ResultsScene extends Phaser.Scene {
       recordMedals(save, r.stageId, r.completed ?? []);
       save.gallery.results[r.stageId] = { ...result, mode };
       unlocked = recordAchievements(save, stageIds, ghost);
+      if (r.ghostClear && !save.achievements.includes('ghostClear')) {
+        save.achievements.push('ghostClear');
+        unlocked.push('ghostClear');
+      }
       if (wingman && !save.achievements.includes('wingman')) {
         save.achievements.push('wingman');
         unlocked.push('wingman');
@@ -61,7 +65,9 @@ export class ResultsScene extends Phaser.Scene {
     const t = (y: number, s: string, size: number, color: string) =>
       this.add.text(W / 2, y, s, { fontFamily: fonts.family, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
 
-    glow(this.add.text(W / 2, 120, 'STAGE CLEAR', { fontFamily: fonts.display, fontSize: '64px', color: hex(colors.magenta) }).setOrigin(0.5), colors.magenta, 24);
+    const banner = r.ghostClear ? 'GHOST CLEAR' : 'STAGE CLEAR';
+    const accent = r.ghostClear ? colors.teal : colors.magenta;
+    glow(this.add.text(W / 2, 120, banner, { fontFamily: fonts.display, fontSize: '64px', color: hex(accent) }).setOrigin(0.5), accent, 24);
     t(190, `${r.stageName}  ·  ${r.woman} is smitten  ·  ${mode}`, 24, '#c9b8ff');
     for (let i = 0; i < 3; i++) {
       const x = W / 2 + (i - 1) * 116, y = i === 1 ? 272 : 291;
@@ -96,7 +102,7 @@ export class ResultsScene extends Phaser.Scene {
     const checks = goals.map((id) => `${r.completed?.includes(id) ? '✓' : '○'} ${challenges[id].title}`);
     if (checks.length) t(556, `${checks.join('   ·   ')}  ·  + $${r.challengeCash ?? 0}`, 17, hex(colors.gold));
     achievementToast(this, unlocked);
-    mobilePanel(this, () => [r.stageName, `${r.stars}/3 stars · +$${r.cash} · ${style} style`,
+    mobilePanel(this, () => [r.ghostClear ? 'Ghost clear' : '', r.stageName, `${r.stars}/3 stars · +$${r.cash} · ${style} style`,
       r.night && [r.night.badge + (r.night.spotless ? ' · Spotless' : ''),
         `Evidence left · ${r.night.left.join(', ') || 'None'}`, `Tidied · ${r.night.cleaned.join(', ') || 'None'}`].join('\n'),
       ...r.notes, checks.join(' · ')].filter(Boolean).join('\n'));

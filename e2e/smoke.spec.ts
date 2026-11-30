@@ -87,10 +87,10 @@ test('every stage room loads and the husband arrives', async ({ page }) => {
     const state = await page.evaluate(async (id) => {
       const g = (window as any).__game;
       g.scene.getScenes(true).forEach((s: any) => g.scene.stop(s.scene.key));
-      g.scene.start('Room', { stageId: id });
+      g.scene.start('Room', { stageId: id, seed: 0 });
       await new Promise((r) => setTimeout(r, 200));
       const room = g.scene.getScene('Room');
-      room.husband.arriveAt = 0;
+      room.arrival.arrivalAt = 0;
       await new Promise((r) => setTimeout(r, 400));
       return { stage: room.stage.id, husband: room.husband.state };
     }, `stage${i}`);
@@ -198,6 +198,8 @@ test('title opens the new screens, switches slots, and replays gallery moments w
   await press('Escape');
   await active('Gallery');
   await press('ArrowDown');
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('Gallery').children.list
+    .some((row: any) => row.list?.[2]?.text === 'The Quiet Ending   ·   Replay' && row.list[1].alpha === 1));
   await press('Enter');
   await active('Ending');
   await press('Escape');
@@ -241,6 +243,7 @@ test.describe('touch gameplay', () => {
     await active('Room');
     await page.waitForFunction(() => (window as any).__game.scene.getScene('Room').touch.visible);
 
+    await page.getByRole('button', { name: 'Sneak', exact: true }).tap();
     await page.getByRole('button', { name: 'Run', exact: true }).tap();
     await startTouch(170, 560);
     await page.waitForFunction(() => {
@@ -274,7 +277,7 @@ test.describe('touch gameplay', () => {
 
     await page.evaluate(() => {
       const room = (window as any).__game.scene.getScene('Room');
-      room.husband.arriveAt = 1e12;
+      room.arrival.arrivalAt = 1e12;
       room.tay.body.reset(room.woman.x, room.woman.y + 60);
     });
     await page.getByRole('button', { name: 'Talk', exact: true }).tap();

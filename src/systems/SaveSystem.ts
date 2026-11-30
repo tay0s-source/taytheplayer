@@ -19,6 +19,7 @@ export interface StageResult {
   mode?: Difficulty;
   completed?: Challenge[];
   challengeCash?: number;
+  ghostClear?: boolean;
   night?: { left: string[]; cleaned: string[]; spotless: boolean; opportunist: boolean; badge: Playstyle };
 }
 
@@ -34,6 +35,7 @@ interface LegacySave {
 
 export interface SaveData extends LegacySave {
   started: boolean;
+  apartmentAttempted: boolean;
   lifetimeStyle: number;
   skills: SkillRanks;
   repHeat: number;
@@ -70,6 +72,7 @@ export const defaultSave = (): SaveData => ({
   equippedAccessory: '',
   stageStars: {},
   started: false,
+  apartmentAttempted: false,
   lifetimeStyle: 0,
   skills: defaultRanks(),
   repHeat: 0,

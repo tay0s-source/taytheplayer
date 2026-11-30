@@ -36,13 +36,16 @@ export function generateDaily(day: string, stages: readonly StageData[], seed = 
 export function dailyStage(challenge: DailyChallenge, stages: readonly StageData[]): StageData {
   const stage = stages.find((s) => s.id === challenge.layout)!;
   const { spawn, patrol } = stage.husband;
-  const { routines: _routines, ...personality } = stages.find((s) => s.id === challenge.personality)!.husband;
+  const profile = stages.find((s) => s.id === challenge.personality)!;
+  const { routines: _routines, ...personality } = profile.husband;
   const { width, height } = stage.room;
   return {
     ...stage, events: challenge.events, challenges: [],
     room: challenge.modifier === 'creaky'
       ? { ...stage.room, creaky: [{ x: 0, y: 0, w: width, h: height }] } : stage.room,
-    husband: { ...personality, spawn, patrol, arriveAfter: challenge.modifier === 'early' ? 0 : personality.arriveAfter },
+    datePhase: challenge.modifier === 'early' ? 0 : stage.datePhase,
+    arrivalCues: challenge.modifier === 'early' ? [] : profile.arrivalCues,
+    husband: { ...personality, spawn, patrol },
   };
 }
 export function recentDays(day: string) {

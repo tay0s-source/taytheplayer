@@ -18,6 +18,7 @@ interface Beats {
   creak(at: Vec, radius: number): void;
   complete(): void;
   cutaway(): void;
+  followDoor(actor: Vec, next: Vec): void;
 }
 
 export class CuddleActivity {
@@ -145,6 +146,7 @@ export class CuddleActivity {
   private walk(sprite: Phaser.GameObjects.Sprite, path: Vec[], distance: number) {
     while (path.length) {
       const target = path[0];
+      this.beats.followDoor(sprite, target);
       const step = dist(sprite, target);
       if (step <= distance) {
         sprite.setPosition(target.x, target.y);

@@ -25,15 +25,14 @@ export class RoomEvents {
   constructor(private scene: Phaser.Scene, private stage: StageData, private nav: NavGrid, private husband: Husband,
     private tay: Tay, private woman: Phaser.GameObjects.Sprite, private lamps: LampLight[],
     private announce: (kind: RoomEvent) => void, private noise: (p: Vec, radius: number) => void,
-    seed: number, arriveAfter: number, daily = false) {
-    const earliest = arriveAfter * 1000 + 2000;
+    seed: number, private followDoor: (actor: Vec, next: Vec) => void, daily = false) {
     const hasBowl = stage.opportunities?.some(({ effect }) => effect === 'pet');
     const pool = stage.events ?? [];
     this.schedule = hasBowl && !daily ? [
-      { kind: 'pet' as const, at: Math.max(20_000, earliest) },
-      ...scheduleEvents(pool.filter((kind) => kind !== 'pet'), seed, Math.max(earliest, 20_000) + roomEvents.pet.duration + 4000),
-    ] : scheduleEvents(pool, seed, earliest, daily ? pool.length : undefined);
-    this.door = stage.room.exits.find((e) => e.type === 'door') ?? stage.husband.spawn;
+      { kind: 'pet' as const, at: 20_000 },
+      ...scheduleEvents(pool.filter((kind) => kind !== 'pet'), seed, 20_000 + roomEvents.pet.duration + 4000),
+    ] : scheduleEvents(pool, seed, 20_000, daily ? pool.length : undefined);
+    this.door = stage.husband.spawn;
   }
 
   get lightsOut() { return this.active?.kind === 'flicker'; }
@@ -44,11 +43,11 @@ export class RoomEvents {
     if (this.active?.kind === 'pet') this.finish('pet');
   }
 
-  update(elapsed: number, delta: number, busy: boolean) {
+  update(elapsed: number, delta: number, busy: boolean, homeTime: number) {
     if (this.active && elapsed >= this.active.end) this.finish(this.active.kind);
     const next = this.schedule[0];
     if (next?.kind === 'pet' && this.bowlFilled) this.schedule.shift();
-    else if (!this.active && next && next.at <= elapsed && !busy && this.start(next.kind)) {
+    else if (!this.active && next && next.at <= homeTime && !busy && this.start(next.kind)) {
       this.schedule.shift();
       this.active = { kind: next.kind, end: elapsed + roomEvents[next.kind].duration };
       this.announce(next.kind);
@@ -119,6 +118,7 @@ export class RoomEvents {
   private move(actor: { x: number; y: number; setPosition(x: number, y: number): unknown }, path: Vec[], step: number) {
     const p = path[0];
     if (!p) return;
+    this.followDoor(actor, p);
     const distance = dist(actor, p);
     if (distance <= step) {
       actor.setPosition(p.x, p.y);

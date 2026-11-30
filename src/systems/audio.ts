@@ -1,6 +1,7 @@
 // Tiny WebAudio synth: SFX + an ambient lo-fi loop.
 import { saveSetting, settings, volume } from './settings';
 import type { Level } from './detection';
+import type { CueKind } from './arrival';
 
 export interface Voice { pitch: number; formant: number }
 export type Bark = 'hm' | 'hey' | 'huh' | 'giggle' | 'sigh' | 'smooth';
@@ -142,6 +143,32 @@ class Audio {
         [0, 0.17].forEach((at) => { this.tone(132, 0.09, 'triangle', 0.13, 65, at); this.noise(0.04, 0.04, at); });
         break;
     }
+  }
+
+  approach(cue: CueKind) {
+    switch (cue) {
+      case 'text': this.play('buzz'); break;
+      case 'creak': this.play('creak'); break;
+      case 'headlights':
+      case 'carMusic':
+        this.tone(45, 1.4, 'triangle', 0.09, 74);
+        if (cue === 'carMusic') [0, 0.3, 0.6, 0.9, 1.2].forEach((at) => this.tone(105, 0.19, 'sine', 0.17, 44, at));
+        break;
+      case 'hallway':
+        this.tone(880, 0.38, 'sine', 0.08);
+        [0.35, 0.61, 0.9].forEach((at) => this.tone(119, 0.13, 'triangle', 0.09, 57, at));
+        break;
+      case 'keys':
+        [0, 0.072, 0.17].forEach((at, i) => this.tone(1840 + i * 210, 0.11, 'triangle', 0.07, 1420, at));
+        break;
+    }
+  }
+
+  atHome(kind: 'tv' | 'shower', volume: number, muffled: boolean) {
+    if (volume < 0.01) return;
+    const notes = kind === 'tv' ? [165, 196, 247, 196] : [147, 165, 196];
+    notes.forEach((note, i) => this.tone(note, kind === 'tv' ? 0.22 : 0.43,
+      muffled ? 'sine' : 'triangle', volume * 0.095, undefined, i * 0.27));
   }
 
   setMusic(level: Level, romantic = false) {

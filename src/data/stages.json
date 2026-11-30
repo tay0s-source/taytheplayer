@@ -6,7 +6,19 @@
     "theme": "apartment",
     "name": "The Apartment",
     "order": 1,
-    "parTime": 150,
+    "parTime": 235,
+    "datePhase": 165,
+    "arrivalCues": [
+      { "before": 45, "kind": "text", "text": "Leaving work 🚗" },
+      { "before": 25, "kind": "headlights", "text": "Headlights sweep across the windows." },
+      { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
+      { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 115 },
+      { "kind": "keys", "stay": 20, "away": 40, "text": "He’s going back out. “Forgot my keys in the car!”", "returnText": "He found his keys. He’s back." }
+    ],
     "distractions": 3,
     "story": "Tay's phone buzzes. Jasmine: \"Marcus is out bowling. Come through?\" Easy night. Easy money. Easy everything.",
     "storyPanels": ["Tay's phone buzzes.", "Jasmine: \"Marcus is out bowling. Come through?\"", "Easy night. Easy money. Easy everything."],
@@ -27,6 +39,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 1150, "y": 560 },
         "seconds": 9
       },
       {
@@ -55,6 +68,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 765, "y": 122 },
         "seconds": 20
       },
       {
@@ -93,6 +107,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 38, "request": "Can you grab oat milk? The fancy one.", "reply": "Define fancy. I’m at the store." },
+        { "seconds": 33, "request": "Can you get ice? The tiny good kind.", "reply": "That’s a different store. On it." }
+      ],
       "patience": 55,
       "strengths": [
         "distract",
@@ -221,20 +239,14 @@
           "w": 16,
           "h": 140
         },
-        {
-          "type": "wall",
-          "x": 420,
-          "y": 28,
-          "w": 24,
-          "h": 260
-        },
-        {
-          "type": "wall",
-          "x": 860,
-          "y": 28,
-          "w": 24,
-          "h": 200
-        }
+        { "type": "wall", "x": 420, "y": 28, "w": 24, "h": 457 },
+        { "type": "wall", "x": 420, "y": 665, "w": 24, "h": 27 },
+        { "type": "wall", "x": 860, "y": 28, "w": 24, "h": 287 },
+        { "type": "wall", "x": 860, "y": 435, "w": 24, "h": 257 }
+      ],
+      "doors": [
+        { "id": "bedroom", "x": 432, "y": 575, "orientation": "vertical", "width": 180, "startOpen": true, "creaky": true },
+        { "id": "hall", "x": 872, "y": 375, "orientation": "vertical", "width": 120, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -340,11 +352,7 @@
       "paranoia": 0.4,
       "checkEvery": 16,
       "searchMs": 900,
-      "arriveAfter": 8,
-      "spawn": {
-        "x": 1200,
-        "y": 640
-      },
+      "spawn": { "x": 1215, "y": 560 },
       "patrol": [
         {
           "x": 1000,
@@ -395,7 +403,19 @@
     "theme": "penthouse",
     "name": "The Penthouse",
     "order": 2,
-    "parTime": 160,
+    "parTime": 230,
+    "datePhase": 160,
+    "arrivalCues": [
+      { "before": 45, "kind": "text", "text": "Last set done. Heading home." },
+      { "before": 25, "kind": "carMusic", "text": "His gym playlist is shaking the windows." },
+      { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
+      { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 110 },
+      { "kind": "friend", "text": "“Hope it’s okay I brought a friend!”" }
+    ],
     "distractions": 3,
     "story": "At the gym juice bar, somebody mentions a woman named Ryanna. \"She doesn't play games,\" they laugh. Tay laughs too. Mostly.",
     "storyPanels": ["At the gym juice bar, somebody mentions a woman named Ryanna.", "\"She doesn't play games,\" they laugh.", "Tay laughs too. Mostly."],
@@ -416,6 +436,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 140, "y": 642 },
         "seconds": 10
       },
       {
@@ -444,6 +465,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 1050, "y": 565 },
         "seconds": 20
       },
       {
@@ -482,6 +504,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 33, "request": "Can you grab bananas? Peak banana, please.", "reply": "I’ll interview the bunch." },
+        { "seconds": 38, "request": "Can you pick up more protein?", "reply": "Already comparing scoops." }
+      ],
       "patience": 48,
       "strengths": [
         "stall",
@@ -615,20 +641,15 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 700,
-          "y": 28,
-          "w": 24,
-          "h": 300
-        },
-        {
-          "type": "wall",
-          "x": 700,
-          "y": 450,
-          "w": 24,
-          "h": 242
-        }
+        { "type": "wall", "x": 700, "y": 28, "w": 24, "h": 300 },
+        { "type": "wall", "x": 700, "y": 450, "w": 24, "h": 242 },
+        { "type": "wall", "x": 28, "y": 587, "w": 48, "h": 24 },
+        { "type": "wall", "x": 218, "y": 587, "w": 67, "h": 24 },
+        { "type": "wall", "x": 273, "y": 587, "w": 24, "h": 105 }
+      ],
+      "doors": [
+        { "id": "bedroom", "x": 712, "y": 389, "orientation": "vertical", "width": 122, "startOpen": false, "creaky": true },
+        { "id": "entry", "x": 147, "y": 599, "orientation": "horizontal", "width": 142, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -728,11 +749,7 @@
       "paranoia": 0.35,
       "checkEvery": 15,
       "searchMs": 800,
-      "arriveAfter": 8,
-      "spawn": {
-        "x": 60,
-        "y": 600
-      },
+      "spawn": { "x": 60, "y": 640 },
       "patrol": [
         {
           "x": 400,
@@ -787,7 +804,19 @@
     "theme": "beachhouse",
     "name": "The Beach House",
     "order": 3,
-    "parTime": 170,
+    "parTime": 225,
+    "datePhase": 155,
+    "arrivalCues": [
+      { "before": 45, "kind": "text", "text": "Heading home. Don’t touch the thermostat." },
+      { "before": 25, "kind": "headlights", "text": "Headlights sweep the deck." },
+      { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
+      { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" },
+      { "kind": "keys", "stay": 20, "away": 40, "text": "He’s going back out. “Forgot my keys in the car!”", "returnText": "He found his keys. He’s back." }
+    ],
     "distractions": 2,
     "story": "Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party. He doesn't scroll back. ...He scrolls back.",
     "storyPanels": ["Stuck in beach traffic, Tay scrolls past a photo: Ryanna, laughing at a friend's party.", "He doesn't scroll back.", "...He scrolls back."],
@@ -808,6 +837,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 1040, "y": 583 },
         "seconds": 11
       },
       {
@@ -836,6 +866,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 452, "y": 443 },
         "seconds": 20
       },
       {
@@ -874,6 +905,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 42, "request": "Can you pick up sunscreen? The one that smells like vacation.", "reply": "I’m sniffing three bottles right now." },
+        { "seconds": 35, "request": "Can you grab limes?", "reply": "Only if they pass the squeeze test." }
+      ],
       "patience": 57,
       "strengths": [
         "story",
@@ -1008,20 +1043,15 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 300,
-          "y": 28,
-          "w": 24,
-          "h": 280
-        },
-        {
-          "type": "wall",
-          "x": 900,
-          "y": 560,
-          "w": 24,
-          "h": 132
-        }
+        { "type": "wall", "x": 300, "y": 28, "w": 24, "h": 271 },
+        { "type": "wall", "x": 300, "y": 425, "w": 24, "h": 267 },
+        { "type": "wall", "x": 900, "y": 490, "w": 75, "h": 24 },
+        { "type": "wall", "x": 1101, "y": 490, "w": 151, "h": 24 },
+        { "type": "wall", "x": 900, "y": 502, "w": 24, "h": 190 }
+      ],
+      "doors": [
+        { "id": "bedroom", "x": 312, "y": 362, "orientation": "vertical", "width": 126, "startOpen": false, "creaky": true },
+        { "id": "entry", "x": 1038, "y": 502, "orientation": "horizontal", "width": 126, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -1127,11 +1157,7 @@
       "paranoia": 0.8,
       "checkEvery": 10,
       "searchMs": 900,
-      "arriveAfter": 7,
-      "spawn": {
-        "x": 1010,
-        "y": 640
-      },
+      "spawn": { "x": 1032, "y": 645 },
       "patrol": [
         {
           "x": 700,
@@ -1182,7 +1208,16 @@
     "theme": "loft",
     "name": "The Art Loft",
     "order": 4,
-    "parTime": 180,
+    "parTime": 215,
+    "datePhase": 150,
+    "arrivalCues": [
+      { "before": 4, "kind": "creak", "text": "The front door creaks." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 100 },
+      { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" }
+    ],
     "distractions": 2,
     "story": "Sofia paints portraits. \"Who's that?\" Tay asks. \"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\" Huh.",
     "storyPanels": ["Sofia paints portraits. \"Who's that?\" Tay asks.", "\"Ryanna. She sat for me once. Mentioned you, actually. Not nicely.\"", "Huh."],
@@ -1203,6 +1238,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 882, "y": 609 },
         "seconds": 9
       },
       {
@@ -1231,6 +1267,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 914, "y": 406 },
         "seconds": 20
       },
       {
@@ -1269,6 +1306,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 45, "request": "Can you get painter’s tape? The blue one.", "reply": "Checking the label for clues." },
+        { "seconds": 37, "request": "Can you bring a pastry? It’s for art.", "reply": "Understood. Edible evidence." }
+      ],
       "patience": 46,
       "strengths": [
         "distract",
@@ -1416,20 +1457,15 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 560,
-          "y": 28,
-          "w": 24,
-          "h": 220
-        },
-        {
-          "type": "wall",
-          "x": 560,
-          "y": 470,
-          "w": 24,
-          "h": 222
-        }
+        { "type": "wall", "x": 560, "y": 28, "w": 24, "h": 267 },
+        { "type": "wall", "x": 560, "y": 419, "w": 24, "h": 273 },
+        { "type": "wall", "x": 584, "y": 548, "w": 210, "h": 24 },
+        { "type": "wall", "x": 924, "y": 548, "w": 56, "h": 24 },
+        { "type": "wall", "x": 956, "y": 548, "w": 24, "h": 144 }
+      ],
+      "doors": [
+        { "id": "studio", "x": 572, "y": 357, "orientation": "vertical", "width": 124, "startOpen": false, "creaky": true },
+        { "id": "entry", "x": 859, "y": 560, "orientation": "horizontal", "width": 130, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -1529,11 +1565,7 @@
       "paranoia": 0.6,
       "checkEvery": 12,
       "searchMs": 1000,
-      "arriveAfter": 6,
-      "spawn": {
-        "x": 900,
-        "y": 640
-      },
+      "spawn": { "x": 886, "y": 654 },
       "patrol": [
         {
           "x": 800,
@@ -1584,7 +1616,19 @@
     "theme": "mansion",
     "name": "The Mansion Suite",
     "order": 5,
-    "parTime": 190,
+    "parTime": 215,
+    "datePhase": 145,
+    "arrivalCues": [
+      { "before": 45, "kind": "text", "text": "Clocked out. On my way." },
+      { "before": 25, "kind": "headlights", "text": "Headlights sweep the windows." },
+      { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
+      { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "friend", "text": "“Hope it’s okay I brought a friend!”" },
+      { "kind": "keys", "stay": 20, "away": 40, "text": "He’s going back out. “Forgot my keys in the car!”", "returnText": "He found his keys. He’s back." }
+    ],
     "distractions": 2,
     "story": "Silk sheets, gold faucets, a chandelier the size of a car. And Tay feels... nothing. Funny how the biggest rooms feel the emptiest.",
     "storyPanels": ["Silk sheets, gold faucets, a chandelier the size of a car.", "And Tay feels... nothing. Funny how the biggest rooms feel the emptiest."],
@@ -1605,6 +1649,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 1118, "y": 650 },
         "seconds": 10
       },
       {
@@ -1633,6 +1678,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 235, "y": 635 },
         "seconds": 20
       },
       {
@@ -1671,6 +1717,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 36, "request": "Can you pick up sparkling water? Tiny bubbles.", "reply": "I’ll ask for a bubble sample." },
+        { "seconds": 42, "request": "Can you get fancy crackers too?", "reply": "I’ll inspect the cracker aisle." }
+      ],
       "patience": 43,
       "strengths": [
         "block",
@@ -1812,20 +1862,14 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 420,
-          "y": 300,
-          "w": 24,
-          "h": 392
-        },
-        {
-          "type": "wall",
-          "x": 820,
-          "y": 28,
-          "w": 24,
-          "h": 240
-        }
+        { "type": "wall", "x": 420, "y": 28, "w": 24, "h": 97 },
+        { "type": "wall", "x": 420, "y": 251, "w": 24, "h": 441 },
+        { "type": "wall", "x": 820, "y": 28, "w": 24, "h": 428 },
+        { "type": "wall", "x": 820, "y": 582, "w": 24, "h": 110 }
+      ],
+      "doors": [
+        { "id": "lounge", "x": 432, "y": 188, "orientation": "vertical", "width": 126, "startOpen": true, "creaky": true },
+        { "id": "hall", "x": 832, "y": 519, "orientation": "vertical", "width": 126, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -1925,11 +1969,7 @@
       "paranoia": 0.7,
       "checkEvery": 9,
       "searchMs": 700,
-      "arriveAfter": 5,
-      "spawn": {
-        "x": 800,
-        "y": 660
-      },
+      "spawn": { "x": 1210, "y": 650 },
       "patrol": [
         {
           "x": 300,
@@ -1981,6 +2021,18 @@
     "name": "The Townhouse",
     "order": 6,
     "parTime": 200,
+    "datePhase": 140,
+    "arrivalCues": [
+      { "before": 25, "kind": "headlights", "text": "Headlights sweep the windows." },
+      { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
+      { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 90 },
+      { "kind": "keys", "stay": 20, "away": 40, "text": "He’s going back out. “Forgot my keys in the car!”", "returnText": "He found his keys. He’s back." },
+      { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" }
+    ],
     "distractions": 1,
     "story": "Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\" Rude. Accurate.",
     "storyPanels": ["Imani hands him a book. \"You'd like it. It's about a guy who runs from everything.\"", "Rude. Accurate."],
@@ -2001,6 +2053,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 1158, "y": 410 },
         "seconds": 11
       },
       {
@@ -2029,6 +2082,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 770, "y": 422 },
         "seconds": 20
       },
       {
@@ -2067,6 +2121,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 40, "request": "Could you grab my library holds?", "reply": "The librarian says there are seven." },
+        { "seconds": 31, "request": "Can you pick up a crossword book?", "reply": "I’m stuck on 4 Down already." }
+      ],
       "patience": 59,
       "strengths": [
         "story",
@@ -2207,13 +2265,14 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 820,
-          "y": 300,
-          "w": 24,
-          "h": 392
-        }
+        { "type": "wall", "x": 820, "y": 28, "w": 24, "h": 141 },
+        { "type": "wall", "x": 820, "y": 295, "w": 24, "h": 397 },
+        { "type": "wall", "x": 844, "y": 350, "w": 74, "h": 24 },
+        { "type": "wall", "x": 1050, "y": 350, "w": 202, "h": 24 }
+      ],
+      "doors": [
+        { "id": "living", "x": 832, "y": 232, "orientation": "vertical", "width": 126, "startOpen": false, "creaky": true },
+        { "id": "bedroom", "x": 984, "y": 362, "orientation": "horizontal", "width": 132, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -2319,15 +2378,11 @@
       "paranoia": 0.7,
       "checkEvery": 9,
       "searchMs": 800,
-      "arriveAfter": 3,
-      "spawn": {
-        "x": 1215,
-        "y": 330
-      },
+      "spawn": { "x": 1215, "y": 400 },
       "patrol": [
         {
           "x": 900,
-          "y": 380
+          "y": 406
         },
         {
           "x": 700,
@@ -2374,7 +2429,20 @@
     "theme": "rooftop",
     "name": "The Rooftop Condo",
     "order": 7,
-    "parTime": 210,
+    "parTime": 195,
+    "datePhase": 135,
+    "arrivalCues": [
+      { "before": 45, "kind": "text", "text": "Coming home. Queue my song." },
+      { "before": 25, "kind": "carMusic", "text": "Bass rolls past the rooftop windows." },
+      { "before": 12, "kind": "hallway", "text": "A ding in the hall. Footsteps outside." },
+      { "before": 4, "kind": "keys", "text": "Keys jingle at the door." }
+    ],
+    "surpriseChance": 0.24,
+    "surprises": [
+      { "kind": "early", "warning": 5, "noise": 175, "count": 4, "text": "“Surprise, babe! I brought flowers!”", "at": 85 },
+      { "kind": "friend", "text": "“Hope it’s okay I brought a friend!”" },
+      { "kind": "asleep", "noise": 178, "text": "He fell asleep on the couch. Tiptoe.", "wakeText": "“Huh? What was that?” He’s awake!" }
+    ],
     "distractions": 1,
     "story": "Last party of the season. Somebody says Ryanna will be at the gallery Friday. Tay already knows he's going. He just has to get through tonight.",
     "storyPanels": ["Last party of the season. Somebody says Ryanna will be at the gallery Friday.", "Tay already knows he's going.", "He just has to get through tonight."],
@@ -2395,14 +2463,15 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 943, "y": 648 },
         "seconds": 9
       },
       {
         "kind": "dinner",
         "seconds": 14,
         "point": {
-          "x": 643,
-          "y": 513
+          "x": 675,
+          "y": 483
         },
         "facing": {
           "x": 608,
@@ -2423,6 +2492,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 875, "y": 130 },
         "seconds": 20
       },
       {
@@ -2461,6 +2531,10 @@
       }
     ],
     "ally": {
+      "stalls": [
+        { "seconds": 30, "request": "Could you get batteries? My headphones are judging me.", "reply": "Found the aisle. Studying the alphabet." },
+        { "seconds": 35, "request": "Can you grab a soda with a twist cap?", "reply": "Checking every cap now." }
+      ],
       "patience": 48,
       "strengths": [
         "stall",
@@ -2594,20 +2668,15 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 560,
-          "y": 28,
-          "w": 24,
-          "h": 200
-        },
-        {
-          "type": "wall",
-          "x": 300,
-          "y": 400,
-          "w": 260,
-          "h": 24
-        }
+        { "type": "wall", "x": 560, "y": 28, "w": 24, "h": 222 },
+        { "type": "wall", "x": 560, "y": 386, "w": 24, "h": 306 },
+        { "type": "wall", "x": 584, "y": 508, "w": 167, "h": 24 },
+        { "type": "wall", "x": 883, "y": 508, "w": 369, "h": 24 },
+        { "type": "wall", "x": 300, "y": 400, "w": 260, "h": 24 }
+      ],
+      "doors": [
+        { "id": "bedroom", "x": 572, "y": 318, "orientation": "vertical", "width": 136, "startOpen": true, "creaky": true },
+        { "id": "entry", "x": 817, "y": 520, "orientation": "horizontal", "width": 132, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -2713,11 +2782,7 @@
       "paranoia": 0.85,
       "checkEvery": 7,
       "searchMs": 700,
-      "arriveAfter": 3,
-      "spawn": {
-        "x": 1000,
-        "y": 640
-      },
+      "spawn": { "x": 1000, "y": 650 },
       "patrol": [
         {
           "x": 640,
@@ -2769,6 +2834,8 @@
     "name": "Ryanna's Place",
     "order": 8,
     "parTime": 180,
+    "datePhase": 0,
+    "arrivalCues": [],
     "distractions": 2,
     "reach": true,
     "story": "",
@@ -2790,6 +2857,7 @@
     "timeline": [
       {
         "kind": "arrival",
+        "point": { "x": 952, "y": 345 },
         "seconds": 10
       },
       {
@@ -2818,6 +2886,7 @@
       },
       {
         "kind": "shower",
+        "point": { "x": 1060, "y": 575 },
         "seconds": 20
       },
       {
@@ -2945,20 +3014,14 @@
           "w": 36,
           "h": 36
         },
-        {
-          "type": "wall",
-          "x": 820,
-          "y": 28,
-          "w": 24,
-          "h": 300
-        },
-        {
-          "type": "wall",
-          "x": 820,
-          "y": 450,
-          "w": 24,
-          "h": 242
-        }
+        { "type": "wall", "x": 820, "y": 28, "w": 24, "h": 300 },
+        { "type": "wall", "x": 820, "y": 452, "w": 24, "h": 240 },
+        { "type": "wall", "x": 844, "y": 498, "w": 71, "h": 24 },
+        { "type": "wall", "x": 1041, "y": 498, "w": 211, "h": 24 }
+      ],
+      "doors": [
+        { "id": "balcony", "x": 832, "y": 390, "orientation": "vertical", "width": 124, "startOpen": true, "creaky": true },
+        { "id": "hall", "x": 978, "y": 510, "orientation": "horizontal", "width": 126, "startOpen": false, "creaky": false }
       ],
       "hidingSpots": [
         {
@@ -3057,11 +3120,7 @@
       "paranoia": 0.85,
       "checkEvery": 7,
       "searchMs": 700,
-      "arriveAfter": 0,
-      "spawn": {
-        "x": 950,
-        "y": 320
-      },
+      "spawn": { "x": 950, "y": 320 },
       "patrol": [
         {
           "x": 1000,

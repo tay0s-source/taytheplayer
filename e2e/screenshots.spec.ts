@@ -41,10 +41,10 @@ test('capture every scene', async ({ page }) => {
   await shot('01-title');
   await run(startOnly('StageSelect'), 800); await shot('02-stage-select');
   await run(startOnly('Wardrobe'), 800); await shot('03-wardrobe');
-  await run(`${startOnly('Room', "{ stageId: 'stage3' }")} await new Promise(r => setTimeout(r, 300));
-    const r = g.scene.getScene('Room'); r.husband.arriveAt = 0; r.tay.setPosition(292, 540); r.tay.facing = 0.4;`, 2500);
+  await run(`${startOnly('Room', "{ stageId: 'stage3', seed: 0 }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.arrival.arrivalAt = 0; r.tay.setPosition(262, 540); r.tay.facing = 0.4;`, 2500);
   await shot('04-room');
-  await run(`const r = g.scene.getScene('Room'); r.husband.arriveAt = 1e12; r.tay.setPosition(r.woman.x, r.woman.y + 60);
+  await run(`const r = g.scene.getScene('Room'); r.tay.setPosition(r.woman.x, r.woman.y + 60);
     r.husband.setPosition(1200, 600); r.interact();`, 1600);
   await run(`g.scene.getScene('Dialogue').revealed = 999;`, 300);
   await shot('05-dialogue');
@@ -58,7 +58,7 @@ test('capture every scene', async ({ page }) => {
   await shot('08-ryanna');
   await run(startOnly('Ending', '{ good: true, trust: 96 }'), 3200); await shot('09-ending-good');
   await run(startOnly('Ending', '{ good: false, trust: 61 }'), 3200); await shot('10-ending-bad');
-  await run(startOnly('Room', "{ stageId: 'stage5' }"));
+  await run(startOnly('Room', "{ stageId: 'stage5', seed: 0 }"));
   await run("g.scene.getScene('Room').startDance(20);", 720);
   await shot('11-dance');
   await run("g.scene.getScene('Dance').data_.onEnd(0); g.scene.stop('Dance');");
@@ -67,8 +67,8 @@ test('capture every scene', async ({ page }) => {
   await run("g.scene.pause('Pause'); g.scene.start('Settings', { parent: 'Pause' });");
   await shot('13-settings');
 
-  await run(`${startOnly('Room', "{ stageId: 'stage7' }")} await new Promise(r => setTimeout(r, 300));
-    const r = g.scene.getScene('Room'); r.tay.setPosition(310, 306); r.husband.arriveAt = 0;`, 2250);
+  await run(`${startOnly('Room', "{ stageId: 'stage7', seed: 0 }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.tay.setPosition(310, 306); r.arrival.arrivalAt = 0;`, 2250);
   const camera = () => page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     const ui = room.cameras.getCamera('Room UI');
@@ -82,8 +82,8 @@ test('capture every scene', async ({ page }) => {
   await page.keyboard.up('Tab');
   await expect.poll(async () => (await camera()).zoom).toBeCloseTo(1.75, 1);
 
-  await run(`${startOnly('Room', "{ stageId: 'stage1' }")} await new Promise(r => setTimeout(r, 300));
-    const r = g.scene.getScene('Room'); r.husband.arriveAt = 1e12; r.charm = 55;
+  await run(`${startOnly('Room', "{ stageId: 'stage1', seed: 0 }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.charm = 55;
     r.tay.setPosition(290, 275);`, 400);
   await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('Room').promptText()))
     .toBe('E: Invite her to cuddle');
@@ -101,7 +101,7 @@ test('capture every scene', async ({ page }) => {
   expect(await page.evaluate(() => {
     const room = (window as any).__game.scene.getScene('Room');
     return { charm: room.charm, prompt: room.promptText(), exposed: room.tay.cuddling, locked: room.tay.locked };
-  })).toEqual({ charm: 88, prompt: 'E: Hide - Under the Bed  ★★★★☆', exposed: false, locked: false });
+  })).toEqual({ charm: 92, prompt: 'E: Hide - Under the Bed  ★★★★☆', exposed: false, locked: false });
 
   await run(startOnly('Cutscene', "{ stageId: 'stage1' }"), 760);
   await run("g.scene.getScene('Cutscene').input.keyboard.emit('keydown-ENTER');", 760);
@@ -127,8 +127,8 @@ test('capture every scene', async ({ page }) => {
   await shot('23-messages');
   await run(startOnly('Daily', "{ day: '2026-11-29' }"));
   await shot('24-daily');
-  await run(`${startOnly('Room', "{ stageId: 'stage4', wingman: true }")} await new Promise(r => setTimeout(r, 300));
-    const r = g.scene.getScene('Room'); r.husband.arriveAt = 0; r.elapsed = 10300; r.tay.setPosition(300, 380);
+  await run(`${startOnly('Room', "{ stageId: 'stage4', wingman: true, seed: 0 }")} await new Promise(r => setTimeout(r, 300));
+    const r = g.scene.getScene('Room'); r.arrival.arrivalAt = 0; r.elapsed = 10300; r.tay.setPosition(300, 380);
     r.dre.setPosition(625, 275);`, 900);
   await shot('25-wingman');
   await page.keyboard.press('Escape');

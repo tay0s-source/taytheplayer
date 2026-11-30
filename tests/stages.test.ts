@@ -4,15 +4,17 @@ import dialogue from '../src/data/dialogue.json';
 import type { StageData, Convo } from '../src/data/types';
 import { NavGrid } from '../src/systems/pathfinding';
 import type { Rect, Vec } from '../src/systems/detection';
+import { doorRect } from '../src/systems/doors';
 
 const list = stages as unknown as StageData[];
 const convos = dialogue as unknown as Record<string, { convos: Convo[] }>;
 
-function grid(s: StageData, pad: number) {
+function grid(s: StageData, pad: number, closeDoors = false) {
   const { width: W, height: H, wall: t } = s.room;
   const solids: Rect[] = [
     { x: 0, y: 0, w: W, h: t }, { x: 0, y: H - t, w: W, h: t }, { x: 0, y: 0, w: t, h: H }, { x: W - t, y: 0, w: t, h: H },
     ...s.room.furniture.filter((f) => f.type !== 'curtain'),
+    ...(closeDoors ? s.room.doors.map(doorRect) : []),
   ];
   return new NavGrid(W, H, 10, solids, pad);
 }
@@ -40,6 +42,8 @@ describe.each(list.map((s) => [s.id, s] as const))('%s', (_id, s) => {
       ...s.room.hidingSpots.map((h) => [`spot ${h.id}`, h] as [string, Vec]),
       ...s.room.exits.map((e) => [`exit ${e.id}`, e] as [string, Vec]),
       ...s.husband.patrol.map((p, i) => [`patrol ${i}`, p] as [string, Vec]),
+      ...s.room.doors.map((door) => [`door ${door.id}`, door] as [string, Vec]),
+      ...(s.timeline ?? []).flatMap((phase): [string, Vec][] => phase.point ? [[`phase ${phase.kind}`, phase.point]] : []),
       ...(s.husband.routines ?? []).flatMap((routine): [string, Vec][] =>
         'point' in routine ? [[`routine ${routine.kind}`, routine.point]] : []),
       ...s.tasks.map((t) => [`task ${t.id}`, t] as [string, Vec]),
@@ -49,6 +53,21 @@ describe.each(list.map((s) => [s.id, s] as const))('%s', (_id, s) => {
       const [c, r] = g.cellOf(p);
       expect(g.isFree(c, r), `${name} (${p.x},${p.y}) is inside furniture`).toBe(true);
       expect(g.findPath(s.room.spawn, p), `${name} unreachable`).not.toBeNull();
+    }
+  });
+
+  it('lists unique doors that partition the open floor when shut', () => {
+    expect(s.room.doors.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(s.room.doors.map(({ id }) => id)).size).toBe(s.room.doors.length);
+    const open = grid(s, 20);
+    const closed = grid(s, 20, true);
+    for (const door of s.room.doors) {
+      const dx = door.orientation === 'vertical' ? 49 : 0;
+      const dy = door.orientation === 'horizontal' ? 49 : 0;
+      const a = { x: door.x - dx, y: door.y - dy };
+      const b = { x: door.x + dx, y: door.y + dy };
+      expect(open.findPath(a, b), door.id).not.toBeNull();
+      expect(closed.findPath(a, b), door.id).toBeNull();
     }
   });
 
@@ -70,12 +89,12 @@ describe.each(list.map((s) => [s.id, s] as const))('%s', (_id, s) => {
 });
 
 describe('difficulty curve', () => {
-  it('husbands get faster or sharper and arrive no later as stages go on', () => {
+  it('husbands get faster or sharper and dates get shorter as stages go on', () => {
     for (let i = 1; i < list.length; i++) {
       const a = list[i - 1].husband, b = list[i].husband;
       const threat = (h: typeof a) => h.speed / 100 + h.coneRange / 300 + h.coneAngle / 80 + h.hearing + h.paranoia - h.checkEvery / 10;
       expect(threat(b), `${list[i].id} should be harder`).toBeGreaterThanOrEqual(threat(a) - 0.05);
-      expect(b.arriveAfter).toBeLessThanOrEqual(a.arriveAfter);
+      expect(list[i].datePhase).toBeLessThanOrEqual(list[i - 1].datePhase);
     }
   });
 });

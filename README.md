@@ -28,20 +28,20 @@ a key already assigned to another action swaps the two bindings.
 | Action | Keyboard | Gamepad | Touch |
 | --- | --- | --- | --- |
 | Move | WASD / arrows | Left stick | Left joystick |
-| Run (loud) | Shift | R2 / B | Run toggle |
-| Sneak (quiet, slow) | C / Ctrl | L2 / X | Sneak toggle |
-| Talk, cuddle, hide, pick up, tidy, use, leave | E | A | Context action |
+| Run (loud) | Shift | R2 / B | Stance button cycles Walk, Sneak, Run |
+| Sneak (quiet, slow) | C / Ctrl | L2 / X | Stance button |
+| Talk, cuddle, hide, pick up, tidy, use, open or close a door, leave | E | A | ACTION |
 | Hop off the bed | E / Esc | B | Use or Leave in dialogue |
-| Wider tactical view | Hold Tab | Hold right stick click (R3) | Zoom out toggle |
-| Throw a distraction | Q | Y | Throw |
-| Ask her for cover | G | Right bumper (RB) | Ask her |
-| Drop disguise prop | R | Left stick click (L3) | Drop prop |
+| Wider tactical view | Hold Tab | Hold right stick click (R3) | More → Zoom out |
+| Throw a distraction | Q | Y | More → Throw |
+| Ask her for cover | G | Right bumper (RB) | More → Ask her |
+| Drop disguise prop | R | Left stick click (L3) | More → Drop prop |
 | Dialogue / menus | Up/Down + Enter, or 1–3 | D-pad + A | Tap a choice |
 | Escape QTE | Space | A | Tap the escape action |
 | Hold breath / release | Space | A | Touch and hold the breath card, then release |
 | Pause | Esc | Start | Pause |
-| Silence phone | P | Left bumper (LB) | Silence while buzzing |
-| Open the phone hub | F | Back / View / Select | Phone |
+| Silence phone | P | Left bumper (LB) | More → Phone while buzzing |
+| Open the phone hub | F | Back / View / Select | More → Phone |
 | Dre (Player 2) | IJKL, U to knock, O to chat or sneeze | Second left stick, X to knock, Y to chat or sneeze | |
 | Dance | Arrow keys | D-pad | Tap the matching lane |
 | Comic panels | Enter / Esc to skip | A / B to skip | Next panel / Skip |
@@ -56,23 +56,41 @@ detail, and particles on smaller touch devices and systems with few CPU cores.
 
 ## How a stage works
 
-1. Talk to her (E) to fill the **charm meter**. Good lines raise it; loud ones make noise.
-2. She asks for something (wine, sunscreen...). Fetch it for a charm bonus.
-3. Follow the **night timeline**. Arrival, dinner, TV, shower and the bedtime check
-   change where he goes and how closely he looks. The HUD shows the next phase and
-   the time left in the current one. Use the shower to cross open floor.
+1. **The date.** The Date chip marks a couple of minutes alone. Talk, fetch her item,
+   or cuddle to build charm. Positive charm gains are 12% higher during the date.
+   Easy gives you more time. Hard cuts the date short.
+2. **He’s coming.** The first warning starts a countdown. Depending on who’s coming
+   home, watch for a text, sweeping headlights, music from the car, hallway
+   footsteps, jingling keys, or a creaking door. Use the countdown to tidy clues,
+   grab a disguise, or pick a hiding spot.
+3. **He’s home.** He starts at the front door, drops his bag, and makes his way through
+   the kitchen, TV, and shower before he checks the bedroom. The HUD shows the
+   current routine and what comes next. Listen for the TV and humming to judge
+   how close he is.
 4. Hide in rated spots (bed, closet, curtains, tub... ★1-5). Safer spots take longer to get
    into, and overused spots get checked.
 5. Turn lamps off for darkness, sneak past creaky boards, throw shoes to lure him away.
 6. Caught? Pick an escape: mash to break free, smooth-talk, dive for a window, or a distraction.
-7. Charm full, then leave through a glowing exit. You earn stars (alert, par time, escapes),
-   cash, and the next stage.
+7. Fill charm and leave through a glowing exit. You earn stars based on alert,
+   par time, and escapes. Leave before he ever gets home for a **Ghost Clear**,
+   an extra $50 and 80 STYLE, and the **Gone Before He Got Home** achievement.
+   Staying for a cuddle or extra challenges once the countdown starts is a gamble.
 
-- **Your accomplice** can lure him away, block a doorway, stall him, or explain a
+- **Your accomplice** can lure him away, block a doorway, or explain a
   noise she heard nearby. More charm raises her maximum patience. Each favor
   has a cost and cooldown that reflects her strengths. Repeated loud noises and
   alerts drain her patience, and at zero she'll take a breather. Ryanna's reach
   chapter has no accomplice.
+- **Stall him** in Ask Her lets her text him twice per night before he comes home.
+  Each errand buys 30–45 seconds and costs patience. Watch for his reply.
+- **Doors** separate the apartment into zones. Use ACTION or E to open or shut one.
+  A shut door stops sight and cuts noise crossing it by 60%. Creaky doors can give
+  you away. Your accomplice and the husband can open a door in their path and
+  close it behind them.
+- **Surprises** vary by attempt. He might bring flowers with about five seconds to
+  spare, go back for his keys, bring a friend who can spot Tay, or start the night
+  asleep on the couch. Loud noise can bring the early surprise forward or wake him.
+  Your first Apartment attempt follows the regular schedule.
 - **Evidence** includes shoes, drink glasses, jackets, phone charms, wet footprints,
   and lingering cologne. Approach the clue and tidy it with the context action.
   Husbands notice different clues depending on personality. Each discovery raises
@@ -110,7 +128,7 @@ or B if you need to hide.
 - Choose **Easy**, **Normal**, or **Hard** on the first Play or in Settings. A change
   takes effect on the next attempt. The City and Results show the difficulty, and
   the City shows best stars for that mode.
-- Each stage opens with an animated comic. After the first 20 seconds of an attempt,
+- Each stage opens with an animated comic. Once he’s been home for at least 20 seconds,
   pizza delivery, a wandering dog, a nosy neighbor, a power flicker, or a speakerphone
   call can shake up the room. A toast announces each event.
 - Stage challenges earn bonus cash and a medal on the City map. Check the City for
@@ -147,7 +165,9 @@ Synthesized barks give the characters distinct voices. The Music and SFX sliders
 Turn the phone sideways or choose **Continue in portrait** to play with a
 letterboxed room. The first touch unlocks sound and requests fullscreen and
 landscape when the browser supports them. Audio pauses in a hidden tab.
-Use the left stick to move and the labeled buttons to act. Swipe across the City
+Use the left stick to move and the round ACTION button to interact. Tap the shoe
+to cycle movement speed and the three dots for Throw, Ask Her, Phone, Drop Prop,
+and Zoom Out. Swipe across the City
 map or tap a stage, then tap **Go**. Menus have a scrollable touch panel when their
 controls need more space.
 
@@ -169,7 +189,11 @@ tests/       unit tests (detection math, outfit stats, charm, escape, trust, sta
 e2e/         Playwright: smoke, full progression, scene screenshots
 ```
 
-New stages are data only. Add `storyPanels`, `events`, `challenges`, `ally`, `evidence`,
-`props`, `timeline`, and `opportunities` to `stages.json` and add the dialogue to
+New stages are data only. Add `datePhase` in seconds, `arrivalCues` in seconds
+before arrival, optional `surprises`, two `ally.stalls` texts, and `room.doors` in
+the wall openings. Define the entry spawn and routine points under `husband` and
+`timeline`. Add `storyPanels`, `events`, `challenges`, `evidence`, `props`, and
+`opportunities` to `stages.json` and add the dialogue to
 `dialogue.json`. Bluff questions and husband profiles live in `bluffs-social.json`.
-The stage and night tests check layout, game-object reachability and phase windows.
+The stage and night tests check door partitions, reachability with doors open,
+and phase windows.

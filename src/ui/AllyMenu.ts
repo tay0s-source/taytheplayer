@@ -5,7 +5,7 @@ import { glass, menuCard } from './menuArt';
 import { sceneButton } from './sceneButton';
 import { hasNativeTouch, mobilePanel } from './mobileMenus';
 
-interface AllyOption { cost: number; status: string; enabled: boolean }
+interface AllyOption { cost: number; status: string; enabled: boolean; detail?: string }
 
 export class AllyMenu {
   visible = false;
@@ -53,8 +53,8 @@ export class AllyMenu {
   update(name: string, patience: number, options: AllyOption[]) {
     this.title.setText(`Ask ${name} · ${patience} patience`);
     this.cards.forEach((card, index) => {
-      const { cost, status, enabled } = options[index];
-      card.text.setAlign('center').setText(`${coverActions[actionIds[index]].label}\n${status || `−${cost} patience`}`);
+      const { cost, status, enabled, detail } = options[index];
+      card.text.setAlign('center').setText(`${coverActions[actionIds[index]].label}\n${status || `−${cost} patience${detail ? ` · ${detail}` : ''}`}`);
       card.group.setAlpha(this.native ? 0 : enabled ? 1 : 0.65);
       card.group.setData('mobileInactive', !enabled && status !== 'Taking a breather');
       card.select(index === this.selected && enabled);

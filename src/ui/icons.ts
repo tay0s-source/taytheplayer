@@ -2,6 +2,10 @@ import Phaser from 'phaser';
 import { hex } from './theme';
 
 export function icon(scene: Phaser.Scene, glyph: string, x: number, y: number, tint = 0xffffff, size = 22) {
+  return scene.add.image(x, y, iconTexture(scene, glyph, tint).key).setDisplaySize(size, size);
+}
+
+export function iconTexture(scene: Phaser.Scene, glyph: string, tint = 0xffffff) {
   const key = 'icon-' + glyph + '-' + tint;
   if (!scene.textures.exists(key)) {
     const tex = scene.textures.createCanvas(key, 48, 48)!;
@@ -73,6 +77,34 @@ export function icon(scene: Phaser.Scene, glyph: string, x: number, y: number, t
         path(3, 7, 3, 17); path(6, 5, 6, 19); path(6, 12, 18, 12); path(18, 5, 18, 19); path(21, 7, 21, 17); c.stroke(); break;
       case 'door':
         box(6, 3, 13, 18); path(9, 13, 11, 13); c.stroke(); break;
+      case 'talk':
+        path(6, 18, 3, 21, 3, 6, 21, 6, 21, 17, 8, 17, 6, 18);
+        path(7, 10, 17, 10); path(7, 13, 14, 13); c.stroke(); break;
+      case 'pause':
+        path(9, 5, 9, 19); path(15, 5, 15, 19); c.lineWidth = 3; c.stroke(); break;
+      case 'run':
+        c.arc(16, 4.5, 2, 0, Math.PI * 2); c.fill(); c.beginPath();
+        path(5, 21, 10, 17, 12, 11, 8, 8, 4, 11); path(12, 11, 17, 14, 21, 12);
+        path(10, 16, 15, 17, 18, 21); c.stroke(); break;
+      case 'more':
+        for (const x of [5, 12, 19]) {
+          c.beginPath(); c.arc(x, 12, 1.65, 0, Math.PI * 2); c.fill();
+        }
+        break;
+      case 'zoom':
+        path(3, 9, 3, 3, 9, 3); path(15, 3, 21, 3, 21, 9);
+        path(21, 15, 21, 21, 15, 21); path(9, 21, 3, 21, 3, 15);
+        path(8, 12, 16, 12); c.stroke(); break;
+      case 'pick':
+        path(12, 16, 12, 3, 7, 8); path(12, 3, 17, 8);
+        path(4, 16, 4, 21, 20, 21, 20, 16); c.stroke(); break;
+      case 'drop':
+        path(12, 3, 12, 16, 7, 11); path(12, 16, 17, 11);
+        path(4, 16, 4, 21, 20, 21, 20, 16); c.stroke(); break;
+      case 'spark':
+        path(12, 2, 14.5, 9.5, 22, 12, 14.5, 14.5, 12, 22, 9.5, 14.5, 2, 12, 9.5, 9.5, 12, 2); c.stroke(); break;
+      case 'hand':
+        path(8, 13, 8, 6, 10, 4, 12, 6, 12, 11, 15, 9, 20, 12, 19, 17, 16, 21, 10, 21, 4, 15, 5, 12, 8, 13); c.stroke(); break;
       case 'window':
         box(4, 4, 16, 16); path(4, 12, 20, 12); path(12, 4, 12, 20); c.stroke(); break;
       default:
@@ -81,5 +113,17 @@ export function icon(scene: Phaser.Scene, glyph: string, x: number, y: number, t
     }
     tex.refresh();
   }
-  return scene.add.image(x, y, key).setDisplaySize(size, size);
+  return scene.textures.get(key) as Phaser.Textures.CanvasTexture;
+}
+
+const imageUrls = new Map<string, string>();
+
+export function setIconImage(scene: Phaser.Scene, image: HTMLImageElement, glyph: string, tint = 0xffe9d2) {
+  const texture = iconTexture(scene, glyph, tint);
+  let url = imageUrls.get(texture.key);
+  if (!url) {
+    url = texture.canvas.toDataURL();
+    imageUrls.set(texture.key, url);
+  }
+  if (image.getAttribute('src') !== url) image.src = url;
 }

@@ -6,7 +6,7 @@ import type { Convo, ExitData, PillowTalk, StageData, TaskData } from '../data/t
 import { buildRoom, setLamp, LampLight } from '../systems/RoomBuilder';
 import { NavGrid } from '../systems/pathfinding';
 import { NOISE_RADIUS } from '../systems/movement';
-import { dist, SUSPICIOUS_AT, ALERT_AT, type Level } from '../systems/detection';
+import { dist, levelFor, SUSPICIOUS_AT, ALERT_AT, type Level, type Vec } from '../systems/detection';
 import { CHARM_FULL, cashFor, charmGain, computeStars } from '../systems/charm';
 import { Tay } from '../entities/Tay';
 import { clearedRooms, loadSave, recordAchievements, recordMedals, writeSave } from '../systems/SaveSystem';
@@ -28,7 +28,7 @@ import { BreathChallenge } from '../ui/BreathChallenge';
 import { TutorialToast } from '../ui/TutorialToast';
 import { PhoneEvent } from '../systems/PhoneEvent';
 import { styleCash, stylePoints, type StyleEvent } from '../systems/style';
-import { keyLabel, settings, shakeEnabled } from '../systems/settings';
+import { keyLabel, settings, shakeEnabled, useTouch } from '../systems/settings';
 import { CuddleActivity } from '../systems/CuddleActivity';
 import { CUDDLE_CHARM_REQUIRED, cuddleCharm, pillowTalkConvo } from '../systems/romance';
 import { EdgeIndicator, RoomCamera } from '../ui/RoomCamera';
@@ -49,6 +49,10 @@ import { NightRoom } from '../systems/NightRoom';
 import { AllyMenu } from '../ui/AllyMenu';
 import { NightHud } from '../ui/NightHud';
 import type { CoverAction } from '../systems/ally';
+import { Arrival, dateCharm, GHOST_CASH } from '../systems/arrival';
+import { RoomDoors } from '../systems/RoomDoors';
+import { ArrivalEffects } from '../ui/ArrivalEffects';
+import { VisitingFriend } from '../entities/VisitingFriend';
 
 export interface RoomInit { stageId?: string; seed?: number; daily?: DailyChallenge; wingman?: boolean }
 
@@ -124,6 +128,12 @@ export class RoomScene extends Phaser.Scene {
   private night!: NightRoom;
   private nightHud!: NightHud;
   private allyMenu?: AllyMenu;
+  private arrival!: Arrival;
+  private arrivalEffects!: ArrivalEffects;
+  private doors!: RoomDoors;
+  private makeFriend!: () => VisitingFriend;
+  private friend?: VisitingFriend;
+  private homeAudioAt = 0;
 
   constructor() { super('Room'); }
 
@@ -135,6 +145,12 @@ export class RoomScene extends Phaser.Scene {
     this.stage = data.daily ? dailyStage(data.daily, roomStages) : stages.find((s) => s.id === data.stageId) ?? stages[0];
     const room = this.stage.room;
     const save = loadSave();
+    const seed = data.daily?.seed ?? data.seed ?? Phaser.Math.Between(0, 0x7fffffff);
+    const firstApartment = this.stage.order === 1 && !save.apartmentAttempted && save.unlockedStage <= 1;
+    if (firstApartment && !data.daily) {
+      save.apartmentAttempted = true;
+      writeSave(save);
+    }
     this.skills = skillEffects(save.skills);
     this.rerolls = this.skills.rerolls;
     this.retriedBluff = false;
@@ -142,6 +158,9 @@ export class RoomScene extends Phaser.Scene {
     this.knockReady = this.talkReady = this.sneezeReady = 0;
     this.thunder = { flash: false, masksNoise: false };
     this.mode = data.daily ? 'Normal' : settings.difficulty;
+    this.arrival = new Arrival(this.stage, this.mode, seed, !firstApartment && !this.stage.reach && data.daily?.modifier !== 'early');
+    this.friend = undefined;
+    this.homeAudioAt = 0;
     sfx.setMusic('calm');
     Object.assign(this, {
       over: false, inSpot: null, prevLevel: 'calm', charm: 0, convoIdx: 0, talking: false, talkReadyAt: 0,
@@ -158,6 +177,14 @@ export class RoomScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, room.width, room.height);
     this.roomCamera = new RoomCamera(this, room);
     const built = buildRoom(this, room, this.stage.theme, this.stage.weather, this.stage.time);
+    this.doors = new RoomDoors(this, room.doors, built.blockers, () => [
+      this.tay, this.woman, ...(this.husband.offMap ? [] : [this.husband]),
+      ...(this.dre && !this.dre.bailed ? [this.dre] : []), ...(this.friend ? [this.friend.actor] : []),
+    ], (at, player) => {
+      sfx.play('creak');
+      if (player) this.emitNoise(at, 148);
+      else this.effects.noise(at, 96);
+    });
     if (data.daily?.modifier === 'dark') built.lamps.forEach((lamp) => setLamp(lamp, false));
     this.effects = this.roomCamera.ui(() => new RoomFx(this));
     this.lighting = new NightLighting(this, room.width, room.height, built.lamps, built.windows, this.stage.time);
@@ -194,6 +221,7 @@ export class RoomScene extends Phaser.Scene {
     this.tay.speedStat = this.stats.speed;
     this.tay.stealthStat = this.stats.stealth;
     this.physics.add.collider(this.tay, this.woman);
+    this.physics.add.collider(this.tay, this.doors.solids);
     this.physics.add.collider(this.tay, built.solids, () => {
       if (this.tay.mode === 'run' && this.time.now - this.lastBump > 600) {
         this.lastBump = this.time.now;
@@ -207,6 +235,7 @@ export class RoomScene extends Phaser.Scene {
       const cell = nav.nearestFree(...nav.cellOf({ x: room.spawn.x + 42, y: room.spawn.y }));
       this.dre = new Dre(this, cell ? nav.center(...cell) : room.spawn);
       this.physics.add.collider(this.dre, built.solids);
+      this.physics.add.collider(this.dre, this.doors.solids);
       this.physics.add.collider(this.dre, this.woman);
     }
     const husband = this.stage.husband;
@@ -214,12 +243,15 @@ export class RoomScene extends Phaser.Scene {
     this.husband = new Husband(this, { ...husband, paranoia }, {
       nav, blockers: built.blockers, lights: this.lamps, spots: this.spots, tay: this.tay,
       weather: this.stage.weather, stormFlash: () => this.thunder.flash, thunderMasks: () => this.thunder.masksNoise,
+      followDoor: (actor, next) => this.doors.follow(actor, next, true),
+      doorTransmission: (from, to) => this.doors.transmission(from, to),
       onCaught: (why) => this.caught(why),
       onSearchOccupied: (spot) => this.checkBreath(spot),
+      onBagDrop: (at) => this.arrivalEffects.dropBag(at),
       onDisguise: () => this.night.canDisguise(this.nightBusy),
       onBluffClose: () => this.night.bluff(this.nightBusy),
       onArrive: () => {
-        sfx.play('arrive');
+        if (!this.stage.arrivalCues.some((cue) => cue.kind === 'creak')) sfx.play('arrive');
         if (!settings.reducedMotion) this.roomCamera.peek();
         this.hud.flash(`${this.stage.husband.name} is home!`, colors.red);
         if (shakeEnabled()) this.cameras.main.shake(200, 0.004);
@@ -228,12 +260,22 @@ export class RoomScene extends Phaser.Scene {
       },
     }, this.mode);
     this.physics.add.collider(this.husband, built.solids);
-    this.night = new NightRoom(this, this.stage, this.mode, nav, this.tay, this.woman, this.husband, this.perks.includes('cologne'), {
+    this.physics.add.collider(this.husband, this.doors.solids);
+    if (!room.exits.some((exit) => dist(exit, husband.spawn) < 19)) {
+      icon(this, 'door', husband.spawn.x, husband.spawn.y, colors.lavender, 23).setDepth(5.8).setAlpha(0.65);
+    }
+    this.makeFriend = () => new VisitingFriend(this, husband.spawn, husband.patrol, nav, this.doors, built.blockers, this.lamps);
+    this.arrivalEffects = new ArrivalEffects(this, husband.spawn, built.windows, room,
+      (message, color, hold) => this.hud.flash(message, color, hold),
+      (point, radius) => this.effects.noise(point, radius));
+    this.night = new NightRoom(this, this.stage, this.mode, nav, this.tay, this.woman, this.husband, this.perks.includes('cologne'), this.arrival, {
       message: (message) => this.hud.flash(message, colors.teal, 1400),
       line: (point, line) => this.floatText(point.x, point.y - 41, line, colors.teal),
       noise: (point, radius) => this.emitNoise(point, radius),
       cutaway: (line) => this.showOpportunity(line),
       quietPet: () => this.randomEvents.quietPet(),
+      stallText: (request, reply, seconds) => this.arrivalEffects.stall(w.name, husband.name, request, reply, seconds),
+      followDoor: (actor, next) => this.doors.follow(actor, next, true),
       bluff: (_prop, convo, end) => {
         let correct = 0;
         if (this.stage.reach) this.bluffs++;
@@ -273,24 +315,24 @@ export class RoomScene extends Phaser.Scene {
         hub: () => this.openPhone(), ask: this.allyMenu && (() => this.openAlly()),
         drop: () => this.dropProp(), zoom: () => this.roomCamera.toggleWide(),
       });
-      this.tutorial = this.stage.id === 'stage1' ? new TutorialToast(this) : undefined;
+      this.tutorial = this.stage.id === 'stage1' ? new TutorialToast(this, () => useTouch(this.touchDetected)) : undefined;
       return { husband: new EdgeIndicator(this, this.husband.texture.key), woman: new EdgeIndicator(this, this.woman.texture.key) };
     });
     this.tay.touch = this.touch;
-    const arrival = this.stage.husband.arriveAfter * difficulty[this.mode].arriveDelay;
     this.randomEvents = new RoomEvents(this, this.stage, nav, this.husband, this.tay, this.woman, this.lamps,
       (kind) => {
         if (kind === 'pizza' || kind === 'neighbor') sfx.play('knock');
         this.roomCamera.ui(() => this.hud.event(roomEvents[kind].title, roomEvents[kind].icon));
       },
       (point, radius) => { sfx.play('bark'); this.floatText(point.x, point.y - 20, 'Woof!', colors.gold); this.emitNoise(point, radius, false, false); },
-      data.daily?.seed ?? data.seed ?? Phaser.Math.Between(0, 0x7fffffff), arrival, !!data.daily);
+      seed, (actor, next) => this.doors.follow(actor, next, actor === this.woman), !!data.daily);
     this.roomCamera.follow(this.tay, (view) => {
       const husband = indicators.husband.update(view, this.husband, !this.husband.offMap, this.husband.level);
       indicators.woman.update(view, this.woman, true, undefined, husband);
       this.hud.updateMinimap(view, [
         { x: this.woman.x, y: this.woman.y, color: colors.magenta },
         ...(this.husband.offMap ? [] : [{ x: this.husband.x, y: this.husband.y, color: colors.red, r: 3.5 }]),
+        ...(this.friend ? [{ x: this.friend.actor.x, y: this.friend.actor.y, color: colors.yellow, r: 3 }] : []),
         { x: this.tay.x, y: this.tay.y, color: 0xffffff, hidden: this.tay.hidden },
         ...(this.dre && !this.dre.bailed ? [{ x: this.dre.x, y: this.dre.y, color: colors.green }] : []),
       ]);
@@ -302,6 +344,7 @@ export class RoomScene extends Phaser.Scene {
         talk: () => this.pillowTalk(),
         kiss: (at) => this.effects.heartBurst(at, 8),
         creak: (at, radius) => this.emitNoise(at, radius),
+        followDoor: (actor, next) => this.doors.follow(actor, next, true),
         cutaway: () => {
           this.night.spawn('cuddle', this.tay);
           if (data.daily) return;
@@ -321,9 +364,12 @@ export class RoomScene extends Phaser.Scene {
       this.charm = CHARM_FULL; // no charming here: exits are open from the start
       this.lightExits();
       this.hud.flash(`Get to ${w.name}. Don't let ${this.stage.husband.name} start anything.`, colors.gold, 2600);
-    } else {
-      const home = arrival === 0 ? 'is already home' : `gets home in ${Math.round(arrival * 10) / 10}s`;
-      this.hud.flash(`Charm ${w.name}. ${this.stage.husband.name} ${home}.`, colors.gold, 2400);
+    } else if (this.arrival.surprise?.kind === 'asleep') {
+      const couch = this.stage.timeline?.find((phase) => phase.kind === 'tv')?.point ?? husband.spawn;
+      this.husband.sleepAt(couch, room.furniture.find((item) => item.type === 'couch'));
+      this.hud.flash(this.arrival.surprise.text, colors.gold, 3500);
+    } else if (this.arrival.arrivalAt > 0) {
+      this.hud.flash(`Charm ${w.name} while you have the place to yourselves.`, colors.gold, 2400);
     }
 
     const kb = this.input.keyboard!;
@@ -470,7 +516,8 @@ export class RoomScene extends Phaser.Scene {
 
   private lureFromDre(dre: Dre, radius: number) {
     this.effects.noise(dre, radius);
-    if (dist(dre, this.husband) <= radius * this.husband.cfg.hearing * difficulty[this.mode].hearing) {
+    this.arrivalNoise(dre, radius);
+    if (dist(dre, this.husband) <= radius * this.doors.transmission(dre, this.husband) * this.husband.cfg.hearing * difficulty[this.mode].hearing) {
       this.husband.distractTo(dre);
     }
   }
@@ -509,13 +556,16 @@ export class RoomScene extends Phaser.Scene {
 
   private nearest<T extends { x: number; y: number }>(items: T[], reach = REACH): T | null {
     let best: T | null = null, bd = reach;
-    for (const it of items) { const d = dist(this.tay, it); if (d < bd) { bd = d; best = it; } }
+    for (const it of items) { const d = dist(this.tay, it); if (d < bd && this.doors.transmission(this.tay, it) === 1) { bd = d; best = it; } }
     return best;
   }
 
   private get lampsUnavailable() { return this.attempt.daily?.modifier === 'dark' || this.randomEvents.lightsOut; }
 
-  private nearWoman() { return !this.night.allyBusy && !this.randomEvents.neighbor && dist(this.tay, this.woman) < TALK_REACH; }
+  private nearWoman() {
+    return !this.night.allyBusy && !this.randomEvents.neighbor && dist(this.tay, this.woman) < TALK_REACH
+      && this.doors.transmission(this.tay, this.woman) === 1;
+  }
   private nearTask() {
     const t = this.pendingTask;
     return t && !this.carrying && dist(this.tay, t) < REACH ? t : null;
@@ -544,6 +594,11 @@ export class RoomScene extends Phaser.Scene {
     if (exit) return this.win(exit);
     const nightAction = this.night.nearestAction();
     if (nightAction) return nightAction.use();
+    const door = this.doors.near(this.tay);
+    if (door) {
+      if (!this.doors.toggle(door)) this.hud.flash('Step clear of the doorway.', colors.gold, 850);
+      return;
+    }
     if (!this.night.allyBusy && !this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase') && this.cuddle.start()) {
       this.womanName.setVisible(false);
       this.tweens.killTweensOf(this.blush);
@@ -566,6 +621,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private applyCharm(g: number) {
+    g = dateCharm(g, this.arrival.act === 'date');
     const was = this.charmFull;
     this.charm = Phaser.Math.Clamp(this.charm + g, 0, CHARM_FULL);
     if (g > 0) {
@@ -598,8 +654,21 @@ export class RoomScene extends Phaser.Scene {
   private emitNoise(origin: { x: number; y: number }, radius: number, urgent = false, fromTay = true) {
     this.effects.noise(origin, radius);
     if (fromTay) this.night.noise(this.charm, radius >= 115);
+    this.arrivalNoise(origin, radius);
     this.husband.hearNoise(origin, radius, urgent);
     this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
+  }
+
+  private arrivalNoise(origin: Vec, radius: number) {
+    const sleeping = this.arrival.sleeping;
+    const heard = sleeping ? radius * this.doors.transmission(origin, this.husband) - dist(origin, this.husband) * 0.45 : radius;
+    const message = this.arrival.noise(this.elapsed, heard);
+    if (!message) return;
+    if (sleeping) {
+      this.husband.wake();
+      this.night.reapplyPhase();
+    } else sfx.play('buzz');
+    this.hud.flash(message, colors.gold, 3200);
   }
 
   private floatText(x: number, y: number, text: string, color: number) {
@@ -756,10 +825,10 @@ export class RoomScene extends Phaser.Scene {
     this.style += points;
     const save = loadSave();
     save.lifetimeStyle += points;
-    if (!this.attempt.daily && event !== 'spotless') save.repHeat = changeHeat(save.repHeat, event === 'escape' ? { escapes: 1 } : { closeCalls: 1 });
+    if (!this.attempt.daily && event !== 'spotless' && event !== 'ghost') save.repHeat = changeHeat(save.repHeat, event === 'escape' ? { escapes: 1 } : { closeCalls: 1 });
     writeSave(save);
     this.hud.setStyle(this.style);
-    this.floatText(this.tay.x, this.tay.y - 35, `${event === 'spotless' ? 'Spotless!' : 'Close call!'} +${points} STYLE`, colors.gold);
+    this.floatText(this.tay.x, this.tay.y - 35, `${event === 'spotless' ? 'Spotless!' : event === 'ghost' ? 'Ghost!' : 'Close call!'} +${points} STYLE`, colors.gold);
   }
 
   private trackConePass() {
@@ -920,7 +989,8 @@ export class RoomScene extends Phaser.Scene {
         this.floatText(p.x, p.y - 10, 'THUD!', colors.gold);
         this.effects.noise(p, 450);
         this.night.noise(this.charm, true);
-        if (dist(this.husband, p) <= 450 * this.stage.husband.hearing * difficulty[this.mode].hearing) {
+        this.arrivalNoise(p, 450);
+        if (dist(this.husband, p) <= 450 * this.doors.transmission(p, this.husband) * this.stage.husband.hearing * difficulty[this.mode].hearing) {
           this.husband.distractTo(p);
           this.suspicious ||= this.husband.meter >= SUSPICIOUS_AT;
         }
@@ -935,6 +1005,8 @@ export class RoomScene extends Phaser.Scene {
     const timeSec = this.elapsed / 1000;
     const night = this.night.summary();
     if (night.spotless) this.awardStyle('spotless');
+    const ghostClear = !this.stage.reach && this.charmFull && this.arrival.ghost;
+    if (ghostClear) this.awardStyle('ghost');
     if (this.attempt.daily) {
       const { day } = this.attempt.daily;
       const save = loadSave();
@@ -966,14 +1038,16 @@ export class RoomScene extends Phaser.Scene {
     }
     const s = computeStars({ alerted: this.alerted, timeSec, parSec: this.stage.parTime, escapes: this.escapes + Number(!!this.dre?.bailed) });
     const notes = [`Left through the ${exit.label}`];
+    if (ghostClear) notes.push(`Out before he got home · +$${GHOST_CASH} and +${stylePoints('ghost')} STYLE`);
     if (this.dre?.bailed) notes.push('Dre went looking for his book club (−1 star)');
     if (this.escapes) notes.push(`Escaped ${this.escapes}x (-${this.escapes} star${this.escapes > 1 ? 's' : ''})`);
     if (this.alerted) notes.push(`${this.stage.husband.name} went on alert (-1 star)`);
     if (timeSec > this.stage.parTime) notes.push('Slower than par (-1 star)');
     const init: ResultsInit = {
       stageId: this.stage.id, stageName: this.stage.name, order: this.stage.order, woman: this.stage.woman.name,
-      stars: s, cash: cashFor(s, this.stage.order) + styleCash(this.style) + challengeCash, style: this.style, timeSec, notes,
-      mode: this.mode, completed, challengeCash, ghost: !this.suspicious, wingman: !!this.dre, night,
+      stars: s, cash: cashFor(s, this.stage.order) + styleCash(this.style) + challengeCash + (ghostClear ? GHOST_CASH : 0),
+      style: this.style, timeSec, notes,
+      mode: this.mode, completed, challengeCash, ghost: !this.suspicious, ghostClear, wingman: !!this.dre, night,
     };
     this.cameras.main.fadeOut(400, 11, 15, 42);
     this.time.delayedCall(420, () => this.scene.start('Results', init));
@@ -983,6 +1057,15 @@ export class RoomScene extends Phaser.Scene {
     if (this.over) return;
     this.elapsed += delta;
     const time = this.startTime + this.elapsed;
+    const arrival = this.arrival.update(this.elapsed);
+    for (const cue of arrival.cues) this.arrivalEffects.cue(cue);
+    if (arrival.leave) this.husband.depart();
+    if (arrival.enter) {
+      this.husband.arrive(time);
+      this.night.reapplyPhase();
+      if (this.arrival.surprise?.kind === 'friend') this.friend = this.makeFriend();
+    }
+    if (arrival.message) this.hud.flash(arrival.message, colors.gold, 3300);
     if (this.stage.weather === 'storm') {
       const thunder = stormAt(this.elapsed);
       if (thunder.masksNoise && !this.thunder.masksNoise) {
@@ -996,6 +1079,17 @@ export class RoomScene extends Phaser.Scene {
     if (!this.cuddle?.active) this.tay.update();
     this.night.update(this.elapsed, delta, this.nightBusy);
     this.husband.update(time, delta);
+    this.friend?.update(time, delta, this.tay, this.husband, () => this.caught('spotted'));
+    this.doors.update();
+    if (this.husband.homeSound && time >= this.homeAudioAt) {
+      this.homeAudioAt = time + 2450;
+      const near = Math.max(0, 1 - dist(this.husband, this.tay) / 800);
+      const transmission = this.doors.transmission(this.husband, this.tay);
+      const clear = this.husband.clearLine(this.tay);
+      sfx.atHome(this.husband.homeSound, near * (clear ? 1 : Math.min(0.54, transmission)), !clear);
+    }
+    this.alerted ||= (this.friend?.meter ?? 0) >= ALERT_AT;
+    this.suspicious ||= (this.friend?.meter ?? 0) >= SUSPICIOUS_AT;
     this.alerted ||= this.husband.level === 'alert' || this.husband.meter >= ALERT_AT;
     this.reactToDetection();
     this.updateDre(delta);
@@ -1004,7 +1098,7 @@ export class RoomScene extends Phaser.Scene {
     this.cuddleSeen ||= this.tay.cuddling && this.husband.seesTay;
     this.breath.update(delta);
     if (this.over) return;
-    this.randomEvents.update(this.elapsed, delta, this.nightBusy || this.night.allyBusy || !!this.allyMenu?.visible);
+    this.randomEvents.update(this.elapsed, delta, this.nightBusy || this.night.allyBusy || !!this.allyMenu?.visible || this.arrival.returning, this.arrival.homeTime);
     this.cuddle?.update(delta);
     this.womanName.setPosition(this.woman.x, this.woman.y - 36);
     this.roomCamera.update(delta, this.tay, this.husband, this.effects.zoomScale, this.dre?.bailed ? undefined : this.dre);
@@ -1076,21 +1170,28 @@ export class RoomScene extends Phaser.Scene {
 
   private updateHud() {
     const patience = this.night.patience;
-    this.nightHud.update(patience?.value(this.charm) ?? 0, patience?.max(this.charm) ?? 0,
-      this.husband.baseline, this.night.phaseText, this.night.propText, this.touch.visible);
+    const currentPatience = patience?.value(this.charm) ?? 0;
+    const maxPatience = patience?.max(this.charm) ?? 0;
+    const phaseIcon = this.arrival.act === 'date' ? 'heart' : this.arrival.sleeping ? 'couch' : this.arrival.act === 'warning' ? 'clock' : 'door';
+    const touch = this.touch.hudVisible;
+    this.nightHud.update(currentPatience, maxPatience, this.husband.baseline, this.night.phaseText, phaseIcon, this.night.propText, touch);
     this.updateAllyMenu();
-    this.phoneButton.group.setVisible(!this.touch.visible);
-    this.touch.setContext(this.touchVerb(), !!this.night.carried, this.phone.buzzing, this.distractionsLeft, [
-      `${this.stage.reach ? 'Trust' : 'Charm'} ${Math.round(this.stage.reach ? this.registry.get('ryanna')?.trust ?? 0 : this.charm)}%`,
-      `${this.husband.hunting ? 'Hunt' : this.husband.level} · ${Math.floor(this.husband.meter)}%`,
-      patience ? `Patience ${patience.value(this.charm)}/${patience.max(this.charm)}` : '',
-      this.night.phaseText, this.night.propText, this.promptText().replace(/^E[: ]+/, ''), this.hud.notice,
-    ]);
-    this.hud.updatePreferences(this.touch.visible);
-    this.hud.setDetection(this.husband.meter, this.husband.level);
-    if (this.stage.reach) this.hud.setCharm((this.registry.get('ryanna')?.trust as number) ?? 0, 'Trust');
-    else this.hud.setCharm(this.charm, this.stage.woman.name);
-    this.hud.setPrompt((this.touch.visible ? '' : this.promptText()).replace(/\bE(?=[: /])/g, keyLabel(settings.bindings.use))
+    this.phoneButton.group.setVisible(!touch);
+    const detection = Math.max(this.husband.meter, this.friend?.meter ?? 0);
+    const level = levelFor(detection);
+    const threat = this.arrival.entered && !this.arrival.sleeping && !this.arrival.returning;
+    const charm = this.stage.reach ? (this.registry.get('ryanna')?.trust as number) ?? 0 : this.charm;
+    const prompt = this.promptText();
+    this.touch.setContext(this.touchVerb(), this.phone.buzzing, this.distractionsLeft, {
+      charm, charmName: this.stage.reach ? 'Trust' : 'Charm', detection, level, threat,
+      patience: currentPatience, maxPatience, phase: this.night.phaseText, phaseIcon, prop: this.night.carried?.kind,
+      prompt: this.touch.visible ? prompt.replace(/(?:E \/ Esc|E): (\w)/, (_match, first: string) => `Tap ACTION to ${first.toLowerCase()}`) : '',
+      notice: this.hud.notice,
+    });
+    this.hud.updatePreferences(touch);
+    this.hud.setDetection(detection, level, threat);
+    this.hud.setCharm(charm, this.stage.reach ? 'Trust' : this.stage.woman.name);
+    this.hud.setPrompt((touch ? '' : prompt).replace(/\bE(?=[: /])/g, keyLabel(settings.bindings.use))
       .replace(' / Esc', ' / ' + keyLabel(settings.bindings.pause)));
     const secs = Math.floor(this.elapsed / 1000);
     const state = this.husband.state === 'away' ? 'not home yet' : this.husband.state;
@@ -1118,6 +1219,8 @@ export class RoomScene extends Phaser.Scene {
     const action = this.night.nearestAction();
     if (action) return `E: ${action.label}`;
     if (this.husband.state === 'disguised') return 'He wants a word…';
+    const door = this.doors.near(this.tay);
+    if (door) return `E: ${door.open ? 'Close' : 'Open'} door`;
     if (!this.night.allyBusy && !this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) return 'E: Invite her to cuddle';
     const s = this.nearest(this.spots.map((sp) => ({ x: sp.data.x, y: sp.data.y, sp })));
     if (s) return `E: Hide - ${s.sp.data.label}  ${stars(s.sp.data.security)}${s.sp.overused ? '  (he may check here)' : ''}`;
@@ -1126,12 +1229,16 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private touchVerb() {
-    if (this.cuddle?.active || this.inSpot || this.nearExit()) return 'Leave';
+    if (this.cuddle?.active || this.inSpot) return 'Leave';
+    if (this.husband.state === 'disguised') return 'Bluff';
     if (this.nearWoman()) return this.carrying ? 'Give' : 'Talk';
     if (this.nearTask()) return 'Pick up';
+    if (this.nearExit()) return 'Leave';
     const action = this.night.nearestAction();
     if (action) return action.verb;
-    if (this.husband.state === 'disguised') return 'Bluff';
+    const door = this.doors.near(this.tay);
+    if (door) return door.open ? 'Close door' : 'Open door';
+    if (!this.night.allyBusy && !this.randomEvents.neighbor && this.cuddle?.canInvite(this.charm, this.husband.state === 'chase')) return 'Cuddle';
     return this.nearest(this.stage.room.hidingSpots) ? 'Hide' : 'Use';
   }
 }

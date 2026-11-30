@@ -35,7 +35,11 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
       await until(() => g.scene.isActive('Room'));
       await sleep(200);
       const room = g.scene.getScene('Room');
-      room.husband.arriveAt = 1e12; // keep him away for this flow test
+      // Hold the new night clock and disable the optional variation for this flow test.
+      room.arrival.arrivalAt = 1e12;
+      room.arrival.surprise = undefined;
+      room.arrival.sleeping = room.arrival.entered = false;
+      room.husband.state = 'away';
 
       // Charm: play every convo with the best choice, fetch the task item, then small talk to fill.
       const talkTo = () => { room.tay.setPosition(room.woman.x, room.woman.y + 60); room.talkReadyAt = 0; room.interact(); };
@@ -107,7 +111,6 @@ test('play from title through every stage to the Ryanna ending', async ({ page }
     await until(() => g.scene.isActive('Room'));
     await sleep(300);
     const room = g.scene.getScene('Room');
-    room.husband.arriveAt = 1e12;
     room.husband.state = 'away';
     room.tay.setPosition(room.woman.x - 10, room.woman.y + 60); room.interact();
     await until(() => g.scene.isActive('Ryanna'));

@@ -1,13 +1,16 @@
+import type { StallText } from './arrival';
+
 export const coverActions = {
   distract: { label: 'Distract him', cost: 22, cooldown: 15_000, duration: 5_000 },
   block: { label: 'Block the door', cost: 18, cooldown: 14_000, duration: 6_000 },
-  stall: { label: 'Stall him', cost: 24, cooldown: 16_000, duration: 5_000 },
+  stall: { label: 'Stall him', cost: 24, cooldown: 16_000, duration: 0 },
   story: { label: 'Cover story', cost: 14, cooldown: 11_000, duration: 0 },
 } as const;
 export type CoverAction = keyof typeof coverActions;
 export const actionIds = Object.keys(coverActions) as CoverAction[];
 
 export interface AllyData {
+  stalls: [StallText, StallText];
   patience: number;
   strengths: CoverAction[];
   distract: { x: number; y: number };

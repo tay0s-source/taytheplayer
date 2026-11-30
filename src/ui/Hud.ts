@@ -53,6 +53,7 @@ function meterTexture(scene: Phaser.Scene, color: number) {
 export class Hud {
   private readonly desktop: Phaser.GameObjects.Container;
   private readonly detection: ReturnType<typeof meter>;
+  private readonly detectionPlate: Phaser.GameObjects.Container;
   private readonly charm: ReturnType<typeof meter>;
   private readonly charmText: Phaser.GameObjects.Text;
   private readonly levelText: Phaser.GameObjects.Text;
@@ -86,10 +87,11 @@ export class Hud {
     };
     glass(scene, 165, 48, 284, 80, colors.purple).setDepth(30);
     glass(scene, W - 165, 48, 284, 80, colors.magenta).setDepth(30);
-    icon(scene, 'eye', 48, 27, 0xd2b6ff, 21).setDepth(31);
-    label(66, 27, 'DETECTION', '#e9d8fd');
+    const eye = icon(scene, 'eye', 48, 27, 0xd2b6ff, 21).setDepth(31);
+    const detectionLabel = label(66, 27, 'DETECTION', '#e9d8fd');
     this.levelText = label(291, 27, '').setOrigin(1, 0.5);
     this.detection = meter(scene, 37, 40);
+    this.detectionPlate = scene.add.container(0, 0, [eye, detectionLabel, this.levelText, this.detection.group]).setDepth(31);
     icon(scene, 'star', 48, 69, colors.gold, 16).setDepth(31);
     this.style = label(64, 69, 'STYLE  0', hex(colors.gold));
     icon(scene, 'heart', W - 282, 27, colors.magenta, 19).setDepth(31);
@@ -129,7 +131,7 @@ export class Hud {
     this.desktop.setVisible(!touch);
     this.banner.setVisible(!touch);
     this.eventToast.setVisible(!touch);
-    this.map?.view.setY(touch ? 92 : 0);
+    this.map?.view.setScale(touch ? 0.63 : 1).setPosition(touch ? this.scene.scale.width - 502 : 0, touch ? 62 : 0);
     if (this.bindings !== settings.bindings) {
       this.bindings = settings.bindings;
       const b = this.bindings;
@@ -142,8 +144,10 @@ export class Hud {
     }
   }
 
-  setDetection(value: number, level: Level) {
+  setDetection(value: number, level: Level, active = true) {
     const color = detectionColor(level, levelColor[level]);
+    this.detectionPlate.setAlpha(active ? 1 : 0.31);
+    this.levelText.setVisible(active);
     this.detection.set(value, color);
     this.detection.group.x = 37 + (shakeEnabled() && value > this.previousMeter ? Math.sin(this.scene.time.now * 0.061) * 2.5 : 0);
     this.previousMeter = value;

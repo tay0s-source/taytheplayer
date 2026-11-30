@@ -24,10 +24,10 @@ export class AchievementsScene extends Phaser.Scene {
     keys.forEach((id, i) => {
       const { title, detail } = achievements[id];
       const earned = save.achievements.includes(id);
-      const y = 201 + i * 66;
+      const y = 195 + i * 59;
       icon(this, 'medal', 242, y + 18, earned ? colors.gold : colors.muted, 43);
       this.add.text(287, y, title, { fontFamily: fonts.family, fontSize: '27px', color: '#fff2e7' });
-      this.add.text(287, y + 36, detail, { fontFamily: fonts.family, fontSize: '19px', color: '#d9c6ef' });
+      this.add.text(287, y + 31, detail, { fontFamily: fonts.family, fontSize: '19px', color: '#d9c6ef' });
       this.add.text(1022, y + 11, earned ? 'UNLOCKED' : 'LOCKED', {
         fontFamily: fonts.family, fontSize: '18px', color: hex(earned ? colors.gold : colors.lavender),
       }).setOrigin(1, 0);

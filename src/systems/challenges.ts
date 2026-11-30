@@ -37,6 +37,7 @@ export const achievements = {
   rooftop: { title: 'First Light', detail: 'Earn 3 stars in each room and reach the good ending with Ryanna.' },
   smoothOperator: { title: 'Smooth Operator', detail: 'Earn 3 stars on every room stage in one difficulty.' },
   ghost: { title: 'Ghost', detail: 'Finish a stage without reaching Suspicious.' },
+  ghostClear: { title: 'Gone Before He Got Home', detail: 'Fill charm and leave before he ever comes home.' },
   reformed: { title: 'Heartbreaker… reformed', detail: 'Reach the good ending with Ryanna.' },
 } as const;
 

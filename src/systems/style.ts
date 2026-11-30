@@ -1,6 +1,6 @@
 import { angleDiff, dist, type Vec } from './detection';
 
-const points = { cone: 10, hiding: 20, breath: 30, escape: 40, spotless: 60 };
+const points = { cone: 10, hiding: 20, breath: 30, escape: 40, spotless: 60, ghost: 80 };
 export type StyleEvent = keyof typeof points;
 export const stylePoints = (event: StyleEvent) => points[event];
 export const styleCash = (score: number) => Math.floor(score / 10);
